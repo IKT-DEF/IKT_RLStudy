@@ -1,0 +1,108 @@
+/* IKT 单片机单元（C51 / STM32）在算法单元样式之上的补充 */
+.mcu .hero-demo.mcu-hero{padding:22px 18px 18px}
+.mcu .hero-demo.mcu-hero .fig-svg{width:100%;height:auto;max-width:100%}
+.mcu .hero-demo .fig-svg text{fill:#d9d2bf}
+.mcu .hero-demo .fig-svg .fbest{fill:#ffb08a}
+.mcu .hero-demo .fig-svg .fl,.mcu .hero-demo .fig-svg .fpin{fill:#a9a291}
+.mcu .demo-cap{font:12.5px/1.5 var(--f-mono);color:#d9d2bf;margin:8px 0 0}
+
+/* 板子与引脚 */
+.mcu-board{margin:12px 0 34px}
+.board-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px}
+.board-grid h3{font-size:15px;margin:0 0 10px}
+.board-specs,.board-pins{background:var(--paper);border:1px solid var(--line);border-radius:14px 14px 3px 3px;padding:16px 18px}
+.board-specs dl{margin:0}
+.board-specs dl div{display:grid;grid-template-columns:7.5em 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.board-specs dt{color:var(--muted);font-size:13px}.board-specs dd{margin:0;font-size:13.5px}
+.board-pins td code{white-space:nowrap}
+@media(max-width:900px){.board-grid{grid-template-columns:1fr}}
+
+/* 课文：任务框、对照代码 */
+.task-box{margin:18px 0 0;padding:14px 16px;border:1px solid var(--line-2);border-left:4px solid var(--mustard,#b08d3c);border-radius:4px;background:linear-gradient(90deg,#b08d3c0d,transparent 60%),var(--paper)}
+.task-box>b{display:block;font-size:15.5px;margin:2px 0 6px}
+.task-box p{margin:6px 0;font-size:14.5px;line-height:1.75}
+.task-box .ip-label{margin:0;font:600 11px var(--f-mono);letter-spacing:.14em;color:#8a6d22}
+.hw{display:flex;gap:10px;align-items:baseline;margin:8px 0 0!important;font-size:13px!important;color:var(--muted)}
+.hw span{flex:none;font:600 11px var(--f-mono);letter-spacing:.1em;color:var(--teal,#4e7f86);border:1px solid currentColor;border-radius:3px;padding:1px 6px}
+.task-box+.codebox{margin-top:8px}
+.after-code{margin:-4px 0 6px;padding:10px 14px;border-left:3px solid #4e7f8655;background:#4e7f860a;font-size:14px}
+.after-code p{margin:6px 0}
+.alt-code{margin:10px 0 18px;border:1px dashed var(--line-2);border-radius:6px;padding:8px 12px;background:var(--paper)}
+.alt-code>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent-ink)}
+.alt-code[open]>summary{margin-bottom:8px}
+.code .fn{color:#8fc1c7;font-weight:500}
+
+/* 实验台 */
+.mcu .lab-config{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.mcu .cfg{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:180px}
+.mcu .cfg.inline{flex-direction:row;align-items:center;min-width:0;color:var(--ink)}
+.mcu .cfg output{font:600 12px var(--f-mono);color:var(--accent-ink);margin-left:6px}
+.mcu .cfg input[type=range]{width:220px;max-width:100%}
+.mcu .cfg input[type=text],.mcu .cfg select{font:14px var(--f-mono);padding:6px 8px;border:1px solid var(--line-2);border-radius:4px;background:var(--paper);max-width:220px}
+.mcu .lab-fig{margin-top:12px}
+.look{margin:10px 0 0;padding:10px 12px;border-radius:4px;background:#c5462c0c;border-left:3px solid #c5462c88;font-size:13.5px}
+.look b{font:600 11px var(--f-mono);letter-spacing:.1em;color:#b5492f}
+.look p{margin:4px 0}
+.fig-cap.mono{font-family:var(--f-mono);font-size:12.5px}
+.fig-cap b.on{color:#c5462c}
+
+/* 电路元素 */
+.fig-svg .mrail{stroke:#c5462c;stroke-width:2}
+.fig-svg .mwire{stroke:#8a877b;stroke-width:1.4}
+.fig-svg .mres{fill:#fffdf6;stroke:#8a877b;stroke-width:1.2}
+.fig-svg .mled circle{fill:#efe9da;stroke:#8a877b;stroke-width:1.4;transition:fill .2s}
+.fig-svg .mled.on circle:first-child{fill:#ff6b3d;stroke:#c5462c}
+.fig-svg .mled .glow{fill:#ff6b3d33!important;stroke:none!important}
+.fig-svg .mled.hot circle:first-child{stroke:#151917;stroke-width:3}
+.fig-svg .fcc.on{fill:#fff}
+.fig-svg .mpin{stroke-width:1.4}.fig-svg .mpin.high{fill:#fffdf6;stroke:#8a877b}.fig-svg .mpin.low{fill:#151917;stroke:#c5462c}
+.fig-svg .mpin.low+text,.fig-svg .mpin.low+.fpin{fill:#f3ecd8}
+.fig-svg .fpin{font:600 11px var(--f-mono);fill:#3a3a34}
+.fig-svg .fbit{font:700 14px var(--f-mono);fill:#8a877b}.fig-svg .fbit.z{fill:#c5462c}
+.fig-svg .mcur{stroke:#c5462c;stroke-width:2;stroke-dasharray:5 4;animation:mcurflow 1s linear infinite}
+@keyframes mcurflow{to{stroke-dashoffset:-18}}
+.fig-svg .fhot{fill:#c5462c!important;font-weight:700}
+.fig-svg .mchip{fill:#1d1e22;stroke:#151917}
+.fig-svg .mchip~text.fst1{fill:#f3ecd8}
+.fig-svg .mblk rect{fill:#fffdf6;stroke:#2929254a}
+.fig-svg .mblk.on rect{fill:#e8f0ef;stroke:#4e7f86;stroke-width:1.8}
+.fig-svg .fwave{fill:none;stroke:#2f4d52;stroke-width:2;stroke-linejoin:round}
+.fig-svg .fwave.hot{stroke:#c5462c}.fig-svg .fwave.cold{stroke:#4e7f86}
+.fig-svg .fmark{fill:#29292506;stroke:none}.fig-svg .fmark.warn{fill:#c5462c18}.fig-svg .fmark.cur{fill:#c5462c26}.fig-svg .fmark.seen{fill:#4e7f860f}.fig-svg .fmark.ack{fill:#4e7f8633}
+.fig-svg .fcursor{stroke:#c5462c;stroke-width:1.6;stroke-dasharray:4 3}
+.fig-svg .dbox{fill:#151917;stroke:#151917}.fig-svg .dbox.cur{stroke:#c5462c;stroke-width:2}
+.fig-svg .sg{fill:#2a2b30}
+.fig-svg .dg.lit .sg.on{fill:#ff6b3d}
+.fig-svg .dg.fade .sg.on{fill:#ff6b3d;opacity:.42}
+.fig-svg .dg.ghost .sg.on{fill:#ff6b3d;opacity:.75}
+.fig-svg .mline{stroke:#8a877b;stroke-width:2}.fig-svg .mline.low{stroke:#c5462c;stroke-width:3}
+.fig-svg .mkey{fill:#fffdf6;stroke:#8a877b;stroke-width:1.4}.fig-svg .mkey.on{fill:#151917;stroke:#151917}.fig-svg .mkey.cur{stroke:#c5462c;stroke-width:3}
+.fig-svg .tbar.skip{fill:#e7e3d6}.fig-svg .tbar.run{fill:#b9d4d6}.fig-svg .tbar.done{fill:#c5462c}
+.fig-svg .fw{font:600 12px var(--f-cn);fill:#1d1e22}
+.fig-svg .bitbox{fill:#fffdf6;stroke:#8a877b}.fig-svg .bitbox.one{fill:#f1c9bc;stroke:#c5462c}
+.fig-svg .tslot{fill:#e7e3d6}.fig-svg .tslot.done.nixie{fill:#b9d4d6}.fig-svg .tslot.done.watch{fill:#e8cf7a}.fig-svg .tslot.done.key{fill:#f1c9bc}.fig-svg .tslot.cur{stroke:#151917;stroke-width:2}
+.fig-svg .creg{fill:#fffdf6;stroke:#8a877b}.fig-svg .creg.on{fill:#151917;stroke:#c5462c;stroke-width:2}
+.fig-svg .creg.on+text,.fig-svg .creg.on~.fon{fill:#f3ecd8}
+.fig-svg .fpath{fill:none;stroke:#8a7a52;stroke-width:1.6}.fig-svg .fpath.on{stroke:#c5462c;stroke-width:2.6}
+.glowdot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-4px;background:rgba(255,107,61,var(--b));box-shadow:0 0 calc(18px * var(--b)) rgba(255,107,61,var(--b));border:1px solid #c5462c55}
+.lane{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;font-size:13px}
+.lane span{padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}
+.lane span.on{background:#151917;color:#f3ecd8;border-color:#151917}.lane span.on.isr{background:#c5462c;border-color:#c5462c}
+.lane .stk{border-style:dashed;color:var(--ink)}.lane .edge{color:#b5492f;border-color:#c5462c88}
+
+/* 练习 */
+.mcu-quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mcu-quiz .algo-q{margin:0}
+.mcu-quiz .unit{font-size:13px;color:var(--muted)}
+@media(max-width:900px){.mcu-quiz{grid-template-columns:1fr}}
+.task-card .pst dl{margin:10px 0 0}
+.task-card .hint{margin:10px 0;border:1px dashed var(--line-2);border-radius:6px;padding:8px 12px}
+.task-card .hint>summary{cursor:pointer;font-weight:600;font-size:14px}
+.task-card.done>summary b{text-decoration:line-through;text-decoration-color:#4e7f86}
+.task-card.done>summary .oj{background:#4e7f86}
+.task-done{margin-top:8px;font-weight:600}
+
+.fig-svg .bitbox.ok{fill:#d6e8dc;stroke:#5d8a4c}.fig-svg .bitbox.lost{fill:#e7e3d6;stroke:#b9b5a6;stroke-dasharray:3 3}.fig-svg .bitbox.cur{stroke:#151917;stroke-width:2.4}
+.fig-svg .mledon{fill:#ff6b3d;stroke:#c5462c}
+.fig-svg .mblk.bad rect{fill:#fbe1d6;stroke:#c5462c}
+.fig-svg .fon{fill:#f3ecd8}

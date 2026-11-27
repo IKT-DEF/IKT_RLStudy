@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>莱茵生命 · IKT 学习站 · 科室总览</title><meta name="description" content="IKT 学习站：按十个科室组织自动化、计算机科学、网络安全专业的学习内容。科室介绍、专业路线规划、学员档案与存档码。"><meta name="color-scheme" content="light"><meta name="theme-color" content="#e7e2d4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap"></noscript>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="ui-theme.css"><link rel="stylesheet" href="hub.css"></head><body class="hub"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="sysbar" aria-hidden="true"><span>RHINE LAB · GENERAL CONSTRUCT DIV.</span><span>TERMINAL / IKT-HUB-00</span><span class="sys-ok">LINK · STABLE</span></div>
+<header><a class="brand" href="index.html"><img class="brand-logo" src="rhine-logo.svg" alt="莱茵生命标志" width="66" height="42"><span class="brand-hierarchy">莱茵生命 · IKT 学习站 <small>总辖构件科</small></span></a>
+<nav aria-label="首页导航"><button data-jump="divisions" class="active">科室总览</button><button data-jump="route">专业路线</button><button data-jump="archive">学员档案</button><button data-jump="about">说明</button></nav>
+<span class="edition" id="hdr-progress">HUB / 00</span></header>
+<main id="main">
+
+<section class="hub-hero" id="top">
+ <div class="hh-text">
+  <p class="eyebrow">RHINE LAB · IKT 学习站 / 总辖构件科</p>
+  <h1>十个科室，<br>拼出你自己的路线。</h1>
+  <p class="intro">本站把自动化、计算机科学、网络安全要学的内容，分给莱茵生命的十个科室：每个科室管一类知识，科室卡片上写着它在设定里做什么、在这里讲什么、为什么这样对应。先看总览，或者选专业，让总辖构件科给你排一条学习顺序。</p>
+  <div class="row"><button class="primary" data-jump="route">按专业规划路线 <span>↗</span></button><button data-jump="divisions">查看全部科室</button><a class="hh-continue" id="hh-continue" hidden></a></div>
+  <dl class="hh-stats" id="hub-stats"></dl>
+ </div>
+ <div class="hh-map" id="hub-map"></div>
+</section>
+
+<section class="hub-sec" id="divisions">
+ <div class="section-heading"><div><p class="eyebrow">DIVISIONS / 科室总览</p><h2>每个科室各管一类知识</h2><p>卡片上的四行注解：<b>设定职能</b>是它在莱茵生命设定里的工作（本站概括）；<b>本站职能</b>是它在这里讲什么；<b>为何对应</b>解释两者的联系；<b>适合谁</b>按专业给建议。</p></div></div>
+ <div id="org" class="org"></div>
+</section>
+
+<section class="hub-sec" id="route">
+ <div class="section-heading"><div><p class="eyebrow">ROUTE PLANNER / 专业路线</p><h2>选你的专业，排一条学习顺序</h2><p>路线只是建议的先后，不是必须按顺序锁死；已开放的课程可以直接进入，筹建中的会标出来。选好后，上面的科室图会高亮这条路线经过的科室。</p></div></div>
+ <div class="major-pick" id="major-pick" role="group" aria-label="选择专业"></div>
+ <div id="route-out" class="route-out" aria-live="polite"></div>
+</section>
+
+<section class="hub-sec" id="archive">
+ <div class="section-heading"><div><p class="eyebrow">PERSONNEL DIV. / 人力资源考察科 · 学员档案</p><h2>你的进度，只存在这台设备上</h2><p>不用注册，不收集任何个人信息：进度保存在当前浏览器里。换设备、换浏览器或清理数据之前，先导出存档码；到新设备上导入，就能接着学。</p></div></div>
+ <div id="arch" class="arch"></div>
+</section>
+
+<section class="hub-sec" id="about">
+ <div class="section-heading"><div><p class="eyebrow">ABOUT / 说明</p><h2>关于这个学习站</h2></div></div>
+ <div class="about-grid">
+  <div><h3>名称与版权</h3><p id="about-disclaim"></p><p>页头的标志是参考游戏中莱茵生命标志重绘的版本，不是本站原创设计，相关品牌元素的权利属于原权利人。</p></div>
+  <div><h3>内容的可靠程度</h3><p>讲解、动画和练习题由本站编写。算法课的参考代码只在本地编译运行过，没有提交到 OJ 验证；单片机代码只做过静态语法检查，没有在开发板上实测。发现错误，欢迎到商务科（筹建中）反馈。</p></div>
+  <div><h3>视频与资料</h3><p>各课程引用的视频、课件与题目，版权归原作者，本站只给出链接与时间点，不转载内容。每门课的来源都写在对应页面里。</p></div>
+ </div>
+</section>
+</main>
+<footer><span>莱茵生命 · IKT 学习站 / 总辖构件科 · v3.0</span><span class="egg">有些终端编号，是可以点开的。</span></footer>
+<script src="hub.js"></script></body></html>

@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 结构科 · 算法与竞赛</title><meta name="description" content="IKT 学习站 · 结构科 · 算法与竞赛：面向 ACM 的零基础算法入门，C++ 代码、可单步执行的算法实验台、核实过的讲解视频与洛谷题目。"><meta name="theme-color" content="#e7e2d4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="ui-theme.css"></head><body class="algo"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="sysbar" aria-hidden="true"><span>RHINE LAB · STRUCTURAL DIV.</span><span>TERMINAL / IKT-ALGO-01</span><span class="sys-ok">LINK · STABLE</span></div>
+<header><a class="brand" href="index.html"><img class="brand-logo" src="rhine-logo.svg" alt="莱茵生命标志" width="66" height="42"><span class="brand-hierarchy">莱茵生命 · 结构科 <small>IKT 学习站</small></span></a>
+<nav aria-label="算法单元导航"><button data-view="route" class="active">路线图</button><button data-view="learn">学习</button><button data-view="lab">实验台</button><button data-view="practice">练习</button><a class="nav-out" href="index.html">← 科室总览</a></nav>
+<span class="edition" id="hdr-progress">ALGO / 01</span></header>
+<main id="main">
+
+<section id="route" class="view">
+<div class="algo-hero"><div><p class="eyebrow">STRUCTURAL DIV. · 算法与竞赛 · 面向 ACM</p><h1>从一张名单，<br>到一张地图。</h1><p class="intro">先找出名单里的最高分，再在一百万人里瞬间找到一个人，最后在校园地图上找出最短的路。每学一个新算法，都是为了解决上一步留下的麻烦。</p><div class="row"><button class="primary" data-go-stage="12">零基础：从 C++ 语法开始 <span>↗</span></button><button data-go-stage="0">会写 C++，直接第 1 步</button><button data-lab="lb">直接玩实验台</button></div><p class="subtle">代码统一用 C++ · 题目来自洛谷与 HDU（杭电 OJ）· 视频均已打开核对标题、作者与时长</p></div>
+<div class="hero-demo" aria-hidden="true"><div class="demo-row" id="hero-cells"></div><p class="demo-cap" id="hero-cap">在 16 个有序数里找第一个 ≥ 42 的位置</p></div></div>
+
+<div class="section-heading"><div><p class="eyebrow">ROADMAP / 语法先修 + 四个算法单元 + 综合运用</p><h2>先补六步语法，再走十二步算法，最后做综合案例</h2></div><div class="stage-meter" id="route-meter"></div></div>
+<div class="route-grid" id="route-grid"></div>
+<div class="notice">本单元的讲解为 IKT 原创整理。外部视频与题目只链接到原平台，版权归原作者；每个链接都标注了作者，标了时间点的来自视频自带的纲要。</div>
+</section>
+
+<section id="learn" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">LEARN / 阶段学习</p><h1 class="page-title" id="learn-title">学习</h1></div><div class="stage-meter" id="learn-meter"></div></div>
+<div class="learning"><aside id="lesson-nav" aria-label="阶段"></aside><article id="lesson" tabindex="-1"></article></div>
+</section>
+
+<section id="lab" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">ALGORITHM LAB / 实验台</p><h1 class="page-title">每个算法，都能一步一步看。</h1><p>左边是这个演示对应的题目，中间是数据；DFS、BFS、二分、归并、最短路这类算法会画出它们的树，其余的演示也配了示意图（柱状图、表格、数轴、纸带……），跟着单步一格一格地“走”。右边是正在执行的 C++ 代码：高亮的是当前这一行，行号左边的 ×n 是这一行已经执行了几次，下面的“执行路线”记录最近跳到了哪几行，再往下是每个变量现在的值和它的用途。可以单步、后退、自动播放；打开“先猜再看”，每到关键一步先自己判断。键盘 ← → 单步，空格播放。</p></div></div>
+<div class="lab-stages" id="lab-stages" aria-label="选择阶段"></div>
+<div class="tabs" role="tablist" id="lab-tabs"></div>
+<p class="lab-stage-link" id="lab-stage-link"></p>
+<div class="lab-shell">
+ <aside class="lab-prob" id="lab-prob" aria-label="演示对应的题目"></aside>
+ <div class="lab-main">
+  <div class="lab-config" id="lab-config"></div>
+  <div class="viz" id="viz" aria-live="polite"></div>
+  <section class="lab-tree" id="lab-tree" hidden aria-label="算法的树形结构"><div class="tree-head"><h3 id="tree-title">树</h3><button type="button" class="linkish" id="tree-fit">缩小看全貌</button></div><p class="tree-hint" id="tree-hint"></p><div class="tree-box" id="tree-box"></div><p class="tree-legend"><span class="it"><span class="lg t-cur"></span>正在这里</span><span class="it"><span class="lg t-path"></span>从根到这里的路</span><span class="it"><span class="lg t-vis"></span>已经走过</span><span class="it"><span class="lg t-q"></span>在队列里排队</span><span class="it"><span class="lg t-ok"></span>完成 / 得到结果</span><span class="it"><span class="lg t-cut"></span>被排除 / 剪掉</span><span class="it"><span class="lg t-ghost"></span>还没走到</span><span class="it"><b>①</b> 访问顺序</span></p></section>
+  <section class="lab-tree lab-fig" id="lab-fig" hidden aria-label="过程示意图"><div class="tree-head"><h3 id="fig-title">示意图</h3></div><p class="tree-hint" id="fig-hint"></p><div class="fig-box" id="fig-box"></div></section>
+  <p class="viz-note" id="viz-note" role="status"></p>
+  <div class="guess" id="guess" hidden></div>
+  <div class="row lab-controls"><button id="step-back" aria-label="上一步">← 上一步</button><button id="step" class="primary">单步执行 <span>→</span></button><button id="play">自动播放</button><label class="inline"><input type="checkbox" id="predict"> 先猜再看</label><label class="inline">速度<input type="range" id="speed" min="200" max="1500" step="100" value="800" aria-label="播放间隔"></label><span class="frame-pos" id="frame-pos"></span></div>
+ </div>
+ <aside class="lab-code">
+  <div class="code-head"><span id="code-title">C++</span><button class="copy" data-copy="lab">复制</button></div>
+  <pre class="code" id="lab-code"></pre>
+  <p class="code-trace" id="code-trace" aria-label="最近执行过的行号"></p>
+  <p class="code-key"><span><b>×n</b> 这一行执行了几次</span><span><span class="tr-j back">↺</span> 跳回前面（循环再来一圈）</span><span><span class="tr-j fwd">↷</span> 跳过几行</span></p>
+  <h4 class="vars-h">变量现在的值 · 它是干什么的</h4>
+  <dl class="vars" id="vars"></dl>
+  <div class="counter" id="counter"></div>
+ </aside>
+</div>
+</section>
+
+<section id="practice" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">PRACTICE</p><h1 class="page-title">先在这里练手，再去 OJ 提交。</h1><p>上面是概念小题，每题附解释；下面是洛谷与 HDU 的题单，每题附题意、样例、思路和参考代码。答题记录保存在本机。</p></div></div>
+<div class="prac-summary" id="algo-summary"></div>
+<div class="drill-controls" id="algo-filter"></div>
+<div id="algo-quiz"></div>
+<div id="algo-probs" class="algo-probs"></div>
+</section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer><span>莱茵生命 · IKT 学习站 / 结构科 · 算法与竞赛 · 语法 6 步 + 算法 12 步 + 综合案例 · 实验台 26 个演示 · 题单 77 道</span><span>讲解与动画：IKT 原创 · 视频与题目版权归原作者</span></footer>
+<script src="algo-demos.js"></script><script src="algo-content.js"></script><script src="algo.js"></script></body></html>

@@ -1,0 +1,228 @@
+/* IKT 硬件分支 · 单片机单元通用引擎（C51 与 STM32 共用）
+   页面先载入 c51-content.js / stm32-content.js（window.MCU）和对应的演示库（window.MCU_DEMOS），再载入本文件。
+   讲解、代码、演示都是 IKT 原创；外部视频只链接到原平台。 */
+(function () {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const U = window.MCU, DEMOS = window.MCU_DEMOS || [];
+if (!U) return;
+const L = U.lessons, CODE = U.code, GLOSS = U.gloss || {}, QUIZ = U.quiz || [], TASKS = U.tasks || [];
+const GTERMS = Object.keys(GLOSS).filter(k => k.length >= 2).sort((a, b) => b.length - a.length);
+let TERM_CTX = null;
+const ic = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const label = i => '第 ' + (i + 1) + ' 课', tag = i => String(i + 1).padStart(2, '0');
+
+/* ---------- 存储 ---------- */
+const KEY = 'ikt-' + U.id + '-v1';
+let rec = { done: [], ans: {}, tasks: [] };
+try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && Array.isArray(r.done)) rec = Object.assign(rec, r); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} };
+let tt = 0; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); };
+
+/* ---------- 正文排版：空行分段，“- ”列表，```代码段```，`行内代码`，段首【小标题】 ---------- */
+function rich(t) {
+  if (!t) return '';
+  const wrapTerms = txt => { if (!TERM_CTX) return txt; const hold = []; for (const k of TERM_CTX.list) { if (TERM_CTX.seen.has(k)) continue; const at = txt.indexOf(k); if (at < 0) continue; TERM_CTX.seen.add(k); hold.push('<button type="button" class="term" data-term="' + k + '">' + k + '</button>'); txt = txt.slice(0, at) + '\u0001' + (hold.length - 1) + '\u0002' + txt.slice(at + k.length); } return txt.replace(/\u0001(\d+)\u0002/g, (m, n) => hold[+n]); };
+  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : wrapTerms(seg)).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
+  const out = [];
+  for (const blk of String(t).split(/(```[\s\S]*?```)/)) {
+    if (blk.startsWith('```')) { out.push('<pre class="mini-code">' + esc(blk.replace(/^```\n?|\n?```$/g, '')) + '</pre>'); continue; }
+    for (const par of blk.split(/\n{2,}/)) {
+      let ul = []; const flush = () => { if (ul.length) { out.push('<ul class="gl">' + ul.map(x => '<li>' + x + '</li>').join('') + '</ul>'); ul = []; } };
+      for (const line of par.split('\n')) { const r = line.trim(); if (!r) continue; if (r.startsWith('- ')) ul.push(inline(r.slice(2))); else { flush(); out.push('<p>' + inline(r) + '</p>'); } }
+      flush();
+    }
+  }
+  return out.join('');
+}
+const KW = /\b(unsigned|signed|char|int|long|short|void|const|static|volatile|return|while|for|if|else|switch|case|default|break|continue|sbit|sfr|bit|code|xdata|idata|data|interrupt|using|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|struct|typedef|enum|sizeof|extern|define|include)\b/g;
+function hlC(src) {
+  return esc(src).split('\n').map(line => {
+    const i = line.indexOf('//'); let code = i >= 0 ? line.slice(0, i) : line; const com = i >= 0 ? line.slice(i) : '';
+    if (/^\s*#/.test(code)) return '<b class="pp">' + code + '</b>' + (com ? '<em class="cm">' + com + '</em>' : '');
+    code = code.replace(KW, '<b class="kw">$1</b>').replace(/\b(HAL_[A-Za-z_]+|__HAL_[A-Za-z_]+|MX_[A-Za-z_0-9]+|GPIO_[A-Za-z_0-9]+|RCC_[A-Za-z_0-9]+)\b/g, '<b class="fn">$1</b>');
+    return code + (com ? '<em class="cm">' + com + '</em>' : '');
+  }).join('\n');
+}
+function codeBlock(key) {
+  const c = CODE[key]; if (!c) return '';
+  const head = '<div class="task-box"><p class="ip-label">' + (c.kind || '任务') + '</p><b>' + esc(c.t) + '</b>' + rich(c.task) + (c.hw ? '<p class="hw"><span>接线</span>' + esc(c.hw) + '</p>' : '') + '</div>';
+  const box = '<div class="codebox"><div class="code-head"><span>' + esc(c.lang || U.lang) + (c.file ? ' · ' + esc(c.file) : '') + '</span><button class="copy" data-copy="' + key + '">复制</button></div><pre class="code">' + hlC(c.src) + '</pre></div>';
+  const alt = c.alt && CODE[c.alt] ? '<details class="alt-code"><summary>' + esc(CODE[c.alt].t) + '</summary>' + (CODE[c.alt].task ? rich(CODE[c.alt].task) : '') + '<div class="codebox"><div class="code-head"><span>' + esc(CODE[c.alt].lang || '') + '</span><button class="copy" data-copy="' + c.alt + '">复制</button></div><pre class="code">' + hlC(CODE[c.alt].src) + '</pre></div></details>' : '';
+  return head + box + (c.after ? '<div class="after-code">' + rich(c.after) + '</div>' : '') + alt;
+}
+
+/* ---------- 路由 ---------- */
+const VIEWS = ['route', 'learn', 'lab', 'practice']; let cur = null; const memo = {};
+function go(v, push = true) {
+  if (!VIEWS.includes(v)) v = 'route'; if (cur) memo[cur] = scrollY;
+  const changed = v !== cur; cur = v;
+  $$('.view').forEach(s => { s.hidden = s.id !== v; });
+  $$('header nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  if (v === 'route') renderRoute(); if (v === 'practice') renderPractice();
+  if (push && location.hash !== '#' + v) history.pushState(null, '', '#' + v);
+  if (changed) scrollTo({ top: memo[v] || 0, behavior: 'instant' });
+}
+addEventListener('popstate', () => go(location.hash.slice(1), false));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-view]'); if (b) { go(b.dataset.view); return; }
+  const g = e.target.closest('[data-go]'); if (g) { go('learn'); lesson(+g.dataset.go); return; }
+  const lb = e.target.closest('[data-lab]'); if (lb) { go('lab'); openDemo(lb.dataset.lab); return; }
+  const c = e.target.closest('[data-copy]'); if (c) copy(c);
+});
+function copy(btn) {
+  const k = btn.dataset.copy, src = k === 'lab' ? demo.code(demo.cfg).join('\n') : (CODE[k] || TASKS.find(t => t.id === k) || {}).src;
+  (navigator.clipboard ? navigator.clipboard.writeText(src || '') : Promise.reject()).then(() => toast('代码已复制'), () => toast('无法访问剪贴板，请手动选择复制'));
+}
+function meter() {
+  const n = rec.done.length, h = '<span class="meter-label">已完成 ' + n + ' / ' + L.length + ' 课</span><span class="meter">' + L.map((s, i) => '<i class="' + (rec.done.includes(i) ? 'on' : '') + '" title="' + label(i) + '"></i>').join('') + '</span>';
+  $('#route-meter').innerHTML = $('#learn-meter').innerHTML = h; $('#hdr-progress').textContent = U.tag + ' · ' + n + '/' + L.length;
+}
+
+/* ---------- 路线图 ---------- */
+function renderRoute() {
+  meter();
+  $('#route-grid').innerHTML = U.units.map((u, k) => '<section class="route-unit c-' + u.color + '"><header><span>单元 0' + (k + 1) + '</span><h3>' + esc(u.name) + '</h3></header><ol>' + L.map((s, i) => ({ s, i })).filter(x => x.s.unit === k).map(({ s, i }) => '<li><button data-go="' + i + '"><span>' + tag(i) + ' ' + esc(s.title) + '</span><small>' + (rec.done.includes(i) ? '已完成 ✓' : '已开放 →') + '</small></button></li>').join('') + '</ol></section>').join('');
+}
+function renderBoard() {
+  const B = U.board; if (!B) return;
+  $('#board').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">BOARD / 本单元默认的板子</p><h2>' + esc(B.title) + '</h2>' + rich(B.intro) + '</div></div>' +
+    '<div class="board-grid"><div class="board-specs"><h3>芯片参数</h3><dl>' + B.specs.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></div>' +
+    '<div class="board-pins"><h3>本站例程用到的引脚</h3><div class="map-scroll"><table class="range-table"><tr><th>外设</th><th>引脚</th><th>说明</th></tr>' + B.pins.map(r => '<tr><td>' + esc(r[0]) + '</td><td><code>' + esc(r[1]) + '</code></td><td>' + esc(r[2]) + '</td></tr>').join('') + '</table></div><p class="subtle">' + esc(B.note) + '</p></div></div>';
+}
+
+/* ---------- 学习 ---------- */
+let active = 0;
+function lesson(i, scroll = true) {
+  active = i; const s = L[i], done = rec.done.includes(i);
+  $('#learn-title').textContent = label(i) + ' · ' + s.title;
+  $('#lesson-nav').innerHTML = U.units.map((u, k) => '<p class="nav-group">' + esc(u.name) + '</p>' + L.map((x, n) => ({ x, n })).filter(o => o.x.unit === k).map(({ x, n }) => '<button data-lesson="' + n + '" class="' + (n === i ? 'active ' : '') + (rec.done.includes(n) ? 'done' : '') + '"><span>' + tag(n) + ' / ' + esc(x.title) + '</span><small>' + (rec.done.includes(n) ? '已完成 ✓' : n === i ? '正在学习' : '已开放') + '</small></button>').join('')).join('');
+  const codeText = s.body.map(b => b[2] ? [CODE[b[2]].task, CODE[b[2]].after || ''].join('\n') : '').join('\n');
+  const allText = [s.q, s.aim, ...s.body.map(b => b[1] || ''), codeText, ...(s.think || []).flat(), ...s.pit].join('\n');
+  const own = s.concepts.map(c => c[0]);
+  const found = GTERMS.filter(k => !own.includes(k) && allText.includes(k)).sort((a, b) => allText.indexOf(a) - allText.indexOf(b));
+  TERM_CTX = { list: GTERMS.filter(k => found.includes(k) || own.includes(k)).concat(own.filter(k => !GLOSS[k])).sort((a, b) => b.length - a.length), seen: new Set(), def: Object.assign({}, GLOSS, Object.fromEntries(s.concepts)) };
+  const thinkBox = s.think ? '<section class="think"><h3>思考过程 <small>写这一类程序前，依次问自己这几个问题</small></h3><ol>' + s.think.map(([q, a]) => '<li><strong>' + ic(q) + '</strong><p>' + ic(a) + '</p></li>').join('') + '</ol></section>' : '';
+  const body = s.body.map(([h, p, code]) => (h ? '<h3>' + esc(h) + '</h3>' : '') + rich(p) + (code ? codeBlock(code) : '')).join('');
+  const glossBox = '<details class="gloss-box" open><summary>本课名词表 <small>本课出现的 ' + (found.length + own.length) + ' 个名词 · 正文里带虚线的词随时可以点开看解释</small></summary><dl>' + s.concepts.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + ic(v) + '</dd></div>').join('') + found.map(k => '<div><dt>' + esc(k) + '</dt><dd>' + ic(GLOSS[k]) + '</dd></div>').join('') + '</dl></details>';
+  const labs = DEMOS.filter(d => d.stage === i);
+  $('#lesson').innerHTML = '<p class="lesson-tag">' + esc(U.units[s.unit].name) + ' · ' + label(i) + '</p><h2>' + esc(s.q) + '</h2>' +
+    '<div class="lesson-meta"><span>本课目标</span><p>' + esc(s.aim) + '</p><span>本课核心概念</span><dl class="concepts">' + s.concepts.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + ic(v) + '</dd></div>').join('') + '</dl></div>' +
+    thinkBox + '<div class="guide-body">' + body + '</div>' + glossBox +
+    '<div class="pitfalls"><h3>常见坑</h3><ul>' + s.pit.map(p => '<li>' + rich(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>' +
+    (labs.length ? '<div class="lab-call"><p><strong>动手</strong>　' + esc(s.lab || '在实验台里单步执行这段程序，看引脚、寄存器和波形怎么变化。') + '</p><div class="row">' + labs.map((d, k) => '<button data-lab="' + d.id + '"' + (k ? '' : ' class="primary"') + '>' + esc(d.tab) + (k ? '' : ' <span>↗</span>') + '</button>').join('') + '</div></div>' : '') +
+    '<div class="res-grid one"><section><h3>配套视频 <small>已打开核对标题、作者与集数；讲法不同可以对照着看</small></h3>' + (s.videos || []).map(v => '<a class="res" href="' + v.u + '" target="_blank" rel="noopener"><b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + (v.d ? ' · ' + esc(v.d) : '') + '</small><span>' + esc(v.n) + '</span></a>').join('') + '</section></div>' +
+    '<div class="stage-practice"><h3>检验一下</h3><fieldset class="mini-question"><legend>' + esc(s.quiz.q) + '</legend>' + s.quiz.o.map((o, n) => '<label><input type="radio" name="sq" value="' + n + '"' + (done && n === s.quiz.a ? ' checked' : '') + '> ' + esc(o) + '</label>').join('') + '</fieldset><button id="verify">确认</button><p id="sfb" role="status">' + (done ? '本课已完成 ✓' : '') + '</p></div>' +
+    '<div class="lesson-foot">' + (i > 0 ? '<button data-lesson="' + (i - 1) + '">← ' + label(i - 1) + '</button>' : '<button disabled>← 上一课</button>') + (i < L.length - 1 ? '<button class="primary" data-lesson="' + (i + 1) + '">' + label(i + 1) + ' <span>→</span></button>' : '<button class="primary" data-view="practice">去练习 <span>→</span></button>') + '</div>';
+  if (scroll) $('#lesson').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+function termPop(btn) {
+  let pop = document.getElementById('term-pop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'term-pop'; pop.setAttribute('role', 'dialog'); document.body.appendChild(pop); }
+  const k = btn.dataset.term, d = (TERM_CTX && TERM_CTX.def[k]) || GLOSS[k] || '';
+  pop.innerHTML = '<b>' + esc(k) + '</b><p>' + ic(d) + '</p>';
+  pop.hidden = false; const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 24);
+  pop.style.width = w + 'px'; pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + scrollX - 20)) + 'px'; pop.style.top = (r.bottom + scrollY + 8) + 'px';
+  $$('.term.on').forEach(x => x.classList.remove('on')); btn.classList.add('on');
+}
+document.addEventListener('click', e => { const t = e.target.closest('.term'); if (t) { termPop(t); return; } const pop = document.getElementById('term-pop'); if (pop && !pop.hidden && !e.target.closest('#term-pop')) { pop.hidden = true; $$('.term.on').forEach(x => x.classList.remove('on')); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const pop = document.getElementById('term-pop'); if (pop) pop.hidden = true; } });
+$('#learn').addEventListener('click', e => {
+  const b = e.target.closest('[data-lesson]'); if (b && !b.disabled) { lesson(+b.dataset.lesson); return; }
+  if (e.target.id === 'verify') {
+    const s = L[active], a = $('input[name="sq"]:checked'), fb = $('#sfb');
+    if (!a) { fb.textContent = '先选一个答案。'; return; }
+    if (+a.value !== s.quiz.a) { fb.textContent = '再想想：' + s.quiz.why; window.IKTfx && IKTfx.bad(fb); return; }
+    if (!rec.done.includes(active)) { rec.done.push(active); save(); toast(label(active) + ' 完成 ✓'); }
+    fb.textContent = '答对了。' + s.quiz.why; meter(); window.IKTfx && IKTfx.ok(fb);
+    const nb = $('#lesson-nav [data-lesson="' + active + '"]'); if (nb) nb.classList.add('done');
+  }
+});
+
+/* ---------- 实验台 ---------- */
+let demo = DEMOS[0], frames = [], fi = 0, timer = 0;
+function renderLabNav() {
+  $('#lab-stages').innerHTML = L.map((s, i) => DEMOS.some(d => d.stage === i) ? '<button data-ls="' + i + '" class="' + (demo.stage === i ? 'active' : '') + '"><b>' + tag(i) + '</b>' + esc(s.short || s.title) + '</button>' : '').join('');
+  const same = DEMOS.filter(d => d.stage === demo.stage);
+  $('#lab-tabs').innerHTML = same.map(d => '<button role="tab" data-demo="' + d.id + '" aria-selected="' + (d === demo) + '">' + esc(d.tab) + '</button>').join('');
+  $('#lab-stage-link').innerHTML = '对应 <button class="linkish" data-go="' + demo.stage + '">' + label(demo.stage) + ' · ' + esc(L[demo.stage].title) + '</button>';
+}
+function openDemo(id) { const d = DEMOS.find(x => x.id === id); if (!d) return; demo = d; renderLabNav(); renderConfig(); renderLabProb(); resetLab(); }
+function renderLabProb() {
+  const p = demo.prob || {};
+  $('#lab-prob').innerHTML = '<div class="prob-head"><h3>这个演示在做什么</h3><span>' + esc(demo.title) + '</span></div><div class="pcard excard"><div class="pbody"><div class="pst">' + rich(p.d || '') + (p.hw ? '<p class="hw"><span>接线</span>' + esc(p.hw) + '</p>' : '') + '</div></div></div>' + (p.look ? '<div class="look"><b>重点看</b>' + rich(p.look) + '</div>' : '');
+}
+function renderConfig() {
+  const c = demo.cfg, ctl = demo.ctl || [];
+  $('#lab-config').innerHTML = ctl.map(x => {
+    const v = c[x.k];
+    if (x.type === 'select') return '<label class="cfg"><span>' + esc(x.label) + '</span><select data-k="' + x.k + '">' + x.opts.map(([val, t]) => '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label>';
+    if (x.type === 'toggle') return '<label class="cfg inline"><input type="checkbox" data-k="' + x.k + '"' + (v ? ' checked' : '') + '> ' + esc(x.label) + '</label>';
+    if (x.type === 'text') return '<label class="cfg"><span>' + esc(x.label) + '</span><input type="text" data-k="' + x.k + '" value="' + esc(v) + '" maxlength="' + (x.max || 12) + '"></label>';
+    return '<label class="cfg"><span>' + esc(x.label) + ' <output>' + esc(x.fmt ? x.fmt(v) : v) + '</output></span><input type="range" data-k="' + x.k + '" min="' + x.min + '" max="' + x.max + '" step="' + (x.step || 1) + '" value="' + v + '"></label>';
+  }).join('') + (ctl.length ? '<button type="button" class="linkish" id="cfg-reset">恢复默认</button>' : '');
+}
+$('#lab-config').addEventListener('input', e => {
+  const el = e.target, k = el.dataset.k; if (!k) return; const x = (demo.ctl || []).find(q => q.k === k);
+  demo.cfg[k] = el.type === 'checkbox' ? el.checked : x.type === 'range' || x.type === undefined ? +el.value : x.num ? +el.value : el.value;
+  if (el.type === 'range') { const o = el.parentNode.querySelector('output'); if (o) o.textContent = x.fmt ? x.fmt(demo.cfg[k]) : demo.cfg[k]; }
+  clearTimeout(renderConfig.t); renderConfig.t = setTimeout(resetLab, el.type === 'range' ? 120 : 0);
+});
+$('#lab-config').addEventListener('click', e => { if (e.target.id === 'cfg-reset') { demo.cfg = JSON.parse(JSON.stringify(demo.cfg0)); renderConfig(); resetLab(); } });
+DEMOS.forEach(d => { d.cfg0 = JSON.parse(JSON.stringify(d.cfg)); });
+function renderLab() {
+  const f = frames[fi], c = demo.cfg;
+  const cnt = {}, seq = []; for (let k = 0; k <= fi; k++) { const Ln = frames[k].line; if (Ln === undefined || Ln === null || Ln < 0) continue; cnt[Ln] = (cnt[Ln] || 0) + 1; if (seq[seq.length - 1] !== Ln) seq.push(Ln); }
+  $('#code-title').textContent = demo.title;
+  $('#lab-code').innerHTML = demo.code(c).map((ln, k) => '<span class="cl' + (k === f.line ? ' cur' : '') + (cnt[k] ? ' ran' : '') + '"><b class="g" title="这一行已经执行了 ' + (cnt[k] || 0) + ' 次">' + (cnt[k] ? '×' + cnt[k] : '') + '</b><i class="ln">' + (k + 1) + '</i>' + hlC(ln) + '</span>').join('');
+  const tail = seq.slice(-9);
+  $('#code-trace').innerHTML = tail.length ? '<b>执行路线</b>' + (seq.length > tail.length ? '<span class="tr-more">…</span>' : '') + tail.map((Ln, q) => { const pv = q ? tail[q - 1] : (seq.length > tail.length ? seq[seq.length - tail.length - 1] : null); const j = pv === null ? '' : Ln < pv ? '<span class="tr-j back" title="跳回前面">↺</span>' : Ln > pv + 1 ? '<span class="tr-j fwd" title="跳过了中间几行">↷</span>' : '<span class="tr-j">→</span>'; return j + '<span class="tr-l' + (q === tail.length - 1 ? ' now' : '') + '">' + (Ln + 1) + '</span>'; }).join('') : '<b>执行路线</b><span class="tr-more">还没开始</span>';
+  const VD = demo.doc || {};
+  $('#vars').innerHTML = demo.vars(f, c).map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>' + (VD[k] ? '<small>' + esc(VD[k]) + '</small>' : '') + '</div>').join('');
+  $('#fig-title').textContent = demo.fig.title; $('#fig-hint').textContent = demo.fig.hint || '';
+  try { $('#fig-box').innerHTML = demo.fig.draw(f, c, frames, fi); } catch (err) { $('#fig-box').innerHTML = ''; console.error(err); }
+  $('#viz-note').innerHTML = rich(f.note || '').replace(/^<p>|<\/p>$/g, '');
+  $('#frame-pos').textContent = (fi + 1) + ' / ' + frames.length;
+  $('#step').disabled = fi >= frames.length - 1; $('#step-back').disabled = fi === 0;
+}
+function step() { if (fi >= frames.length - 1) { stop(); return; } fi++; renderLab(); window.IKTfx && IKTfx.play('step'); }
+function stop() { clearInterval(timer); timer = 0; $('#play').textContent = '自动播放'; }
+function resetLab() { stop(); frames = demo.build(demo.cfg); fi = 0; renderLab(); }
+$('#step').addEventListener('click', step);
+$('#step-back').addEventListener('click', () => { if (fi > 0) { fi--; renderLab(); } });
+$('#play').addEventListener('click', () => { if (timer) { stop(); return; } if (fi >= frames.length - 1) { fi = 0; renderLab(); } $('#play').textContent = '暂停'; timer = setInterval(step, +$('#speed').value); });
+$('#speed').addEventListener('input', () => { if (timer) { stop(); $('#play').click(); } });
+$('#lab').addEventListener('click', e => {
+  const t = e.target.closest('[data-demo]'); if (t) { openDemo(t.dataset.demo); return; }
+  const s = e.target.closest('[data-ls]'); if (s) { const d = DEMOS.find(x => x.stage === +s.dataset.ls); if (d) openDemo(d.id); }
+});
+document.addEventListener('keydown', e => { if (cur !== 'lab' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight') step(); else if (e.key === 'ArrowLeft' && fi > 0) { fi--; renderLab(); } else if (e.key === ' ') { e.preventDefault(); $('#play').click(); } });
+
+/* ---------- 练习 ---------- */
+let filter = -1;
+function renderPractice() {
+  const wrong = Object.values(rec.ans).filter(v => v === false).length, right = Object.values(rec.ans).filter(v => v === true).length;
+  $('#mcu-summary').innerHTML = '<div><b>' + right + '</b><span>答对</span></div><div><b>' + wrong + '</b><span>答错待复习</span></div><div><b>' + rec.tasks.length + ' / ' + TASKS.length + '</b><span>动手任务打勾</span></div>';
+  $('#mcu-filter').innerHTML = '<button data-filter="-1" class="' + (filter === -1 ? 'active' : '') + '">全部</button>' + (wrong ? '<button data-filter="w" class="' + (filter === 'w' ? 'active' : '') + '">只看答错</button>' : '') + L.map((s, i) => QUIZ.some(q => q.s === i) ? '<button data-filter="' + i + '" class="' + (filter === i ? 'active' : '') + '">' + tag(i) + ' ' + esc(s.short || s.title) + '</button>' : '').join('');
+  $('#mcu-quiz').innerHTML = QUIZ.map((q, k) => ({ q, k })).filter(({ q, k }) => filter === -1 || (filter === 'w' ? rec.ans[k] === false : q.s === filter)).map(({ q, k }) => '<form class="drill-card algo-q' + (rec.ans[k] === true ? ' ok' : rec.ans[k] === false ? ' bad' : '') + '" data-k="' + k + '"><p class="question-topic">' + label(q.s) + ' · ' + esc(L[q.s].title) + '</p><fieldset><legend>' + (k + 1) + '. ' + esc(q.q) + '</legend>' + (q.num ? '<input type="number" step="any" name="v" required aria-label="答案">' + (q.unit ? ' <span class="unit">' + esc(q.unit) + '</span>' : '') : q.o.map((o, n) => '<label><input type="radio" name="v" value="' + n + '" required> ' + esc(o) + '</label>').join('')) + '</fieldset><button type="submit">核对</button><div class="drill-result" role="status"></div></form>').join('') || '<p class="empty">没有符合条件的题目。</p>';
+  const ts = TASKS.filter(t => filter === -1 || filter === 'w' || t.s === filter);
+  $('#mcu-tasks').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">HANDS-ON / 上板任务</p><h2>动手任务 <small>' + TASKS.length + ' 个</small></h2><p>每个任务都写清了要求和验收标准。先自己写、下载到板子上看现象，做不出来再看提示，最后才看参考代码。做完自己打勾，记录保存在本机。</p></div></div>' +
+    ts.map(t => '<details class="pcard task-card' + (rec.tasks.includes(t.id) ? ' done' : '') + '"><summary><span class="oj">' + tag(t.s) + '</span><b>' + esc(t.t) + '</b><em>' + esc(t.lv) + '</em></summary><div class="pbody"><div class="pst">' + rich(t.req) + '<dl><dt>验收</dt><dd>' + esc(t.check) + '</dd></dl></div>' + (t.hint ? '<details class="hint"><summary>提示（先自己想）</summary>' + rich(t.hint) + '</details>' : '') + '<details class="hint"><summary>参考代码（做完再看）</summary><div class="codebox"><div class="code-head"><span>' + esc(U.lang) + '</span><button class="copy" data-copy="' + t.id + '">复制</button></div><pre class="code">' + hlC(t.src) + '</pre></div></details><label class="inline task-done"><input type="checkbox" data-task="' + t.id + '"' + (rec.tasks.includes(t.id) ? ' checked' : '') + '> 我在板子上做出来了</label></div></details>').join('');
+}
+$('#practice').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { filter = b.dataset.filter === 'w' ? 'w' : +b.dataset.filter; renderPractice(); } });
+$('#practice').addEventListener('change', e => { const t = e.target.dataset.task; if (!t) return; rec.tasks = rec.tasks.filter(x => x !== t); if (e.target.checked) rec.tasks.push(t); save(); e.target.closest('.task-card').classList.toggle('done', e.target.checked); const s = $('#mcu-summary div:last-child b'); if (s) s.textContent = rec.tasks.length + ' / ' + TASKS.length; });
+$('#practice').addEventListener('submit', e => {
+  e.preventDefault(); const form = e.target, k = +form.dataset.k, q = QUIZ[k], v = Number(new FormData(form).get('v'));
+  const ok = q.num ? Math.abs(v - q.a) <= (q.tol || 0) : v === q.a; rec.ans[k] = ok; save();
+  const r = $('.drill-result', form); r.className = 'drill-result ' + (ok ? 'ok' : 'bad'); r.innerHTML = '<strong>' + (ok ? '答对了。' : '再想想。') + '</strong>' + ic(q.why);
+  form.classList.toggle('ok', ok); form.classList.toggle('bad', !ok); window.IKTfx && (ok ? IKTfx.ok(r) : IKTfx.bad(r));
+});
+
+/* ---------- 启动 ---------- */
+renderBoard(); if (window.MCU_HERO) MCU_HERO($('#hero-box'), $('#hero-cap'), () => cur === 'route'); renderLabNav(); renderConfig(); renderLabProb(); resetLab(); meter();
+lesson((L.findIndex((s, i) => !rec.done.includes(i)) + L.length) % L.length, false);
+go(location.hash.slice(1) || 'route', false);
+window.IKTmcu = { go, lesson, openDemo, frames: () => frames };
+})();
