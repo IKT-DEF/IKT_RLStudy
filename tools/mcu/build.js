@@ -40,6 +40,7 @@ function parse(id) {
         key, title: fields.title, short: fields.short, unit: +fields.unit, q: fields.q, aim: fields.aim, lab: fields.lab,
         concepts: (lists.concept || []).map(sp), think: (lists.think || []).map(sp), pit: lists.pit || [],
         videos: (lists.video || []).map(v => { const [a, t, u, d, n] = sp(v); return { a, t, u, d, n }; }),
+        pdfs: (lists.pdf || []).map(v => { const [a, t, u, n] = sp(v); return { a, t, u, n }; }),
         quiz: { q: qz[0], o: (qz[1] || '').split(/\s*;;\s*/), a: +qz[2], why: qz[3] },
         body: body.filter(b => b[0] || b[1] || b[2])
       };
@@ -66,6 +67,7 @@ function parse(id) {
     if (!l.quiz.q || !(l.quiz.o.length > 1) || !(l.quiz.a >= 0 && l.quiz.a < l.quiz.o.length) || !l.quiz.why) errs.push(l.key + ' 小测不完整');
     l.body.forEach(([h, t, c]) => { if (c && !U.code[c]) errs.push(l.key + ' 引用了不存在的代码 ' + c); if (c && U.code[c] && !(U.code[c].task || '').trim()) errs.push('代码 ' + c + ' 前没有任务描述'); });
     if (!(l.unit >= 0 && l.unit < U.units.length)) errs.push(l.key + ' 单元号错误');
+    (l.pdfs || []).forEach(v => { if (!/^materials\/[\w-]+\.pdf$/.test(v.u || '') || !fs.existsSync(path.join(__dirname, '../..', v.u))) errs.push(l.key + ' 课件链接异常 ' + v.u); });
     l.videos.forEach(v => { if (!/^https:\/\/(www\.bilibili\.com|space\.bilibili\.com|www\.icourse163\.org|developer\.mozilla\.org|docs\.python\.org)\//.test(v.u || '')) errs.push(l.key + ' 视频链接异常 ' + v.u); });
   });
   Object.entries(U.code).forEach(([k, c]) => { if (!c.src.trim()) errs.push('代码 ' + k + ' 为空'); if (c.alt && !U.code[c.alt]) errs.push('代码 ' + k + ' 的对照 ' + c.alt + ' 不存在'); });

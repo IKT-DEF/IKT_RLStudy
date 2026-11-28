@@ -35,7 +35,7 @@ async def main():
     await pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
     print('algo practice', await pg.evaluate(SCAN))
     # 线代和其他 mcu 课程
-    for c in ['linalg', 'c51', 'stm32', 'clang', 'python', 'web']:
+    for c in ['linalg', 'pcb', 'c51', 'stm32', 'clang', 'python', 'web']:
       await open_(c + '.html'); await pg.evaluate("IKTmcu.go('learn')")
       tot = {'katex': 0, 'nraw': 0, 'raw': []}
       n = await pg.evaluate("MCU.lessons.length")
@@ -49,10 +49,6 @@ async def main():
     for d in ['struct', 'eng']:
       await open_('contract.html?d=' + d); await pg.evaluate("localStorage.clear()")
       print('contract', d, await clickall('[data-open]', 40))
-    # PCB
-    await open_('pcb.html')
-    for sel in ['[data-stage]', '[data-concept]', '[data-course]', '[data-part]']:
-      print('pcb', sel, await clickall(sel, 40))
     print('errors', errs[:5])
     await b.close()
 asyncio.run(main())

@@ -15,7 +15,7 @@ def page(o):
 <main id="main">
 
 <section id="route" class="view">
-<div class="algo-hero"><div><p class="eyebrow">{o['eyebrow']}</p><h1>{o['h1']}</h1><p class="intro">{o['intro']}</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="{o['lab0']}">直接玩实验台</button><button data-view="practice">看编程任务</button></div><p class="subtle">{o['sub']}</p></div>
+<div class="algo-hero"><div><p class="eyebrow">{o['eyebrow']}</p><h1>{o['h1']}</h1><p class="intro">{o['intro']}</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="{o['lab0']}">直接玩实验台</button><button data-view="practice">{o.get('prac_btn', '看编程任务')}</button></div><p class="subtle">{o['sub']}</p></div>
 <div class="hero-demo mcu-hero" aria-hidden="true"><div id="hero-box"></div><p class="demo-cap" id="hero-cap"></p></div></div>
 <div id="board" class="mcu-board"></div>
 <div class="section-heading"><div><p class="eyebrow">ROADMAP / {o['roadmap_en']}</p><h2>{o['roadmap']}</h2></div><div class="stage-meter" id="route-meter"></div></div>
@@ -53,7 +53,7 @@ def page(o):
 </section>
 
 <section id="practice" class="view" hidden>
-<div class="section-heading"><div><p class="eyebrow">PRACTICE</p><h1 class="page-title">先答概念题，再动手写程序。</h1><p>上面是概念与读代码小题，每题附解释；下面是编程任务，每个任务有要求、验收标准、提示和参考代码。记录保存在本机。</p></div></div>
+<div class="section-heading"><div><p class="eyebrow">PRACTICE</p><h1 class="page-title">{o.get('prac_h', '先答概念题，再动手写程序。')}</h1><p>{o.get('prac_p', '上面是概念与读代码小题，每题附解释；下面是编程任务，每个任务有要求、验收标准、提示和参考代码。记录保存在本机。')}</p></div></div>
 <div class="prac-summary" id="mcu-summary"></div>
 <div class="drill-controls" id="mcu-filter"></div>
 <div id="mcu-quiz" class="mcu-quiz"></div>
@@ -83,6 +83,13 @@ COURSES = {
   notice='本课程的讲解、代码和动画为 IKT 原创整理。所有 HTML 示例和任务都在本地用 Chromium 浏览器打开，并模拟点击、输入等操作检查过；部署命令（Git、GitHub Pages、npm）没有在本站实际执行，平台界面可能变化，以官方文档为准。',
   lab_en='WEB LAB', lab_h='浏览器在幕后做的事，一步一步摊开。', lab_p='左边说明这个演示在做什么、该看哪里；中间是盒子、布局、DOM 树或时间线的示意图，跟着单步变化；右边是对应的代码：高亮的是当前这一行，×n 是这一行执行了几次，下面是关键数值和它们的含义。上面的控件可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。',
   fig_label='页面与布局', footer='莱茵生命 · IKT 学习站 / 工程科 · 前端开发 · 12 课 · 实验台演示 · 编程任务'),
+ 'pcb': dict(math=True, id='pcb', title='IKT · 工程科 · PCB 设计', desc='IKT 学习站 · 工程科 · PCB 设计课程：从电阻电容、二极管三极管、数据手册、基尔霍夫定律和读原理图讲起，再讲铜、过孔、叠层、符号与封装，然后在嘉立创 EDA 专业版里做 51 单片机核心板和 USB 拓展坞两块完整的板子。覆盖 Expert电子实验室《零基础入门 PCB 设计》全部 29 个分 P，每课重写文字讲解并配可单步执行的实验台。', term='PCB-01', name='PCB 设计', tag='PCB / 01', div='工程科', div_en='ENGINEERING DIV.', lang='计算与检查步骤',
+  eyebrow='ENGINEERING DIV. · PCB 设计 · 硬件线的第一门课', h1='算清每一路电流，<br>再把它画成铜。', intro='PCB 软件只会照你画的去做：它不知道 LED 该串多大的电阻，也不知道你买到的三极管哪只脚是基极。这门课先讲元件和电路，再讲板子的结构，然后进软件，最后用 51 单片机核心板和 USB 拓展坞两块完整的板子，把选型、原理图、布局、布线、检查和生产文件走一遍。',
+  sub='演示软件：嘉立创 EDA 专业版 · 以 Expert电子实验室《零基础入门 PCB 设计》为线索，覆盖全部 29 个分 P · 每课的算例都用程序核对过', lab0='flow', roadmap_en='六个单元 · 二十八课', roadmap='先懂元件和电路，再看懂板子的结构，然后上手软件，最后做两块完整的板子',
+  notice='本课程的讲解、算例和实验台为 IKT 原创整理，以 B 站 Expert电子实验室《零基础入门 PCB 设计》（BV1At421h7Ui）为线索，原视频与原课件 PDF 附在每课末尾，版权归原作者。原视频录制于较早的软件版本，菜单位置、免费打样条件可能已经变化，以官方当前文档为准；器件参数以采购型号的数据手册为准，实验台中的 MOS 管参数为教学示例。本站算例的数字都用程序独立核对过，但没有实际制板验证。',
+  lab_en='PCB LAB', lab_h='每一路电流、每一个数值，都一步一步算出来。', lab_p='左边说明这个演示在做什么、该看哪里；中间是电路、板子的俯视图或剖面，跟着单步变化；右边是计算和检查的步骤：高亮的是当前这一步，下面是关键数值和它们的含义。上面的下拉框和滑块可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。',
+  fig_label='电路与电路板', footer='莱茵生命 · IKT 学习站 / 工程科 · PCB 设计 · 实验台演示 · 设计练习', code_key='<span><b>×n</b> 这一步做了几次</span><span><span class="tr-j back">↺</span> 回到前面的步骤</span><span><span class="tr-j fwd">↷</span> 跳过几步（条件不满足）</span>', vars_h='现在的数值 · 它表示什么',
+  prac_btn='看设计练习', prac_h='先答概念题，再做设计练习。', prac_p='上面是概念与计算小题，每题附解释；下面是设计练习，每个练习有要求、验收标准、提示和参考答案。记录保存在本机。'),
  'linalg': dict(id='linalg', title='IKT · 源石技艺应用科 · 线性代数', desc='IKT 学习站 · 源石技艺应用科 · 线性代数课程：向量、高斯消元、矩阵乘法、线性变换、行列式、逆矩阵、秩、解的结构、基与坐标、特征值、正交与最小二乘、二次型。每课附几何动画实验台和完整的手算例题，最后一个单元讲用 Python 和 NumPy 验算、把手算写成程序，并配编程任务。', term='LINALG-01', name='线性代数', tag='LA / 01', div='源石技艺应用科', div_en='ORIGINIUM ARTS APPLICATION DIV.', lang='Python',
   eyebrow='ORIGINIUM ARTS DIV. · 线性代数 · 三个专业必修', h1='矩阵不是一张数表，<br>是一次对空间的操作。', intro='线性代数常被学成“只会算、不知道在算什么”。这门课先把向量看成箭头，把矩阵看成把整个平面拉伸、旋转、压扁的操作，再回头看行列式、秩、特征值，它们都有直观的几何意义。课本要求的手算方法一个不少，前 12 课只讲数学，每课都有一步一步的手算例题；学完以后，最后一个单元再讲怎样用 Python 验算、把手算的步骤写成程序。',
   sub='前 12 课只要一支笔 · 第 13–16 课选学 Python（代码在 Python 3.11 + NumPy 2 上运行测试过） · 对应同济版《线性代数》第一至五章，章节对照见下表', lab0='trans', roadmap_en='五个单元 · 十六课', roadmap='先学会向量和消元，再把矩阵看成变换，然后理解秩和空间的结构，再学特征值和它的应用；最后选学用 Python 做线性代数',

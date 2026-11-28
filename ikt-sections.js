@@ -9,8 +9,8 @@
 
   /* ================= 课程（已开放） ================= */
   var COURSES = {
-    pcb:   { id: 'pcb', sec: 'eng', name: 'PCB 入门', en: 'PCB BASICS', href: 'pcb.html', total: 6, unit: '步',
-             d: '从读懂一块 LED 板开始，走完第一次 PCB 设计。', done: function () { return Math.min(cnt(read('trace-lab-v1').guided), 6); } },
+    pcb:   { id: 'pcb', sec: 'eng', name: 'PCB 设计', en: 'PCB DESIGN', href: 'pcb.html', total: 28, unit: '课',
+             d: '电阻电容、二极管三极管、数据手册、读原理图，再到叠层、封装和嘉立创 EDA，最后做 51 核心板和 USB 拓展坞。', done: function () { return Math.min(cnt(read('ikt-pcb-v1').done), 28); } },
     c51:   { id: 'c51', sec: 'eng', name: 'C51 单片机', en: 'MCU · 8051', href: 'c51.html', total: 12, unit: '课',
              d: 'STC89C52：点灯、按键、数码管、定时器、中断、串口、I2C，最后做一个秒表。', done: function () { return Math.min(cnt(read('ikt-c51-v1').done), 12); } },
     stm32: { id: 'stm32', sec: 'eng', name: 'STM32', en: 'MCU · ARM', href: 'stm32.html', total: 12, unit: '课',
@@ -80,7 +80,7 @@
       why: '工程科负责“落地”。一块跑着程序的板子、一个能打开的网站，都是把想法变成能用的东西。',
       who: '自动化的主场（硬件线）；想做网站、作品集、竞赛作品的所有人（前端线）。',
       majors: ['auto', 'cs'], courses: ['pcb', 'c51', 'stm32', 'web'], plan: ['PID 控制入门', 'FreeRTOS 入门', '后端与数据库入门'],
-      contract: { rule: '「PCB 入门」「C51 单片机」「STM32」任意一门全部完成', k: 'TEgyMy1GMTVDLUdORS1MUg==' } },
+      contract: { rule: '「PCB 设计」「C51 单片机」「STM32」任意一门全部完成', k: 'TEgyMy1GMTVDLUdORS1MUg==' } },
     { id: 'def', name: '防卫科', en: 'DEFENSE DIV.', kind: 'learn', status: 'open', c: '#8c2f1e',
       lore: '负责研究所的安保与防护，保证人员与研究成果不受威胁。',
       role: '网络安全：先读“合法边界”，再学 Web 安全基础、密码学、逆向与二进制入门、CTF。脚本与爬虫基础在结构科的 Python 课。',
@@ -115,7 +115,7 @@
         { sec: 'expl', t: '学会用 AI 学习', items: ['AI 入门', 'AI 协作学习'], course: ['aibasic', 'aistudy'] },
         { sec: 'arts', t: '高数、线代打底', items: ['高等数学', '线性代数'], course: [null, 'linalg'] },
         { sec: 'energy', t: '物理与电路', items: ['大学物理 · 电磁学', '电路分析基础', '模电 / 数电'] },
-        { sec: 'eng', t: '从板子到单片机', items: ['PCB 入门', 'C51 单片机', 'STM32'], course: ['pcb', 'c51', 'stm32'] },
+        { sec: 'eng', t: '从板子到单片机', items: ['PCB 设计', 'C51 单片机', 'STM32'], course: ['pcb', 'c51', 'stm32'] },
         { sec: 'struct', t: '上位机与数据处理', items: ['Python'], course: 'python' },
         { sec: 'biz', t: '竞赛路线：电赛、智能车、蓝桥杯电子赛', items: ['竞赛地图'], course: 'contestmap' },
         { sec: 'eng', t: '控制与实时系统', items: ['PID 控制入门', 'FreeRTOS 入门'] }

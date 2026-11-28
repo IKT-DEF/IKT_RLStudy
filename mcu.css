@@ -178,3 +178,55 @@ table.rt th{background:rgba(0,0,0,.04);font-weight:600}
 figure.anim{margin:1em 0 1.3em;background:#14171c;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 figure.anim video{display:block;width:100%;aspect-ratio:16/9;background:#14171c}
 figure.anim figcaption{padding:.55em .9em;font-size:.9em;color:var(--muted,#6b6b6b);background:var(--paper)}
+
+/* PCB 实验台：浅色底，铜、基板、阻焊、原理图线 */
+.c-moss{--c:#5f7a4a}
+.fig-svg.pcbfig .pbg{fill:#fffdf6;stroke:#d8d3c4}
+.fig-svg .ptx{font:12px var(--f-cn);fill:#1d1e22}.fig-svg .ptx.sm{font-size:11.5px}.fig-svg .ptx.xs{font-size:10.5px}.fig-svg .ptx.b{font-weight:700}
+.fig-svg .ptx.big{font:700 17px var(--f-mono)}.fig-svg .ptx.mut{fill:#6d6a5e}.fig-svg .ptx.hot{fill:#c5462c}.fig-svg .ptx.ok{fill:#3f6e35}.fig-svg .ptx.w{fill:#f7f2e3}
+.fig-svg .pw{stroke:#1d1e22;stroke-width:1.5;fill:none}.fig-svg .pw.thick{stroke-width:2.6}
+.fig-svg .pres{fill:#fffdf6;stroke:#1d1e22;stroke-width:1.5}.fig-svg .pres.bad{fill:#fbe1d6;stroke:#c5462c;stroke-width:2.2}
+.fig-svg .pdio{fill:#fffdf6;stroke:#1d1e22;stroke-width:1.5}.fig-svg .pdio.on{fill:#ff6b3d;stroke:#c5462c}.fig-svg .pdio.bad{fill:#e7e3d6;stroke:#c5462c;stroke-dasharray:3 2}
+.fig-svg .pray{stroke:#ff6b3d;stroke-width:1.6;fill:none}
+.fig-svg .pnode{fill:#1d1e22}.fig-svg .psrc{fill:#fffdf6;stroke:#1d1e22;stroke-width:1.5}
+.fig-svg .pload{fill:#efe9da;stroke:#1d1e22;stroke-width:1.4}
+.fig-svg .pcur{stroke:#3f6e35;stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:8 6;animation:pcur 0.9s linear infinite}.fig-svg .pcur.thin{stroke:#c5462c;stroke-width:1.6}
+@keyframes pcur{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.fig-svg .pcur{animation:none}}
+.fig-svg .pboard{fill:#2f5d4a;stroke:#1f3f32}.fig-svg .pmaskbd{fill:#2f5d4a;stroke:#1f3f32}
+.fig-svg .pcu{fill:#d39a4a;stroke:#8a5a1f;stroke-width:1}.fig-svg .pcu.hot{fill:#e0623a;stroke:#9a2f12}
+.fig-svg .pcub{fill:#6fb1b6;stroke:#2f6f78;stroke-width:1}
+.fig-svg .ptr{stroke:#d39a4a;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}.fig-svg .ptr.w{stroke-width:7}.fig-svg .ptr.b{stroke:#6fb1b6}
+.fig-svg .pvia{fill:#d39a4a;stroke:#8a5a1f}.fig-svg .pdrill{fill:#1d1e22}.fig-svg .pgap{fill:none;stroke:#ffb08a;stroke-width:1.6;stroke-dasharray:2 2}
+.fig-svg .pdrillr{fill:#fffdf6}
+.fig-svg .pfr4{fill:#e3d9a8;stroke:#a8913e}
+.fig-svg .pshort{fill:#c5462c33;stroke:#c5462c;stroke-width:2.2}
+.fig-svg .pdrc{fill:none;stroke:#ff6b3d;stroke-width:2;stroke-dasharray:3 2}
+.fig-svg .pe{fill:#ffe9a8;stroke:#c5462c;stroke-width:1}
+.fig-svg .ppart{fill:#1d1e22}.fig-svg .ppart.led{fill:#f3ecd8}
+.fig-svg .pst .pstb{fill:#fffdf6;stroke:#8a877b;stroke-width:1.2}.fig-svg .pst.ok .pstb{fill:#e6efe3;stroke:#5d8a4c}
+.fig-svg .pst.hide .pstb{fill:#efede6;stroke:#a9a291;stroke-dasharray:4 3}.fig-svg .pst.bad .pstb{stroke:#c5462c;stroke-width:2.6;fill:#fbe4d9}
+.fig-svg .pst.on .pstb{fill:#1d1e22}.fig-svg .pst.on .ptx{fill:#f3ecd8}.fig-svg .pst.on.bad .pstb{stroke:#ff6b3d}
+.fig-svg .pcell{fill:#fffdf6;stroke:#a9a291;stroke-width:1.2}.fig-svg .pcell.on{fill:#e8f0ef;stroke:#4e7f86}.fig-svg .pcell.hot{fill:#fbe4d9;stroke:#c5462c;stroke-width:2}
+.fig-svg .pleg{stroke:#8a877b;stroke-width:3}.fig-svg .pbody{fill:#e8d7b0;stroke:#a8913e}.fig-svg .pband{opacity:.85}.fig-svg .pband.on{opacity:1;stroke:#1d1e22;stroke-width:1.4}
+.fig-svg .pchip{fill:#1d1e22}.fig-svg .pcap{fill:#d8b88a}.fig-svg .pind{fill:#4a4a46}.fig-svg .pterm{fill:#c9c4b6}
+.fig-svg .pdash{stroke:#c5462c;stroke-width:1.4;stroke-dasharray:4 3}
+.fig-svg .pzone.ok{fill:#cfe3c7}.fig-svg .pzone.warn{fill:#f1dc9a}.fig-svg .pzone.bad{fill:#f1c0ad}
+.fig-svg .pmark{fill:#1d1e22}
+.fig-svg .pring{fill:none;stroke:#c5462c;stroke-width:2;stroke-dasharray:4 3}
+.fig-svg .ploop{fill:none;stroke:#4e7f86;stroke-width:2;stroke-dasharray:6 4}
+.fig-svg .prow{fill:#fffdf6;stroke:#d8d3c4}.fig-svg .prow.done{fill:#eef3ec}.fig-svg .prow.on{fill:#1d1e22;stroke:#c5462c}
+.fig-svg .pnet{fill:#f4f1e8;stroke:#a9a291}.fig-svg .pnet.bad{fill:#fbe4d9;stroke:#c5462c;stroke-width:2}
+.mcu .hero-demo .fig-svg .ptx.w{fill:#f7f2e3}
+.fig-svg .pwin{fill:#e9f1ea;stroke:#a9c7b0;stroke-width:1}
+.fig-svg .pbridge{fill:#2f5d4a;stroke:#9fd0b4;stroke-width:1.4}.fig-svg .pbridge.bad{stroke:#ff6b3d;stroke-width:2;stroke-dasharray:3 2}
+.fig-svg .pplane{fill:#3f7f86;stroke:#2f6f78}.fig-svg .pslot{fill:#1d1e22}
+.fig-svg .pretn{fill:none;stroke:#ffe9a8;stroke-width:2.4;stroke-dasharray:6 4}
+.fig-svg .pcell.sel{fill:#f6e6b4;stroke:#a8913e;stroke-width:2}
+.fig-svg .pbodyic{fill:#3a3a36;stroke:#1d1e22}.fig-svg .plead{fill:#c9c4b6;stroke:#8a877b}.fig-svg .pdot{fill:#f3ecd8}.fig-svg .pcu.pad8{opacity:.88}
+.fig-svg .pbar.a{fill:#b9d4d6}.fig-svg .pbar.b{fill:#e8cf7a}.fig-svg .pbar.c{fill:#f1c9bc}.fig-svg .pbar.d{fill:#cfe3c7}
+.fig-svg .ptherm{fill:#fffdf6;stroke:#8a877b;stroke-width:1.4}.fig-svg .pmerc{fill:#5d8a4c}.fig-svg .pmerc.warm{fill:#e0a33a}.fig-svg .pmerc.hot{fill:#c5462c}
+.fig-svg .pnode.hotd{fill:#c5462c}
+.fig-svg .pcurve{fill:none;stroke:#c5462c;stroke-width:2.2}.fig-svg .pcurve.b{stroke:#2f6f78}.fig-svg .pcurve.d{stroke:#1d1e22;stroke-width:2.6}.fig-svg .pcurve.bad{stroke:#c5462c;stroke-dasharray:5 3}
+.fig-svg .pplug{fill:#e7e3d6;fill-opacity:.85;stroke:#6d6a5e;stroke-width:1.4}.fig-svg .pplug.bad{fill:#fbe1d6;stroke:#c5462c}
+.fig-svg .pskew{fill:#c5462c33;stroke:none}

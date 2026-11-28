@@ -219,3 +219,17 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
 - mcu.js：反引号里的 `$` 不当公式（行内代码优先）；`【小标题】` 里也能写公式。
 - 检查：`node tools/test/tex-check.js 课程名`、`node tools/test/tex-check-data.js`、`node tools/test/tex-check-algo.js`（KaTeX 严格渲染，全部 0 错）；`python3 tools/test/tex-pages.py`（打开各页面逐课检查：没有残留未渲染的 `$…$`，无脚本错误）。
 - 没改的：程序代码和程序输出；实验台 SVG 图里的文字标签；算法课实验台（algo-demos.js）的动态说明，仍是 Unicode 写法（字符串是拼出来的片段，自动转换容易拼坏，以后可以手工改）。
+
+## 20. v7.0：PCB 课程全部重做（用户要求，2026-11-28）
+
+用户要求：PCB 模块学习流程大改，排版和算法 / C51 一致；从 PPT 和课程资料提取内容、重写文字讲解并配动画，在 Expert 讲解的基础上把没讲透的概念讲透；实验台全部换新；PPT 不放进学习流程，只留 PDF 链接。
+
+- **结构**：PCB 改成 MCU 引擎课程（`tools/mcu/pcb-0…6.txt` → `node tools/mcu/build.js pcb` → `python3 tools/mcu/mkcourse.py pcb`），存档键 `ikt-pcb-v1`。6 个单元 28 课，按 Expert电子实验室《零基础入门 PCB 设计》（BV1At421h7Ui）P1–P29 的顺序：认识 PCB（P1–3）、元件与电路（P4–8）、PCB 的结构（P9–12）、软件上手（P13–17）、51 核心板（P18–24）、USB 拓展坞（P25–29）。每课末尾附原视频；有课件的附原课件 PDF（`materials/course-XX.pdf`，共 10 份）。
+- **讲法**：每课正文有【原视频没讲透的地方】小节，补原理和算例（阻焊桥、回流与参考平面、IPC-2221 线宽、过孔载流、去耦回路电感、复位 RC、晶振负载电容、开漏上拉、LDO 热、USB 总线供电预算、差分阻抗近似公式、对内偏差换算等）。和 C51 课互链（最小系统、LED、串口、I2C）。
+- **实验台**：`pcb-demos.js` 共 30 个演示（每课至少 1 个），lang 'math'，图画在浅色底上，样式在 mcu.css 末尾“PCB 实验台”一段。检查脚本 `node tools/test/demo-check-pcb.js`：枚举全部参数组合（约 14 万帧），检查行号、NaN、doc 完整性和每个公式能否被 KaTeX 渲染。MOS 管、上拉灌电流、Hub 自身电流等参数是教学示例，页面上已注明。
+- **动画**：`tools/anim/pcb.py`（manimgl）两个场景：ViaCross（第 2 课，过孔立交，最后切开看剖面）、ReturnPath（第 10 课，四层板回流与地平面上的缝）。输出在 `anim/pcb/`。
+- **题库与练习**：41 个名词、51 道题（含数值题）、11 个设计练习（参考答案用 lang: math 文本）。
+- **引擎改动**：lesson 新增 `pdf: 作者 | 标题 | materials/xxx.pdf | 说明`，build.js 会检查文件存在；meta 的 word 新增 thinkH（思考过程副标题）、ansH（练习答案标题）、videoH（视频区标题）；mkcourse 新增 prac_btn / prac_h / prac_p；单元颜色新增 moss。
+- **删掉的**：旧 PCB 页面用的 app.js、core-data.js、pages-guide.js、handbook-content.js、hero-orrery.js、materials/course-XX/page-N.webp、pages.json 已移到 `tools/legacy-pcb/`（不发布）；knowledge.html 改为跳转 pcb.html。`tools/tex-apply.js`、`tex-check-data.js` 里引用这些旧文件的部分已经没有意义。
+- **ikt-sections.js**：pcb 改名“PCB 设计”，total 28，单位“课”，进度读 `ikt-pcb-v1`；旧的 `trace-lab-v1` 进度不再计入（存档码仍会导出它）。
+- 测试：mcu-shot（3 种宽度，28 课 + 30 演示 + 练习，0 问题 0 报错）、tex-check pcb（8613 个公式 0 错）、tex-pages、hub-shot、cc-test 全部通过。算例数字都由程序核对，没有实际制板验证。
