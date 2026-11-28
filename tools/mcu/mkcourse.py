@@ -62,7 +62,7 @@ def page(o):
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer><span>{o['footer']}</span><span>讲解、代码与动画：IKT 原创 · 外部资料版权归原作者</span></footer>
-<script src="{o['id']}-demos.js"></script><script src="{o['id']}-content.js"></script><script src="mcu.js"></script></body></html>
+{'<link rel="stylesheet" href="vendor/katex/katex.min.css"><script src="vendor/katex/katex.min.js"></script>' if o.get('math') else ''}<script src="{o['id']}-demos.js"></script><script src="{o['id']}-content.js"></script><script src="mcu.js"></script></body></html>
 '''
 COURSES = {
  'clang': dict(id='clang', title='IKT · 结构科 · C 语言', desc='IKT 学习站 · 结构科 · C 语言课程：大类招生的第一门编程课，从第一个程序讲到指针、字符串、结构体、文件，最后衔接竞赛常用的 C++。每课附可单步执行的实验台和编程任务。', term='CLANG-01', name='C 语言', tag='C / 01', div='结构科', div_en='STRUCTURAL DIV.', lang='C',
@@ -88,7 +88,7 @@ COURSES = {
   sub='前 12 课只要一支笔 · 第 13–16 课选学 Python（代码在 Python 3.11 + NumPy 2 上运行测试过） · 对应同济版《线性代数》第一至五章，章节对照见下表', lab0='trans', roadmap_en='五个单元 · 十六课', roadmap='先学会向量和消元，再把矩阵看成变换，然后理解秩和空间的结构，再学特征值和它的应用；最后选学用 Python 做线性代数',
   notice='本课程的讲解、代码和动画为 IKT 原创整理。所有手算例题的数字都用程序独立核对过；第 13–16 课的示例和任务参考代码都在本地用 Python 运行过，输出与文中一致。部分讲解思路参考了 B 站 UP 主漫士沉思录的《无痛线代》系列视频，相关课程里附了原视频链接，文字和动画为本站重新编写。课本章节对照以同济大学数学系编《工程数学 线性代数》为例，各校教学安排不同，以本校教学大纲为准。',
   lab_en='LINEAR ALGEBRA LAB', lab_h='每一个矩阵，都看得见它把平面变成什么样。', lab_p='左边说明这个演示在做什么、该看哪里；中间是坐标平面、矩阵或数据图，跟着单步变化；右边是计算步骤：高亮的是当前这一步，下面是关键数值和它们的含义。上面的滑块和下拉框可以改矩阵、改参数，改完自动重新开始。键盘 ← → 单步，空格播放。',
-  fig_label='坐标平面与矩阵', footer='莱茵生命 · IKT 学习站 / 源石技艺应用科 · 线性代数 · 16 课 · 实验台演示 · 编程任务', code_key='<span><b>×n</b> 这一步做了几次</span><span><span class="tr-j back">↺</span> 回到前面的步骤（处理下一列 / 下一个数）</span><span><span class="tr-j fwd">↷</span> 跳过几步</span>', vars_h='现在的数值 · 它表示什么'),
+  fig_label='坐标平面与矩阵', math=True, footer='莱茵生命 · IKT 学习站 / 源石技艺应用科 · 线性代数 · 16 课 · 实验台演示 · 编程任务', code_key='<span><b>×n</b> 这一步做了几次</span><span><span class="tr-j back">↺</span> 回到前面的步骤（处理下一列 / 下一个数）</span><span><span class="tr-j fwd">↷</span> 跳过几步</span>', vars_h='现在的数值 · 它表示什么'),
 }
 import sys
 for k in (sys.argv[1:] or COURSES.keys()):

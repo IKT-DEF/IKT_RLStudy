@@ -194,3 +194,12 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
   - 演示可以设 `lang: 'math'`：代码栏显示计算步骤（不高亮、用正文字体，#lab-code.math）。线代 12 个演示都已改成计算步骤，帧的 line 下标没变。
 - mkcourse.py：新增可选配置 `code_key`、`vars_h`，替换实验台右栏图例和“变量现在的值”标题（线代用“这一步做了几次 / 现在的数值”）。
 - 测试：`node build.js linalg` 会检查；15 段代码的输出已逐段和课文核对（脚本思路：从 linalg-content.js 取 src 运行，和 after 里的 ``` 块 diff）；mcu-shot linalg / python、hub-shot、跨课链接往返均通过。
+
+## 18. v6.6：线性代数公式统一用 LaTeX（用户要求）
+
+- 引擎：课程 meta 写 `math: on`（linalg-0.txt 已写）时，`$…$` 是行内公式，单独成段的 `$$…$$` 是行间公式，用本地的 KaTeX 0.16 渲染（`vendor/katex/`，只保留 woff2 字体，许可证 LICENSE.txt）。mkcourse 配置 `math=True` 时页面才加载 KaTeX。其他课程不受影响（`$` 照常显示）。
+- 能用公式的地方：课文、标题、问题、目标、lab、概念、思考、常见坑、小测题干和选项、题库、术语、任务说明、代码块的 task/after 段、实验台的步骤栏 / 说明 / 变量名和值 / 变量说明、路线页“你需要准备的”。代码块 src 和 ``` 里的程序输出保持原样。
+- 写法约定：向量 $u$、分量 $u_1$；转置 $A^{\mathrm T}$；逆 $A^{-1}$；行变换 $r_2-3r_1$；矩阵用 bmatrix，行列式 vmatrix，增广矩阵用 `\left[\begin{array}{rrr|r}…\end{array}\right]`。**字段用 `|` 分隔的地方（concept、think、quiz、题库、术语）公式里不能出现 `|`**，用 `\mid`、`\vert`、`\lvert…\rvert`。粗体 `**…**` 可以包住公式。课文里连续的 `| a | b |` 行是表格，单元格里也能写公式。
+- 演示里的辅助函数：`M$(t)` 包成 `$t$`，`ng` 给负数加括号，`ft`/`fp` 把分数写成 `\tfrac`。
+- 检查脚本：`node tools/test/tex-check.js`（所有公式在 KaTeX 严格模式下能渲染，演示遍历每个选项，目前 4754 个公式 0 错）；`node tools/test/tex-leftover.js`（列出还没写成 LaTeX 的符号，剩下的 8 处是程序输出和代码名，有意保留）。
+- `tools/mcu/splice.py 源文件 新块文件`：按 `=== ` 块替换源文件（code 块只换 task/after）。这次改写用的就是它，旧文件备份在 /tmp，不在包里。

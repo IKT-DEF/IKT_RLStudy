@@ -20,7 +20,7 @@ function parse(id) {
     }
     const sp = s => s.split(/\s*\|\s*/);
     if (type === 'meta') {
-      Object.assign(U, { name: fields.name, tag: fields.tag, lang: fields.lang });
+      Object.assign(U, { name: fields.name, tag: fields.tag, lang: fields.lang, math: fields.math === 'on' });
       if (lists.word) { U.words = {}; lists.word.forEach(w => { const [k, ...v] = sp(w); U.words[k] = v.join('|'); }); }
       U.units = (lists.unit || []).map(u => { const [name, color] = sp(u); return { name, color }; });
     } else if (type === 'board') {

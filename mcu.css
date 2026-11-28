@@ -168,3 +168,8 @@ table.rt th{background:rgba(0,0,0,.04);font-weight:600}
 
 /* 实验台：计算步骤用正文字体，中文不被等宽字体拉开 */
 #lab-code.math{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:0;font-size:.93em}
+/* 公式（KaTeX） */
+.mathd{margin:.5em 0 .9em;overflow-x:auto;overflow-y:hidden;padding:.15em 0}
+.katex{font-size:1.06em}
+#lab-code.math .katex{font-size:1em}
+.viz-note .katex,.vars .katex{font-size:1em}
