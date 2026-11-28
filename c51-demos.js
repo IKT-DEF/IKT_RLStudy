@@ -3,6 +3,7 @@
    帧里的 line 是当前执行到的代码行（从 0 开始），note 是这一步的说明。 */
 (function (root) {
 'use strict';
+const M$ = t => '$' + t + '$';   /* 说明文字里的算式用 LaTeX，页面上由 KaTeX 排版 */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SV = (w, h, body) => '<svg class="fig-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img">' + body + '</svg>';
 const tx = (x, y, s, cls, a) => '<text x="' + x + '" y="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + ' text-anchor="' + (a || 'middle') + '">' + esc(s) + '</text>';
@@ -60,7 +61,7 @@ D.push({
     F.push({ line: -1, ph: 1, t: 1, note: '接通 5 V：40 脚得到电源，晶振开始以 ' + c.xtal + ' MHz 振荡，每 ' + (1000 / c.xtal).toFixed(1) + ' 纳秒振一次。' });
     F.push({ line: -1, ph: 2, t: 2, note: '复位电路里的电容正在充电，RST（9 脚）保持高电平。只要 RST 是高电平，芯片就停在“复位”状态，所有寄存器回到默认值：P0～P3 都是 0xFF（LED 全灭）。' });
     F.push({ line: 2, ph: 3, t: 3, note: '电容充满，RST 变成低电平，复位结束。芯片从程序存储器的 0 号地址开始执行，编译器在那里放了一小段启动代码，它做完准备后跳进 main。' });
-    F.push({ line: 4, ph: 4, t: 4, p2: 0xFE, note: '执行 `P2 = 0xFE;`：P2.0 变成低电平，LED1 亮。这一句只用了几个机器周期，每个机器周期 = 12 ÷ ' + c.xtal + ' MHz ≈ ' + cyc.toFixed(3) + ' 微秒。' });
+    F.push({ line: 4, ph: 4, t: 4, p2: 0xFE, note: '执行 `P2 = 0xFE;`：P2.0 变成低电平，LED1 亮。这一句只用了几个机器周期，每个机器周期 ' + M$('=12\\div' + c.xtal + '\\,\\mathrm{MHz}\\approx' + cyc.toFixed(3) + '\\,\\mu\\mathrm{s}') + '。' });
     for (let k = 0; k < 3; k++) F.push({ line: 5, ph: 5, t: 5 + k, p2: 0xFE, loops: k + 1, note: k === 0 ? '进入 while(1)：条件永远成立，循环体是空的，CPU 就在这里一圈一圈地转。P2 保持 0xFE 不变，LED1 一直亮着。' : '第 ' + (k + 1) + ' 圈……只要不断电，就永远在这里循环。' });
     return F;
   },
@@ -243,7 +244,7 @@ D.push({
       for (let row = 0; row < 4; row++) {
         const hit = col === kc && row === kr;
         F.push({ line: at(code, 'RowBit[row]) == 0'), col, row, p1, num, note: '检查第 ' + (row + 1) + ' 行（P1.' + (7 - row) + '）：' + (hit ? '是 0！' : '是 1，这一行这一列的键没按。') });
-        if (hit) { num = row * 4 + col + 1; F.push({ line: at(code, 'num = row'), col, row, p1, num, note: 'num = ' + row + ' × 4 + ' + col + ' + 1 = ' + num + '。（真实程序这里还要消抖、等松手）' }); }
+        if (hit) { num = row * 4 + col + 1; F.push({ line: at(code, 'num = row'), col, row, p1, num, note: M$('\\mathrm{num}=' + row + '\\times4+' + col + '+1=' + num) + '。（真实程序这里还要消抖、等松手）' }); }
       }
     }
     F.push({ line: at(code, 'P1 = 0xFF'), col: -1, row: -1, p1: 0xFF, num, note: '4 列都扫完了，恢复 P1 = 0xFF。' });
@@ -309,7 +310,7 @@ D.push({
     const base = { n, iv, cyc };
     if (n > 65536) return [Object.assign({ line: 0, cnt: 0, count: 0, note: '定时 ' + c.ms + ' ms 需要数 ' + n + ' 次，超过了 16 位计数器的 65536，一次溢出做不到。改小定时时间，或者在中断里多数几次。' }, base)];
     F.push(Object.assign({ line: at(code, 'TMOD |= 0x01'), cnt: 0, count: 0, note: 'TMOD 低 4 位设为 0001：定时器 0 工作在模式 1，TH0 和 TL0 组成一个 16 位计数器。' }, base));
-    F.push(Object.assign({ line: at(code, 'TH0 = '), cnt: iv & 0xFF00, count: 0, note: '要数多少次？' + c.ms + ' ms ÷ ' + cyc.toFixed(4) + ' μs = ' + (c.ms * 1000 / cyc).toFixed(1) + '，取 ' + n + ' 次。初值 = 65536 − ' + n + ' = ' + iv + ' = ' + hex4(iv) + '。高 8 位 ' + hex2(iv >> 8) + ' 给 TH0。' }, base));
+    F.push(Object.assign({ line: at(code, 'TH0 = '), cnt: iv & 0xFF00, count: 0, note: '要数多少次？' + M$(c.ms + '\\,\\mathrm{ms}\\div' + cyc.toFixed(4) + '\\,\\mu\\mathrm{s}=' + (c.ms * 1000 / cyc).toFixed(1)) + '，取 ' + n + ' 次。初值 ' + M$('=65536-' + n + '=' + iv + '=\\mathrm{' + hex4(iv) + '}') + '。高 8 位 ' + hex2(iv >> 8) + ' 给 TH0。' }, base));
     F.push(Object.assign({ line: at(code, 'TL0 = '), cnt: iv, count: 0, note: '低 8 位 ' + hex2(iv) + ' 给 TL0。现在计数器 = ' + iv + '，离溢出还差 ' + n + '。' }, base));
     F.push(Object.assign({ line: at(code, 'ET0 = 1'), cnt: iv, count: 0, note: '打开定时器 0 的中断（ET0）和总中断（EA）。' }, base));
     F.push(Object.assign({ line: at(code, 'TR0 = 1'), cnt: iv, count: 0, run: true, note: 'TR0 = 1，定时器开始计数。从现在起，它每 ' + cyc.toFixed(3) + ' μs 自己加 1，CPU 可以去做别的事。' }, base));
@@ -379,11 +380,11 @@ D.push({
   build(c) {
     const code = this.code(c), ch = (c.ch || 'A')[0], b = ch.charCodeAt(0) & 255, bitT = 1e6 / c.baud, F = [];
     F.push({ line: at(code, 'SCON = 0x50'), k: -1, b, note: 'SCON = 0x50：串口模式 1（10 位一帧，波特率由定时器 1 决定），REN = 1 允许接收。' });
-    F.push({ line: at(code, 'TH1 = TL1'), k: -1, b, note: '定时器 1 模式 2，初值 ' + code[at(code, 'TH1 = TL1')].match(/0x\w+/)[0] + '：11059200 ÷ 12 ÷ 32 ÷ (256 − ' + (256 - (c.baud === 19200 ? 3 : Math.round(11059200 / 384 / c.baud))) + ')' + (c.baud === 19200 ? ' × 2（SMOD）' : '') + ' = ' + c.baud + '。每一位持续 ' + bitT.toFixed(1) + ' μs。' });
+    F.push({ line: at(code, 'TH1 = TL1'), k: -1, b, note: '定时器 1 模式 2，初值 ' + code[at(code, 'TH1 = TL1')].match(/0x\w+/)[0] + '：' + M$('11\\,059\\,200\\div12\\div32\\div(256-' + (256 - (c.baud === 19200 ? 3 : Math.round(11059200 / 384 / c.baud))) + ')' + (c.baud === 19200 ? '\\times2' : '') + '=' + c.baud) + (c.baud === 19200 ? '（×2 来自 SMOD）' : '') + '。每一位持续 ' + M$(bitT.toFixed(1) + '\\,\\mu\\mathrm{s}') + '。' });
     F.push({ line: at(code, 'SBUF = b'), k: -1, b, note: "SBUF = '" + ch + "'：ASCII 码 " + b + ' = ' + hex2(b) + ' = ' + binSp(b) + '。写进 SBUF 的瞬间，硬件开始发送。' });
     F.push({ line: at(code, 'while (TI'), k: 0, b, note: '第 1 位：起始位，TXD 从空闲的 1 拉低到 0。接收方看到这个下降沿就开始计时。' });
     for (let k = 1; k <= 8; k++) F.push({ line: at(code, 'while (TI'), k, b, note: '第 ' + (k + 1) + ' 位：数据位 D' + (k - 1) + ' = ' + ((b >> (k - 1)) & 1) + '。' + (k === 1 ? '先发最低位。' : k === 8 ? '最高位最后发。' : '') });
-    F.push({ line: at(code, 'while (TI'), k: 9, b, note: '第 10 位：停止位，TXD 回到 1。整帧用时 10 × ' + bitT.toFixed(1) + ' = ' + (bitT * 10 / 1000).toFixed(2) + ' ms。' });
+    F.push({ line: at(code, 'while (TI'), k: 9, b, note: '第 10 位：停止位，TXD 回到 1。整帧用时 ' + M$('10\\times' + bitT.toFixed(1) + '\\,\\mu\\mathrm{s}=' + (bitT * 10 / 1000).toFixed(2) + '\\,\\mathrm{ms}') + '。' });
     F.push({ line: at(code, 'TI = 0'), k: 10, b, ti: 1, note: '发完了，硬件把 TI 置 1，while 退出。软件把 TI 清零，下一个字节才能接着发。' });
     return F;
   },

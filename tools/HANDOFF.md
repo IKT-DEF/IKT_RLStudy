@@ -203,3 +203,19 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
 - 演示里的辅助函数：`M$(t)` 包成 `$t$`，`ng` 给负数加括号，`ft`/`fp` 把分数写成 `\tfrac`。
 - 检查脚本：`node tools/test/tex-check.js`（所有公式在 KaTeX 严格模式下能渲染，演示遍历每个选项，目前 4754 个公式 0 错）；`node tools/test/tex-leftover.js`（列出还没写成 LaTeX 的符号，剩下的 8 处是程序输出和代码名，有意保留）。
 - `tools/mcu/splice.py 源文件 新块文件`：按 `=== ` 块替换源文件（code 块只换 task/after）。这次改写用的就是它，旧文件备份在 /tmp，不在包里。
+
+## 19. v6.7：线代讲解动画（manimgl）+ 全站公式改 LaTeX（用户要求）
+
+**动画**
+- 用户要求用 3Blue1Brown 本人的 manimgl（https://github.com/3b1b/manim）做，不用社区版。源码 `tools/anim/gl.py`，15 个场景；渲染 `tools/anim/render_all.sh`（需要 `pip install manimgl`、xvfb、ffmpeg、texlive；无显示器环境用 `xvfb-run -a manimgl gl.py 场景 -w -m`）。输出再用 ffmpeg 压成 H.264（crf 26、faststart、无音轨），55% 处截一帧做封面 jpg，放在 `anim/linalg/`，共约 10 MB。
+- 中文字体用 Droid Sans Fallback：Noto Sans CJK 的个别字形（v、？）在 manimgl 里填充有毛刺。
+- 线性变换场景是手写的 LinBase（用当前矩阵 Mt 重算网格和向量），因为 manimgl 新版没有 LinearTransformationScene；点要用 `self.pt()`（跟着位置走），不能把 Dot 直接做矩阵变换，奇异矩阵会把圆点压成看不见的线。
+- 课文里写 `![说明](anim/linalg/场景名.mp4)` 单独成段，就会嵌入视频（同名 .jpg 是封面），说明文字可以写公式。已放在第 1–12 课合适的位置（第 10、11、12 课各两段）。
+
+**公式**
+- MCU 引擎课程（C51、STM32、C 语言、Python、前端、线代）meta 都写了 `math: on`，页面加载 KaTeX；课文里的计算式手工改成了 LaTeX（`tools/mcu/tex_other.py` 是改写记录），演示说明里的算式用 `M$()` 拼。
+- 不走 mcu.js 的页面（算法、危机合约、PCB、指南）加载 `ikt-math.js`：自动把页面文字里的 `$…$` 用 KaTeX 排版（跳过 pre / code / SVG），用 MutationObserver 跟随动态内容。
+- 这些页面的数据用 `tools/tex-auto.js` 的 `texify()` 自动包公式（复杂度、数据范围、带单位的算式；大写缩写如 PSC、VDD 用正体）：`node tools/tex-apply.js` 处理 algo-content / core-data / pages-guide / handbook-content；危机合约在 `tools/cc/build.js` 里构建时处理；algo.js 数据区的单引号字符串已处理过一次。
+- mcu.js：反引号里的 `$` 不当公式（行内代码优先）；`【小标题】` 里也能写公式。
+- 检查：`node tools/test/tex-check.js 课程名`、`node tools/test/tex-check-data.js`、`node tools/test/tex-check-algo.js`（KaTeX 严格渲染，全部 0 错）；`python3 tools/test/tex-pages.py`（打开各页面逐课检查：没有残留未渲染的 `$…$`，无脚本错误）。
+- 没改的：程序代码和程序输出；实验台 SVG 图里的文字标签；算法课实验台（algo-demos.js）的动态说明，仍是 Unicode 写法（字符串是拼出来的片段，自动转换容易拼坏，以后可以手工改）。

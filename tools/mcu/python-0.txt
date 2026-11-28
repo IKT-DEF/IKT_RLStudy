@@ -2,6 +2,7 @@
 name: Python
 tag: PY / 01
 lang: Python
+math: on
 unit: 起步：语法与流程 | teal
 unit: 组织数据与代码 | mustard
 unit: 实用技能 | rust

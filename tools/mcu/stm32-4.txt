@@ -77,23 +77,23 @@ gpio_out | 要让 PC13 输出低电平，往 GPIOC->BSRR 的第几位写 1？ | 
 gpio_out | GPIO_PIN_13 这个宏的数值是多少？ | 13 ;; 0x000D ;; 0x2000 ;; 0x0013 | 2 | HAL 用“第几位为 1”表示引脚，1 << 13 = 0x2000。这样可以用 | 同时表示多个引脚。
 gpio_in | 按键一端接引脚、一端接 3.3 V，引脚应该配置成？ | 上拉输入 ;; 下拉输入 ;; 浮空输入 ;; 开漏输出 | 1 | 下拉让引脚平时为 0，按下接 3.3 V 读到 1。上拉的话按不按都是 1。
 gpio_in | `if (HAL_GetTick() - last >= 20)` 这种写法的作用是？ | 延时 20 ms ;; 判断距离上次是否已经过了 20 ms，不阻塞 ;; 让 SysTick 每 20 ms 中断一次 ;; 消除按键抖动的唯一方法 | 1 | HAL_GetTick 返回当前毫秒数，和上次记录的时间相减就是经过的时间。没到就直接往下走，主循环不会被卡住。
-clock | HSE = 8 MHz，要得到 72 MHz 的系统时钟，PLL 倍频系数是？ | ×6 ;; ×8 ;; ×9 ;; ×12 | 2 | 8 × 9 = 72。
+clock | HSE = 8 MHz，要得到 72 MHz 的系统时钟，PLL 倍频系数是？ | ×6 ;; ×8 ;; ×9 ;; ×12 | 2 | $8\times9=72$。
 clock | APB1 总线的最高频率是多少 MHz？ | =36 | 0 | MHz | F103 的 APB1 最高 36 MHz，所以系统时钟 72 MHz 时 APB1 要 2 分频。
 clock | 系统时钟 72 MHz 时，ADC 预分频最合适的选择是？ | /2（36 MHz） ;; /4（18 MHz） ;; /6（12 MHz） ;; /8（9 MHz） | 2 | ADC 时钟最高 14 MHz，/6 得到 12 MHz 是不超过上限的最快选择。/8 也可以用但更慢。
 exti | PA3 和 PB3 能否同时配置成外部中断？ | 能，EXTI 有 16 条线 ;; 不能，它们都要用 EXTI3 ;; 能，但优先级必须不同 ;; 只有 PA 口能做外部中断 | 1 | 编号为 n 的引脚都连到 EXTI n，同一条线同一时刻只能选一个端口。
 exti | HAL 库中所有 GPIO 外部中断最终都会调用哪个回调函数？ | EXTI0_IRQHandler ;; HAL_GPIO_EXTI_IRQHandler ;; HAL_GPIO_EXTI_Callback ;; HAL_NVIC_EnableIRQ | 2 | IRQHandler 由启动文件规定、CubeMX 生成；HAL_GPIO_EXTI_IRQHandler 负责清标志；最后调用留给用户实现的 HAL_GPIO_EXTI_Callback。
 exti | 在外部中断回调里调用 HAL_Delay(100)，可能出现什么问题？ | 没有任何问题 ;; 如果 SysTick 的优先级不比这个中断高，HAL_Delay 会永远等下去 ;; 编译报错 ;; 中断会被执行两次 | 1 | HAL_Delay 靠 SysTick 中断计时。如果 SysTick 无法打断当前中断，计数不会增加，程序卡死。
-tim | TIM2 时钟 72 MHz，PSC = 7199，ARR = 9999，更新中断的周期是多少秒？ | =1 | 0 | 秒 | 72 000 000 ÷ 7200 ÷ 10000 = 1 Hz，周期 1 秒。
-tim | 想让 TIM2 每 10 ms 中断一次（时钟 72 MHz，PSC = 7199），ARR 应为？ | =99 | 0 | | 计数频率 72 MHz ÷ 7200 = 10 kHz，每格 0.1 ms；10 ms 需要 100 格，ARR = 100 − 1 = 99。
+tim | TIM2 时钟 72 MHz，PSC = 7199，ARR = 9999，更新中断的周期是多少秒？ | =1 | 0 | 秒 | $72\,000\,000\div7200\div10000=1\,\mathrm{Hz}$，周期 1 秒。
+tim | 想让 TIM2 每 10 ms 中断一次（时钟 72 MHz，PSC = 7199），ARR 应为？ | =99 | 0 | | 计数频率 $72\,\mathrm{MHz}\div7200=10\,\mathrm{kHz}$，每格 $0.1\,\mathrm{ms}$；$10\,\mathrm{ms}$ 需要 100 格，$\mathrm{ARR}=100-1=99$。
 tim | CubeMX 配好 TIM2 中断后，代码里还必须调用哪个函数，中断才会开始发生？ | HAL_TIM_Base_Init ;; HAL_TIM_Base_Start ;; HAL_TIM_Base_Start_IT ;; HAL_NVIC_EnableIRQ | 2 | Init 由 CubeMX 生成并调用；Start 只启动计数不开中断；Start_IT 启动计数并打开更新中断。
 pwm | PSC = 71、ARR = 999 时 PWM 频率是 1 kHz。要占空比 25%，CCR 应为？ | =250 | 0 | | 一个周期 1000 格，25% 就是 250 格。
 pwm | 同一个定时器的 4 个 PWM 通道，下面哪项一定相同？ | 占空比 ;; 频率 ;; 输出引脚 ;; 极性 | 1 | 4 个通道共用一个计数器和 ARR，所以频率相同；CCR 各自独立，占空比可以不同。
-pwm | SG90 舵机要求 50 Hz 的 PWM。TIM2 时钟 72 MHz、PSC = 71 时，ARR 应为？ | =19999 | 0 | | 每格 1 μs，20 ms 需要 20000 格，ARR = 19999。
-uart | 9600 和 115200 两种波特率下，传送同样 100 个字节，后者大约快多少倍？ | =12 | 0 | 倍 | 115200 ÷ 9600 = 12。
+pwm | SG90 舵机要求 50 Hz 的 PWM。TIM2 时钟 72 MHz、PSC = 71 时，ARR 应为？ | =19999 | 0 | | 每格 $1\,\mu\mathrm{s}$，$20\,\mathrm{ms}$ 需要 20000 格，$\mathrm{ARR}=19999$。
+uart | 9600 和 115200 两种波特率下，传送同样 100 个字节，后者大约快多少倍？ | =12 | 0 | 倍 | $115200\div9600=12$。
 uart | 单片机 PA9（TX）应该接 USB 转 TTL 模块的哪个引脚？ | TX ;; RX ;; VCC ;; 不用接 | 1 | 一方发送的线要接到另一方的接收端，TX 和 RX 交叉连接，另外还要共地。
 uart | `char *msg = "hi";` 发送时长度应该用？ | sizeof(msg) ;; strlen(msg) ;; 1 ;; sizeof(*msg) | 1 | msg 是指针，sizeof 得到的是指针本身的大小（4）；strlen 得到字符串的长度 2。
-adc | 12 位 ADC 的最大读数是？ | 255 ;; 1023 ;; 4095 ;; 65535 | 2 | 12 位能表示 0～2¹² − 1 = 4095。
-adc | 参考电压 3.3 V 的 12 位 ADC 读到 3000，对应约多少毫伏？ | =2418 | 2 | mV | 3000 × 3300 ÷ 4095 ≈ 2417.6 mV。
+adc | 12 位 ADC 的最大读数是？ | 255 ;; 1023 ;; 4095 ;; 65535 | 2 | 12 位能表示 $0\sim2^{12}-1=4095$。
+adc | 参考电压 3.3 V 的 12 位 ADC 读到 3000，对应约多少毫伏？ | =2418 | 2 | mV | $3000\times3300\div4095\approx2417.6\,\mathrm{mV}$。
 adc | 逐次逼近型 ADC 得到 12 位结果，需要比较几次？ | =12 | 0 | 次 | 每次确定一位，从最高位到最低位，共 12 次。这和在 4096 个数里二分查找一样。
 dma | ADC 扫描 4 个通道、DMA 循环写入 uint16_t buf[4]，DMA 传输数量应设为？ | 1 ;; 4 ;; 8 ;; 16 | 1 | 每个通道一个半字，一轮 4 个，循环模式下搬完 4 个就回到开头。
 dma | 用 DMA 搬运 ADC 数据时，“外设地址自增”应该怎样设置？ | 打开，否则只能读到第一个通道 ;; 关闭，ADC 的结果永远在同一个数据寄存器里 ;; 打开和关闭都一样 ;; 取决于采样时间 | 1 | 多个通道的结果都依次出现在 ADC 的同一个数据寄存器（DR）里，外设地址不能动；内存地址要自增。
@@ -166,7 +166,7 @@ check: 能说出改用 HSI 后 SYSCLK 的最高值，并观察到 LED 闪烁（H
 ::req
 复制第 2 课的闪灯工程，在 CubeMX 的时钟页里把 PLL Source 改成 HSI/2，尽量把系统时钟配到最高，重新生成并下载。记录 SYSCLK 是多少、LED 的闪烁有没有变快或变慢，并解释原因。
 ::hint
-HSI 进入 PLL 前要先 2 分频（4 MHz），PLL 最多 ×16。HAL_Delay 的 1 ms 是 HAL 根据当前系统时钟自动计算 SysTick 重装值得到的。
+HSI 进入 PLL 前要先 2 分频（$4\,\mathrm{MHz}$），PLL 最多 $\times16$。HAL_Delay 的 1 ms 是 HAL 根据当前系统时钟自动计算 SysTick 重装值得到的。
 ::src
 // 这个任务主要在 CubeMX 里完成，代码与第 2 课相同。
 // 结论：HSI/2 = 4 MHz，PLL ×16 = 64 MHz，F103 用 HSI 时最高只能到 64 MHz。
@@ -257,7 +257,7 @@ check: 转动电位器，PA0 上的 LED 亮度连续变化：一端全灭，另�
 ::req
 综合 ADC 和 PWM：主循环每 20 ms 读一次 PA4 的电压（0～4095），换算成 0～999 的 CCR，写进 TIM2 通道 1。
 ::hint
-CCR = ADC 读数 × 1000 ÷ 4096。注意 PWM 在 PA0、ADC 在 PA4，两个外设互不干扰。
+$\mathrm{CCR}=\text{ADC 读数}\times\dfrac{1000}{4096}$。注意 PWM 在 PA0、ADC 在 PA4，两个外设互不干扰。
 ::src
   /* USER CODE BEGIN 2 */
   HAL_ADCEx_Calibration_Start(&hadc1);
@@ -333,7 +333,7 @@ check: 串口每 200 ms 打印一次形如 `1.652 V` 的电压，转动电位器
 ::req
 每次连续读 16 次 ADC 求平均，再换算成毫伏，并以“伏特、三位小数”的格式打印。
 ::hint
-16 次读数之和最大 16 × 4095 = 65520，用 uint32_t 存放足够。毫伏转伏：整数部分 mv / 1000，小数部分 mv % 1000，用 %03lu 补零。
+16 次读数之和最大 $16\times4095=65520$，用 uint32_t 存放足够。毫伏转伏：整数部分 mv / 1000，小数部分 mv % 1000，用 %03lu 补零。
 ::src
   while (1)
   {

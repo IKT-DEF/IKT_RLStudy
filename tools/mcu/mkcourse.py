@@ -65,19 +65,19 @@ def page(o):
 {'<link rel="stylesheet" href="vendor/katex/katex.min.css"><script src="vendor/katex/katex.min.js"></script>' if o.get('math') else ''}<script src="{o['id']}-demos.js"></script><script src="{o['id']}-content.js"></script><script src="mcu.js"></script></body></html>
 '''
 COURSES = {
- 'clang': dict(id='clang', title='IKT · 结构科 · C 语言', desc='IKT 学习站 · 结构科 · C 语言课程：大类招生的第一门编程课，从第一个程序讲到指针、字符串、结构体、文件，最后衔接竞赛常用的 C++。每课附可单步执行的实验台和编程任务。', term='CLANG-01', name='C 语言', tag='C / 01', div='结构科', div_en='STRUCTURAL DIV.', lang='C',
+ 'clang': dict(math=True, id='clang', title='IKT · 结构科 · C 语言', desc='IKT 学习站 · 结构科 · C 语言课程：大类招生的第一门编程课，从第一个程序讲到指针、字符串、结构体、文件，最后衔接竞赛常用的 C++。每课附可单步执行的实验台和编程任务。', term='CLANG-01', name='C 语言', tag='C / 01', div='结构科', div_en='STRUCTURAL DIV.', lang='C',
   eyebrow='STRUCTURAL DIV. · C 语言 · 第一门编程课', h1='从第一行代码，<br>到看懂每一格内存。', intro='大类招生之后，大多数同学的第一门编程课是 C 语言。这门课从写出第一个程序开始，讲变量、分支、循环、数组、函数，再到最让人头疼的指针和字符串，最后一课专门讲怎么过渡到算法竞赛常用的 C++。',
   sub='代码都是标准 C，用 GCC 编译运行测试过 · 推荐环境：Dev-C++ 或 VS Code + GCC · 学完可以直接进入「算法与竞赛」', lab0='io', roadmap_en='五个单元 · 十六课', roadmap='先让程序跑起来，再学会控制流程，然后理解内存，最后学会组织数据',
   notice='本课程的讲解、代码和动画为 IKT 原创整理。所有示例和任务的参考代码都在本地用 GCC 编译并运行过，输出与文中一致；在线评测平台的具体题目要求以平台为准。',
   lab_en='C LAB', lab_h='每一行代码，都看得见变量怎么变。', lab_p='左边说明这个演示在做什么、该看哪里；中间是变量、数组或内存的示意图，跟着单步一格一格变化；右边是正在执行的代码：高亮的是当前这一行，×n 是这一行执行了几次，下面是变量的值和它们的用途。上面的滑块、开关和输入框可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。',
   fig_label='变量与内存', footer='莱茵生命 · IKT 学习站 / 结构科 · C 语言 · 12 课 · 实验台演示 · 编程任务'),
- 'python': dict(id='python', title='IKT · 结构科 · Python', desc='IKT 学习站 · 结构科 · Python 课程：面向所有专业的第二门编程语言，从语法讲到文件、异常、类、第三方库，再到合规的网络爬虫和数据分析脚本。每课附可单步执行的实验台和编程任务。', term='PYTHON-01', name='Python', tag='PY / 01', div='结构科', div_en='STRUCTURAL DIV.', lang='Python',
+ 'python': dict(math=True, id='python', title='IKT · 结构科 · Python', desc='IKT 学习站 · 结构科 · Python 课程：面向所有专业的第二门编程语言，从语法讲到文件、异常、类、第三方库，再到合规的网络爬虫和数据分析脚本。每课附可单步执行的实验台和编程任务。', term='PYTHON-01', name='Python', tag='PY / 01', div='结构科', div_en='STRUCTURAL DIV.', lang='Python',
   eyebrow='STRUCTURAL DIV. · Python · 三个专业都用得上', h1='少写样板，<br>多解决真问题。', intro='学过 C 之后再学 Python 会很快：没有分号和花括号，不用声明类型，内存自动管理。自动化专业用它读串口、画曲线、做数据处理；计算机专业用它做数据分析和 AI；网络安全专业用它写 CTF 脚本和授权范围内的测试工具。爬虫是其中一课，重点讲怎么合规地做。',
   sub='代码基于 Python 3.10 及以上，本地运行测试过 · 推荐环境：VS Code + Python 插件 · 联网的爬虫示例只测试了解析部分', lab0='names', roadmap_en='五个单元 · 十六课', roadmap='先掌握语法和流程，再学会组织数据和代码，然后是文件、异常和类，最后进入第三方库、网络和数据分析',
   notice='本课程的讲解、代码和动画为 IKT 原创整理。所有不联网的示例和任务都在本地用 Python 3 运行过，输出与文中一致；爬虫示例的网络部分没有在本站运行，请在自己电脑上、在遵守目标网站规则的前提下运行。爬虫和安全相关内容只用于学习和获得授权的场景。',
   lab_en='PYTHON LAB', lab_h='名字、对象和每一步的结果，都摆在眼前。', lab_p='左边说明这个演示在做什么、该看哪里；中间是名字与对象、列表、字典或流程的示意图，跟着单步变化；右边是正在执行的代码：高亮的是当前这一行，×n 是这一行执行了几次，下面是变量的值和它们的用途。上面的控件可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。',
   fig_label='名字与对象', footer='莱茵生命 · IKT 学习站 / 结构科 · Python · 12 课 · 实验台演示 · 编程任务'),
- 'web': dict(id='web', title='IKT · 工程科 · 前端开发', desc='IKT 学习站 · 工程科 · 前端开发课程：HTML 结构、CSS 外观与布局、JavaScript 交互、异步数据、本地存储，到 Git 和网站上线。每课附可单步执行的实验台和编程任务。', term='WEB-01', name='前端开发', tag='WEB / 01', div='工程科', div_en='ENGINEERING DIV.', lang='JavaScript',
+ 'web': dict(math=True, id='web', title='IKT · 工程科 · 前端开发', desc='IKT 学习站 · 工程科 · 前端开发课程：HTML 结构、CSS 外观与布局、JavaScript 交互、异步数据、本地存储，到 Git 和网站上线。每课附可单步执行的实验台和编程任务。', term='WEB-01', name='前端开发', tag='WEB / 01', div='工程科', div_en='ENGINEERING DIV.', lang='JavaScript',
   eyebrow='ENGINEERING DIV. · 前端开发 · 软件线', h1='从一个标签，<br>到一个能分享的网址。', intro='你现在看到的这个学习站，就是用 HTML、CSS 和 JavaScript 写的。这门课按浏览器处理网页的顺序展开：先搭结构，再定外观和布局，然后加上交互、读取数据、保存状态，最后用 Git 把网站发布出去。学完前 9 课，再借助 AI 做项目，你就能看懂它写的代码、判断它写得对不对。',
   sub='示例和任务都在 Chromium 浏览器中实际打开并操作测试过 · 推荐环境：VS Code + Live Server · 不需要安装任何框架', lab0='boxmodel', roadmap_en='五个单元 · 十六课', roadmap='先学会搭骨架和定外观，再掌握布局与适配，然后让页面动起来，最后接入数据并上线',
   notice='本课程的讲解、代码和动画为 IKT 原创整理。所有 HTML 示例和任务都在本地用 Chromium 浏览器打开，并模拟点击、输入等操作检查过；部署命令（Git、GitHub Pages、npm）没有在本站实际执行，平台界面可能变化，以官方文档为准。',

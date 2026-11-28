@@ -1,6 +1,6 @@
 // 检查线代课程里所有 $…$ / $$…$$ 公式都能被 KaTeX 正常渲染（throwOnError）
 const katex = require('../../vendor/katex/katex.min.js');
-global.window = {}; require('../../linalg-content.js'); require('../../linalg-demos.js');
+const ID = process.argv[2] || 'linalg'; global.window = {}; require('../../' + ID + '-content.js'); require('../../' + ID + '-demos.js');
 const U = window.MCU, D = window.MCU_DEMOS; let n = 0, bad = [];
 const chk = (s, where) => { if (s == null) return; s = String(s);
   s.replace(/```[\s\S]*?```/g, '').split(/\n{2,}/).forEach(p => {
@@ -17,7 +17,7 @@ Object.entries(U.gloss).forEach(([k, v]) => chk(v, 'gloss ' + k));
 U.quiz.forEach((q, i) => { chk(q.q, 'q' + i); (q.o || []).forEach(o => chk(o, 'q' + i)); chk(q.why, 'q' + i); });
 U.tasks.forEach(t => { chk(t.req, t.id); chk(t.hint, t.id); chk(t.check, t.id); });
 // 演示：每个配置组合都跑一遍
-const combos = d => { const out = [JSON.parse(JSON.stringify(d.cfg))]; (d.ctl || []).forEach(c => { const vals = c.type === 'select' ? c.opts.map(o => o[0]) : [c.min, (c.min + c.max) / 2, c.max]; vals.forEach(v => out.push(Object.assign(JSON.parse(JSON.stringify(d.cfg)), { [c.k]: v }))); }); return out; };
+const combos = d => { const out = [JSON.parse(JSON.stringify(d.cfg))]; (d.ctl || []).forEach(c => { const vals = c.type === 'select' ? c.opts.map(o => o[0]) : typeof c.min === 'number' ? [c.min, c.max] : []; vals.forEach(v => out.push(Object.assign(JSON.parse(JSON.stringify(d.cfg)), { [c.k]: v }))); }); return out; };
 D.forEach(d => { chk(d.prob.d, d.id); chk(d.prob.look, d.id); Object.entries(d.doc || {}).forEach(([k, v]) => { chk(k, d.id + ' doc'); chk(v, d.id + ' doc'); });
   combos(d).forEach(c => { d.code(c).forEach(x => chk(x, d.id + ' code')); d.build(c).forEach(f => { chk(f.note, d.id + ' note'); d.vars(f, c).forEach(([k, v]) => { chk(k, d.id + ' var'); chk(v, d.id + ' var'); }); }); }); });
-console.log('formulas', n, 'bad', bad.length); bad.slice(0, 30).forEach(b => console.log(' ', b));
+console.log(ID, 'formulas', n, 'bad', bad.length); bad.slice(0, 30).forEach(b => console.log(' ', b));

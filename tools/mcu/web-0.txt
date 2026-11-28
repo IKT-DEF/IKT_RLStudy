@@ -2,6 +2,7 @@
 name: 前端开发
 tag: WEB / 01
 lang: JavaScript
+math: on
 unit: 网页的骨架与外观 | teal
 unit: 布局与适配 | mustard
 unit: 让页面动起来 | rust

@@ -237,7 +237,7 @@ quiz: 在 C++ 里，下面哪个函数能把数组 a 的前 n 个元素从小到
 - `cin` / `cout`：不需要格式说明符，自动识别类型。大量输入输出时在 main 开头加 `ios::sync_with_stdio(false); cin.tie(nullptr);`。
 - `string`：真正的字符串类型，可以用 `==` 比较、`+` 拼接、`.size()` 求长度。
 - `vector<int> v;`：可变长数组，`v.push_back(x)` 追加。
-- `sort`：快速排序类的算法，平均 O(n log n)。
+- `sort`：快速排序类的算法，平均 $O(n\log n)$。
 - 引用 `int &x`：函数参数写成引用，就能直接修改调用者的变量。
 
 ## 下一步
@@ -249,7 +249,7 @@ file: sort.cpp
 lang: C++
 kind: 示例
 task:
-和第 6 课的冒泡排序做同一件事：读入 n 个整数，从小到大输出。这次用 C++ 的 vector 和 sort，n 可以到 10⁶。
+和第 6 课的冒泡排序做同一件事：读入 n 个整数，从小到大输出。这次用 C++ 的 vector 和 sort，$n$ 可以到 $10^6$。
 
 输入样例：`5` 换行 `5 2 9 1 7`　输出样例：`1 2 5 7 9`
 after:

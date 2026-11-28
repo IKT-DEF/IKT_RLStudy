@@ -7,7 +7,7 @@ aim: 看懂 STM32F103 时钟树的主干：HSE → PLL → SYSCLK → AHB → AP
 concept: 时钟树 | 芯片内部时钟信号的分配网络：从时钟源出发，经过倍频、分频，送到 CPU 和每一个外设。画出来像一棵树。
 concept: HSI | 芯片内部的 8 MHz RC 振荡器，不用外接元件，但精度较差（约 ±1%）。上电时默认用它。
 concept: HSE | 外部高速晶振，最小系统板上是 8 MHz，精度高，串口、USB 等需要准确时钟的场合要用它。
-concept: PLL | 锁相环，把输入时钟倍频。8 MHz × 9 = 72 MHz。
+concept: PLL | 锁相环，把输入时钟倍频。$8\,\mathrm{MHz}\times9=72\,\mathrm{MHz}$。
 concept: SYSCLK | 系统时钟，CPU 和总线的时钟来源，F103 最高 72 MHz。
 concept: AHB / APB1 / APB2 | 芯片内部的三条总线。AHB 连内核、DMA、Flash；APB2 连 GPIO、USART1、ADC、TIM1，最高 72 MHz；APB1 连 USART2/3、I2C、TIM2～TIM4，最高 36 MHz。
 concept: SysTick | Cortex-M 内核自带的 24 位倒计数定时器。HAL 库把它设成每 1 ms 中断一次，HAL_Delay 和 HAL_GetTick 都靠它。
@@ -22,7 +22,7 @@ pit: 算 TIM2 的计数频率时用了 36 MHz：APB1 分频不是 1 时，挂在
 pit: 板子上晶振不是 8 MHz（有的板子是 12 MHz），CubeMX 里 Input frequency 要改成实际值，否则所有时间都会算错。
 pit: ADC 时钟最高 14 MHz，72 MHz 时 ADC 预分频要选 /6（得到 12 MHz）。
 lab: 在实验台里换时钟源、倍频系数和分频系数，看各条总线的频率怎么变，哪一路超了上限会变红。
-quiz: HSE = 8 MHz，PLL ×9，AHB /1，APB1 /2。TIM2（挂在 APB1 上）的计数时钟是多少 MHz？ | 36 ;; 72 ;; 8 ;; 18 | 1 | PCLK1 = 72 ÷ 2 = 36 MHz。因为 APB1 分频不是 1，定时器时钟自动 ×2，回到 72 MHz。
+quiz: HSE = 8 MHz，PLL ×9，AHB /1，APB1 /2。TIM2（挂在 APB1 上）的计数时钟是多少 MHz？ | 36 ;; 72 ;; 8 ;; 18 | 1 | $f_{\mathrm{PCLK1}}=72\div2=36\,\mathrm{MHz}$。因为 APB1 分频不是 1，定时器时钟自动 $\times2$，回到 $72\,\mathrm{MHz}$。
 ::body
 ## 为什么需要一棵“树”
 51 的时钟很简单：晶振 11.0592 MHz，除以 12 就是机器周期，所有东西都用它。STM32 里有几十个外设，它们对时钟的要求各不相同：CPU 想越快越好，ADC 最高只能 14 MHz，USB 必须正好 48 MHz，APB1 上的外设最高 36 MHz。所以芯片里有一整套“倍频、分频、选择”的电路，把一个时钟源加工成好几路不同频率的时钟，分别送给不同的模块。这就是时钟树。
@@ -31,7 +31,7 @@ quiz: HSE = 8 MHz，PLL ×9，AHB /1，APB1 /2。TIM2（挂在 APB1 上）的计
 沿着最常用的那条路走一遍：
 
 - 时钟源：板上的 8 MHz 晶振（HSE）。
-- PLL 倍频：8 MHz × 9 = 72 MHz。
+- PLL 倍频：$8\,\mathrm{MHz}\times9=72\,\mathrm{MHz}$。
 - 系统时钟 SYSCLK 选择 PLL 的输出：72 MHz。
 - AHB 预分频 /1：HCLK = 72 MHz，给内核、DMA、存储器用。
 - APB2 预分频 /1：PCLK2 = 72 MHz，给 GPIO、USART1、ADC、TIM1 用。
@@ -40,7 +40,7 @@ quiz: HSE = 8 MHz，PLL ×9，AHB /1，APB1 /2。TIM2（挂在 APB1 上）的计
 在 CubeMX 的 Clock Configuration 页面里，把 PLL Source 选 HSE、PLLMul 选 ×9、System Clock Mux 选 PLLCLK，然后在 HCLK 一栏输入 72 回车，CubeMX 会自动把各级分频填成合适的值。
 
 ## 定时器时钟的“×2”规则
-TIM2～TIM4 挂在 APB1 上，PCLK1 只有 36 MHz。但 STM32 有一条特别的规定：APB 的预分频系数不为 1 时，这条总线上的定时器时钟 = PCLK × 2。所以 TIM2 实际拿到的是 72 MHz。CubeMX 时钟页上单独列出了 APB1 Timer clocks（72 MHz），算定时器参数时以它为准。
+TIM2～TIM4 挂在 APB1 上，PCLK1 只有 36 MHz。但 STM32 有一条特别的规定：APB 的预分频系数不为 1 时，这条总线上的定时器时钟 $=f_{\mathrm{PCLK}}\times2$。所以 TIM2 实际拿到的是 72 MHz。CubeMX 时钟页上单独列出了 APB1 Timer clocks（72 MHz），算定时器参数时以它为准。
 
 ## 外设时钟开关
 时钟树的每个末梢都有一个开关（使能位）。为了省电，复位后几乎所有外设的开关都是关的。用一个外设之前，要先打开它的时钟，比如 `__HAL_RCC_GPIOC_CLK_ENABLE()`、`__HAL_RCC_USART1_CLK_ENABLE()`。CubeMX 生成的初始化函数里已经包含了这些语句。
@@ -182,7 +182,7 @@ title: 定时器：定时中断
 short: 定时中断
 unit: 1
 q: 72 MHz 的时钟，怎么变成每秒一次的中断？
-aim: 理解通用定时器的时基单元：预分频器 PSC、计数器 CNT、自动重装寄存器 ARR；会用公式“中断频率 = 定时器时钟 ÷ (PSC + 1) ÷ (ARR + 1)”算参数；在 CubeMX 里配置 TIM2 并开启更新中断，用 HAL_TIM_PeriodElapsedCallback 每秒翻转 LED。
+aim: 理解通用定时器的时基单元：预分频器 PSC、计数器 CNT、自动重装寄存器 ARR；会用公式 $f_{\text{中断}}=\dfrac{f_{\mathrm{TIM}}}{(\mathrm{PSC}+1)(\mathrm{ARR}+1)}$ 算参数；在 CubeMX 里配置 TIM2 并开启更新中断，用 HAL_TIM_PeriodElapsedCallback 每秒翻转 LED。
 concept: 时基单元 | 定时器最核心的部分：预分频器把输入时钟变慢，计数器按变慢后的节拍计数，到了自动重装值就清零并产生“更新事件”。
 concept: PSC | 预分频器。定时器时钟每来 PSC + 1 个脉冲，计数器才加 1。填 7199 就是 7200 分频。
 concept: CNT | 计数器的当前值。向上计数模式下从 0 数到 ARR，再回到 0。
@@ -190,8 +190,8 @@ concept: ARR | 自动重装值。CNT 数到 ARR 后的下一个节拍回到 0，
 concept: 更新事件 | 计数器溢出（从 ARR 回到 0）的那一刻。打开更新中断后，每次更新事件都会进一次中断。
 concept: HAL_TIM_PeriodElapsedCallback | 定时器更新中断的 HAL 回调函数，所有定时器共用这一个，用 `htim->Instance == TIM2` 判断是哪个定时器。
 think: 定时器的输入时钟是多少？ | TIM2 在 APB1 上，按第 4 课的 ×2 规则是 72 MHz。
-think: 要多长时间进一次中断？ | 周期 = (PSC + 1) × (ARR + 1) ÷ 定时器时钟。1 秒 = 72 000 000 个时钟，可以拆成 7200 × 10000。
-think: PSC 和 ARR 怎么拆？ | 两者都不能超过 65535。一般先用 PSC 把时钟降到一个整数频率（比如 72 MHz ÷ 7200 = 10 kHz，每格 0.1 ms），再用 ARR 数出需要的格数。
+think: 要多长时间进一次中断？ | 周期 $T=\dfrac{(\mathrm{PSC}+1)(\mathrm{ARR}+1)}{f_{\mathrm{TIM}}}$。1 秒是 $72\,000\,000$ 个时钟，可以拆成 $7200\times10000$。
+think: PSC 和 ARR 怎么拆？ | 两者都不能超过 65535。一般先用 PSC 把时钟降到一个整数频率（比如 $72\,\mathrm{MHz}\div7200=10\,\mathrm{kHz}$，每格 $0.1\,\mathrm{ms}$），再用 ARR 数出需要的格数。
 think: 启动了吗？ | CubeMX 只做初始化，不会启动定时器。必须自己调用 `HAL_TIM_Base_Start_IT(&htim2)`。
 video: 江协科技 | STM32入门教程-2023版 · [6-1] TIM定时中断 | https://www.bilibili.com/video/BV1th411z7sn/?p=13 | 49:37 | 讲定时器的分类、时基单元和时序图。
 video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第90讲 编程实战：定时器中断实验 | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=90 | 20:20 | HAL 库定时器中断的完整实验。
@@ -202,7 +202,7 @@ pit: CubeMX 里 PSC 填成 7200、ARR 填成 10000：实际分频是填的值 + 
 pit: NVIC 页面没有勾选 TIM2 global interrupt。
 pit: 多个定时器都开了中断，回调里没有判断 `htim->Instance`，结果每个定时器到点都会翻转 LED。
 lab: 在实验台里改 PSC 和 ARR，看计数器的锯齿波和中断频率怎么变；把 ARR 改小，看中断变密。
-quiz: TIM2 时钟 72 MHz，PSC = 71，ARR = 999。更新中断的频率是多少？ | 100 Hz ;; 1000 Hz ;; 10000 Hz ;; 72 Hz | 1 | 72 000 000 ÷ (71 + 1) ÷ (999 + 1) = 1000 Hz，也就是每 1 ms 一次。
+quiz: TIM2 时钟 72 MHz，PSC = 71，ARR = 999。更新中断的频率是多少？ | 100 Hz ;; 1000 Hz ;; 10000 Hz ;; 72 Hz | 1 | $72\,000\,000\div(71+1)\div(999+1)=1000\,\mathrm{Hz}$，也就是每 $1\,\mathrm{ms}$ 一次。
 ::body
 ## 51 的定时器和 STM32 的定时器
 51 的定时器只有“从初值数到溢出”这一种玩法，每次溢出都要在中断里重装初值。STM32 的通用定时器（TIM2～TIM4）功能多得多：定时中断、PWM 输出、输入捕获、编码器接口……但它们都建立在同一个“时基单元”上，先把它弄懂。
@@ -214,15 +214,15 @@ quiz: TIM2 时钟 72 MHz，PSC = 71，ARR = 999。更新中断的频率是多少
 
 一个周期 CNT 数了 ARR + 1 格，每格花 PSC + 1 个时钟，所以：
 
-- 更新频率 = 定时器时钟 ÷ (PSC + 1) ÷ (ARR + 1)
+- 更新频率 $f=\dfrac{f_{\mathrm{TIM}}}{(\mathrm{PSC}+1)(\mathrm{ARR}+1)}$
 
 和 51 相比，ARR 会在硬件里自动重装，中断里不用再写初值。
 
 ## 算出 1 秒
 TIM2 的时钟是 72 MHz，1 秒就是 72 000 000 个时钟。拆成两个都不超过 65536 的数相乘：
 
-- PSC + 1 = 7200 → 计数频率 = 72 MHz ÷ 7200 = 10 kHz，每格 0.1 ms
-- ARR + 1 = 10000 → 10000 格 × 0.1 ms = 1 s
+- $\mathrm{PSC}+1=7200$ → 计数频率 $=72\,\mathrm{MHz}\div7200=10\,\mathrm{kHz}$，每格 $0.1\,\mathrm{ms}$
+- $\mathrm{ARR}+1=10000$ → $10000\times0.1\,\mathrm{ms}=1\,\mathrm{s}$
 
 所以 CubeMX 里 Prescaler 填 7199，Counter Period 填 9999。
 

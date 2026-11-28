@@ -2,6 +2,7 @@
    { id, stage, tab, title, cfg, ctl, prob, code(cfg), build(cfg)→frames, vars, doc, fig{title,hint,draw} } */
 (function (root) {
 'use strict';
+const M$ = t => '$' + t + '$';   /* 说明文字里的算式用 LaTeX，页面上由 KaTeX 排版 */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SV = (w, h, body) => '<svg class="fig-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img">' + body + '</svg>';
 const tx = (x, y, s, cls, a) => '<text x="' + x + '" y="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + ' text-anchor="' + (a || 'middle') + '">' + esc(s) + '</text>';
@@ -131,16 +132,16 @@ D.push({
 D.push({
   id: 'clocktree', stage: 3, tab: '时钟树计算', title: '从 8 MHz 到各条总线', cfg: { src: 'hse', mul: 9, ahb: 1, apb1: 2, apb2: 1, adc: 6 },
   ctl: [{ k: 'src', label: 'PLL 输入', type: 'select', opts: [['hse', 'HSE 8 MHz'], ['hsi', 'HSI/2 = 4 MHz']] }, { k: 'mul', label: 'PLL 倍频 PLLMUL', min: 2, max: 16, fmt: v => '×' + v }, { k: 'ahb', label: 'AHB 分频', type: 'select', num: true, opts: [[1, '/1'], [2, '/2'], [4, '/4']] }, { k: 'apb1', label: 'APB1 分频', type: 'select', num: true, opts: [[1, '/1'], [2, '/2'], [4, '/4']] }, { k: 'apb2', label: 'APB2 分频', type: 'select', num: true, opts: [[1, '/1'], [2, '/2']] }, { k: 'adc', label: 'ADC 分频', type: 'select', num: true, opts: [[2, '/2'], [4, '/4'], [6, '/6'], [8, '/8']] }],
-  prob: { d: '沿着时钟树从时钟源走到每一条总线，算出每一级的频率。改上面的倍频和分频，看哪一路超过了上限（会变红）：SYSCLK ≤ 72 MHz，APB1 ≤ 36 MHz，ADC ≤ 14 MHz。特别注意 APB1 上的定时器时钟：APB1 分频不为 1 时会自动 ×2。', look: '图里一格一格亮起来的就是这一步算到的地方。最下面一行是 TIM2 实际拿到的时钟——算定时器参数时要用它。' },
+  prob: { d: '沿着时钟树从时钟源走到每一条总线，算出每一级的频率。改上面的倍频和分频，看哪一路超过了上限（会变红）：$f_{\\mathrm{SYSCLK}}\\le72\\,\\mathrm{MHz}$，$f_{\\mathrm{APB1}}\\le36\\,\\mathrm{MHz}$，$f_{\\mathrm{ADC}}\\le14\\,\\mathrm{MHz}$。特别注意 APB1 上的定时器时钟：APB1 分频不为 1 时会自动 $\\times2$。', look: '图里一格一格亮起来的就是这一步算到的地方。最下面一行是 TIM2 实际拿到的时钟——算定时器参数时要用它。' },
   code: c => ['RCC_OscInitStruct.PLL.PLLSource = ' + (c.src === 'hse' ? 'RCC_PLLSOURCE_HSE;' : 'RCC_PLLSOURCE_HSI_DIV2;'), 'RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL' + c.mul + ';', 'RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;', 'RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV' + c.ahb + ';', 'RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV' + c.apb1 + ';', 'RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV' + c.apb2 + ';', 'PeriphClkInit.AdcClockSelection = RCC_ADCPCLK2_DIV' + c.adc + ';'],
   calc(c) { const inF = c.src === 'hse' ? 8 : 4, sys = inF * c.mul, hclk = sys / c.ahb, p1 = hclk / c.apb1, p2 = hclk / c.apb2, t1 = c.apb1 === 1 ? p1 : p1 * 2, adc = p2 / c.adc; return { inF, sys, hclk, p1, p2, t1, adc }; },
   build(c) {
     const v = this.calc(c), F = [], code = this.code(c);
     F.push({ line: 0, upto: 0, v, note: 'PLL 的输入：' + (c.src === 'hse' ? '外部晶振 HSE = 8 MHz。' : '内部 HSI 8 MHz 先 2 分频 = 4 MHz（F103 规定 HSI 进 PLL 前必须除 2）。') });
-    F.push({ line: 1, upto: 1, v, note: 'PLL 倍频：' + v.inF + ' MHz × ' + c.mul + ' = ' + v.sys + ' MHz。' + (v.sys > 72 ? '超过 72 MHz 上限！芯片可能不稳定，CubeMX 会报红。' : '') });
+    F.push({ line: 1, upto: 1, v, note: 'PLL 倍频：' + M$(v.inF + '\\,\\mathrm{MHz}\\times' + c.mul + '=' + v.sys + '\\,\\mathrm{MHz}') + '。' + (v.sys > 72 ? '超过 72 MHz 上限！芯片可能不稳定，CubeMX 会报红。' : '') });
     F.push({ line: 2, upto: 2, v, note: '系统时钟 SYSCLK 选择 PLL 输出：' + v.sys + ' MHz。' });
     F.push({ line: 3, upto: 3, v, note: 'AHB /' + c.ahb + '：HCLK = ' + MHz(v.hclk) + '，供内核、DMA、存储器使用。' });
-    F.push({ line: 4, upto: 4, v, note: 'APB1 /' + c.apb1 + '：PCLK1 = ' + MHz(v.p1) + (v.p1 > 36 ? '，超过 36 MHz 上限！' : '。') + ' 挂在 APB1 上的 TIM2～4 时钟 = ' + (c.apb1 === 1 ? 'PCLK1（分频为 1 时不加倍）' : 'PCLK1 × 2') + ' = ' + MHz(v.t1) + '。' });
+    F.push({ line: 4, upto: 4, v, note: 'APB1 /' + c.apb1 + '：PCLK1 = ' + MHz(v.p1) + (v.p1 > 36 ? '，超过 36 MHz 上限！' : '。') + ' 挂在 APB1 上的 TIM2～4 时钟 = ' + (c.apb1 === 1 ? 'PCLK1（分频为 1 时不加倍）' : M$('\\mathrm{PCLK1}\\times2')) + ' = ' + MHz(v.t1) + '。' });
     F.push({ line: 5, upto: 5, v, note: 'APB2 /' + c.apb2 + '：PCLK2 = ' + MHz(v.p2) + '，供 GPIO、USART1、ADC、TIM1 使用。' });
     F.push({ line: 6, upto: 6, v, note: 'ADC 时钟 = PCLK2 / ' + c.adc + ' = ' + MHz(v.adc) + (v.adc > 14 ? '，超过 14 MHz 上限！要选更大的分频。' : '，在 14 MHz 以内。') });
     return F;
@@ -205,7 +206,7 @@ D.push({
   code: c => ['// CubeMX：TIM2，Prescaler = ' + c.psc + '，Counter Period = ' + c.arr, 'HAL_TIM_Base_Start_IT(&htim2);', '', 'void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)', '{', '  if (htim->Instance == TIM2)', '    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);', '}'],
   build(c) {
     const code = this.code(c), fcnt = 72e6 / (c.psc + 1), T = (c.arr + 1) / fcnt, F = [];
-    F.push({ line: 0, t: 0, cnt: 0, n: 0, led: 1, T, fcnt, note: '计数频率 = 72 MHz ÷ (' + c.psc + ' + 1) = ' + (fcnt >= 1000 ? (fcnt / 1000).toFixed(fcnt % 1000 ? 2 : 0) + ' kHz' : fcnt.toFixed(1) + ' Hz') + '，每格 ' + (1e6 / fcnt).toFixed(2) + ' μs。一个周期 ' + (c.arr + 1) + ' 格 = ' + (T * 1000).toFixed(2) + ' ms，更新频率 ' + (1 / T).toFixed(3) + ' Hz。' });
+    F.push({ line: 0, t: 0, cnt: 0, n: 0, led: 1, T, fcnt, note: '计数频率 ' + M$('=72\\,\\mathrm{MHz}\\div(' + c.psc + '+1)=' + (fcnt >= 1000 ? (fcnt / 1000).toFixed(fcnt % 1000 ? 2 : 0) + '\\,\\mathrm{kHz}' : fcnt.toFixed(1) + '\\,\\mathrm{Hz}')) + '，每格 ' + M$((1e6 / fcnt).toFixed(2) + '\\,\\mu\\mathrm{s}') + '。一个周期 ' + M$((c.arr + 1) + '\\text{ 格}=' + (T * 1000).toFixed(2) + '\\,\\mathrm{ms}') + '，更新频率 ' + M$((1 / T).toFixed(3) + '\\,\\mathrm{Hz}') + '。' });
     F.push({ line: 1, t: 0, cnt: 0, n: 0, led: 1, T, fcnt, note: 'HAL_TIM_Base_Start_IT：计数器开始走，同时打开更新中断。' });
     const span = 3, steps = 24; let n = 0, led = 1, lastN = 0;
     for (let k = 1; k <= steps; k++) {
@@ -216,7 +217,7 @@ D.push({
     return F;
   },
   vars: f => [['CNT', f.cnt], ['时间', f.t.toFixed(3) + ' s'], ['更新次数', f.n], ['周期', (f.T * 1000).toFixed(2) + ' ms']],
-  doc: { CNT: '计数器当前值，0 → ARR 循环', '时间': '从启动开始经过的时间', '更新次数': '已经发生的更新事件（中断）次数', '周期': '(PSC+1)(ARR+1) ÷ 72 MHz，两次更新事件之间的时间' },
+  doc: { CNT: '计数器当前值，0 → ARR 循环', '时间': '从启动开始经过的时间', '更新次数': '已经发生的更新事件（中断）次数', '周期': '$(\\mathrm{PSC}+1)(\\mathrm{ARR}+1)\\div72\\,\\mathrm{MHz}$，两次更新事件之间的时间' },
   fig: { title: 'CNT 随时间变化', hint: '纵轴是 CNT（0 到 ARR），横轴是时间（3 秒）。每次落回 0 是一次更新事件。', draw(f, c, F) {
     const W = 560, L = 50, R = W - 14, Tp = 14, B = 150, X = t => L + (R - L) * t / 3, Y = v => B - (B - Tp) * v / (c.arr + 1);
     let s = '<line class="fax" x1="' + L + '" x2="' + R + '" y1="' + B + '" y2="' + B + '"/>' + tx(L - 6, Tp + 4, 'ARR', 'fl', 'end') + tx(L - 6, B, '0', 'fl', 'end');
@@ -240,7 +241,7 @@ D.push({
     const duty = ccr / (arr + 1);
     F.push({ line: 0, arr, ccr, cnt: 0, out: 0, note: 'PSC = 71：每格 1 μs。ARR = ' + arr + '：一个周期 ' + us + ' μs（' + (1e6 / us) + ' Hz）。' });
     F.push({ line: 1, arr, ccr: 0, cnt: 0, out: 0, note: '启动 PWM 输出，PA0 交给 TIM2 的通道 1 驱动。' });
-    F.push({ line: 2, arr, ccr, cnt: 0, out: ccr > 0 ? 1 : 0, note: 'CCR = ' + ccr + '：占空比 = ' + ccr + ' ÷ ' + (arr + 1) + ' = ' + (duty * 100).toFixed(1) + '%' + (c.mode === 'servo' ? '，高电平 ' + (ccr / 1000).toFixed(2) + ' ms → 舵机约 ' + Math.max(0, Math.min(180, Math.round((ccr - 500) / 2000 * 180))) + '°。' : '。') });
+    F.push({ line: 2, arr, ccr, cnt: 0, out: ccr > 0 ? 1 : 0, note: M$('\\mathrm{CCR}=' + ccr) + '：占空比 ' + M$('=' + ccr + '\\div' + (arr + 1) + '=' + (duty * 100).toFixed(1) + '\\%') + (c.mode === 'servo' ? '，高电平 ' + (ccr / 1000).toFixed(2) + ' ms → 舵机约 ' + Math.max(0, Math.min(180, Math.round((ccr - 500) / 2000 * 180))) + '°。' : '。') });
     const pts = [0.1, 0.25, ccr / (arr + 1) - 0.01, ccr / (arr + 1) + 0.01, 0.75, 0.95, 1.05, 1.0 + ccr / (arr + 1) + 0.01, 1.6].filter(p => p >= 0 && p < 2);
     pts.sort((a, b) => a - b).forEach(p => { const cnt = Math.round((p % 1) * (arr + 1)), out = cnt < ccr ? 1 : 0; F.push({ line: 3, arr, ccr, cnt, p, out, note: '第 ' + (p * us).toFixed(0) + ' μs：CNT = ' + cnt + (cnt < ccr ? ' < ' : ' ≥ ') + 'CCR，输出' + (out ? '高' : '低') + '电平。CPU 什么都没做。' }); });
     return F;
@@ -310,7 +311,7 @@ D.push({
       F.push({ line: 1, res, bit: b, lo, hi, guess: g, keep, note: '第 ' + (12 - b) + ' 次：试第 ' + b + ' 位 = 1，DAC 输出 ' + g + ' 对应的 ' + (gv / 1000).toFixed(3) + ' V。输入' + (keep ? '≥ 它，保留 1' : '< 它，改回 0') + '。范围缩小到 ' + lo + '～' + Math.max(lo, hi) + '。' });
     }
     F.push({ line: 2, res, bit: -1, lo: res, hi: res, guess: null, note: '12 次比较完成，结果 val = ' + res + '（二进制 ' + res.toString(2).padStart(12, '0') + '）。' });
-    F.push({ line: 3, res, bit: -1, lo: res, hi: res, guess: null, done: true, note: '换算：' + res + ' × 3300 ÷ 4095 = ' + Math.floor(res * 3300 / 4095) + ' mV。和输入 ' + c.mv + ' mV 的差别来自 12 位的分辨率（约 0.8 mV 一格）。' });
+    F.push({ line: 3, res, bit: -1, lo: res, hi: res, guess: null, done: true, note: '换算：' + M$(res + '\\times3300\\div4095=' + Math.floor(res * 3300 / 4095) + '\\,\\mathrm{mV}') + '。和输入 ' + c.mv + ' mV 的差别来自 12 位的分辨率（约 0.8 mV 一格）。' });
     return F;
   },
   vars: f => [['正在试第几位', f.bit >= 0 && f.bit < 12 ? f.bit : '—'], ['当前结果', f.res], ['范围', f.lo + '～' + Math.max(f.lo, f.hi)], ['mV', Math.floor(f.res * 3300 / 4095)]],

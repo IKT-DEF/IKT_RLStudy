@@ -2,6 +2,7 @@
    { id, stage, tab, title, cfg, ctl, prob{d,look,hw}, code(cfg)→行数组, build(cfg)→帧数组, vars(f,cfg), doc, fig{title,hint,draw} } */
 (function (root) {
 'use strict';
+const M$ = t => '$' + t + '$';   /* 说明文字里的算式用 LaTeX，页面上由 KaTeX 排版 */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SV = (w, h, body) => '<svg class="fig-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img">' + body + '</svg>';
 const tx = (x, y, s, cls, a) => '<text x="' + x + '" y="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + ' text-anchor="' + (a || 'middle') + '">' + esc(s) + '</text>';
@@ -328,7 +329,7 @@ D.push({
   code: () => ['int n = N;', 'int *p = malloc(n * sizeof(int));', 'for (int i = 0; i < n; i++)', '    p[i] = i * i;', 'free(p);', 'p = NULL;'],
   build(c) {
     const F = [{ line: 0, n: c.n, p: '?', heap: null, note: 'n = ' + c.n + '，放在栈上。' }];
-    F.push({ line: 1, n: c.n, p: '0x5000', heap: Array(c.n).fill('?'), note: 'malloc 申请 ' + c.n + ' × 4 = ' + c.n * 4 + ' 字节，返回首地址 0x5000，存进 p。新内存里的值是不确定的。' });
+    F.push({ line: 1, n: c.n, p: '0x5000', heap: Array(c.n).fill('?'), note: 'malloc 申请 ' + M$(c.n + '\\times4=' + c.n * 4) + ' 字节，返回首地址 0x5000，存进 p。新内存里的值是不确定的。' });
     const h = Array(c.n).fill('?');
     for (let i = 0; i < c.n; i++) { h[i] = i * i; F.push({ line: 3, n: c.n, p: '0x5000', heap: h.slice(), hot: i, note: 'p[' + i + '] = ' + i * i + '，写进堆上的第 ' + i + ' 格。' }); }
     F.push({ line: 4, n: c.n, p: '0x5000', heap: h.slice(), freed: true, note: 'free(p)：这块内存还给系统。但 p 里仍然是 0x5000——它成了“悬空指针”，再用它读写就是错误。' });

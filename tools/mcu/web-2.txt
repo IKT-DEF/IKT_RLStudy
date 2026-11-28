@@ -324,7 +324,7 @@ webintro | 网页上的 JavaScript 报错，最先去哪里看？ | 元素面板
 webintro | 中文显示成乱码，最可能的原因是？ | 浏览器版本太旧 ;; 文件不是 UTF-8 编码或缺少 meta charset ;; CSS 写错了 ;; 没有联网 | 1 | 用 UTF-8 保存文件，并在 head 里写 meta charset="utf-8"。
 webhtml | img 标签的 alt 属性有什么用？ | 设置图片大小 ;; 图片无法显示时的替代文字，也供读屏软件朗读 ;; 设置图片链接 ;; 没有作用 | 1 | alt 描述图片内容；纯装饰性图片写 alt="" 让读屏软件跳过。
 webhtml | 一个按钮应该用哪个标签？ | div ;; span ;; button ;; a | 2 | button 天生支持键盘操作和读屏软件；跳转到其他页面才用 a。
-webcss | 元素 width: 200px、padding: 20px、border: 5px，默认 content-box 下占多宽？ | 200px ;; 220px ;; 250px ;; 245px | 2 | 200 + 20 × 2 + 5 × 2 = 250px。设为 border-box 后才是 200px。
+webcss | 元素 width: 200px、padding: 20px、border: 5px，默认 content-box 下占多宽？ | 200px ;; 220px ;; 250px ;; 245px | 2 | $200+20\times2+5\times2=250\,\mathrm{px}$。设为 border-box 后才是 200px。
 webcss | 两条规则都是类选择器、权重相同，谁生效？ | 写在前面的 ;; 写在后面的 ;; 名字短的 ;; 随机 | 1 | 权重相同时，后出现的规则覆盖先出现的。
 webflex | flex-direction: column 时，要让子元素水平居中，用？ | justify-content: center ;; align-items: center ;; text-align: center ;; margin: auto 0 | 1 | 主轴变成竖直方向后，水平方向是交叉轴，由 align-items 控制。
 webflex | 两个子元素分别设置 flex: 2 和 flex: 1，剩余空间怎么分？ | 平分 ;; 按 2:1 分 ;; 全给第一个 ;; 按内容长度分 | 1 | flex-grow 按比例分配剩余空间。

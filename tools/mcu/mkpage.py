@@ -1,8 +1,9 @@
+import re
 import sys
 T = open('/home/claude/site/algo.html', encoding='utf8').read()
 head = T[:T.index('<a class="skip-link"')]
 def page(o):
-    h = head.replace('<title>IKT · 算法单元</title>', '<title>' + o['title'] + '</title>')
+    h = re.sub(r'<title>[^<]*</title>', '<title>' + o['title'] + '</title>', head, count=1)
     import re
     h = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="' + o['desc'] + '">', h)
     h = h.replace('<link rel="stylesheet" href="algo.css">', '<link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="mcu.css">')
@@ -62,7 +63,7 @@ def page(o):
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer><span>{o['footer']}</span><span>讲解、代码与动画：IKT 原创 · 视频版权归原作者</span></footer>
-<script src="{o['id']}-demos.js"></script><script src="{o['id']}-content.js"></script><script src="mcu.js"></script></body></html>
+<link rel="stylesheet" href="vendor/katex/katex.min.css"><script src="vendor/katex/katex.min.js"></script><script src="{o['id']}-demos.js"></script><script src="{o['id']}-content.js"></script><script src="mcu.js"></script></body></html>
 '''
 C51 = dict(id='c51', title='IKT · C51 单片机单元', desc='IKT 学习站 · 工程科 · C51 单片机单元：以 STC89C52 为例，从点亮第一颗 LED 到定时器、中断、串口与综合项目，每课附原创讲解、可单步执行的实验台和上板任务。', term='C51-01', name='C51', tag='C51 / 01',
   eyebrow='ENGINEERING DIV. · C51 单片机 · STC89C52', h1='让 PCB 上的芯片，<br>真正跑起程序。', intro='在 PCB 单元里你认识了电阻、LED 和芯片的封装。这一单元给芯片写程序：先点亮一颗 LED，再让八颗灯流起来，接着读按键、驱动数码管，最后用定时器、中断和串口做一个能和电脑对话的小系统。',

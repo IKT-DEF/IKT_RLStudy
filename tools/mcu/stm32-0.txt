@@ -2,6 +2,7 @@
 name: STM32
 tag: STM32 / 01
 lang: C · HAL
+math: on
 unit: 入门与 GPIO | teal
 unit: 时钟与中断 | mustard
 unit: 定时器与通信 | rust

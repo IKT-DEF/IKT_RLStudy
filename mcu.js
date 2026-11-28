@@ -20,7 +20,9 @@ let TERM_CTX = null;
 const MATH = !!(window.MCU && window.MCU.math);
 const tex = (t, d) => { try { if (window.katex) return katex.renderToString(t, { throwOnError: false, displayMode: !!d, output: 'html', strict: 'ignore' }); } catch (e) {} return '<code>' + esc(t) + '</code>'; };
 const mathSplit = (x, f) => MATH ? String(x ?? '').split(/(\$[^$\n]+\$)/).map((seg, k) => k % 2 ? tex(seg.slice(1, -1)) : f(seg)).join('') : f(x);
-const ic = s => mathSplit(s, x => esc(x).replace(/`([^`]+)`/g, '<code>$1</code>'));
+/* 行内代码优先：反引号里的 $ 不当公式 */
+const codeSplit = (x, f) => String(x ?? '').split(/(`[^`]+`)/).map(seg => seg.length > 1 && seg[0] === '`' && seg.endsWith('`') ? '<code>' + esc(seg.slice(1, -1)) + '</code>' : f(seg)).join('');
+const ic = s => codeSplit(s, x => mathSplit(x, esc));
 const mx = s => mathSplit(s, esc);
 const label = i => '第 ' + (i + 1) + ' 课', tag = i => String(i + 1).padStart(2, '0');
 
@@ -41,11 +43,13 @@ function rich(t) {
     if (k % 4 === 0) acc.push(plain(part)); else if (k % 4 === 1) { const h = arr[k + 2]; acc.push(/^https:/.test(h) ? '<a href="' + h + '" target="_blank" rel="noopener">' + arr[k + 1] + '</a>' : '<a class="xlink" href="' + h + '">' + arr[k + 1] + ' ↗</a>'); }
     return acc; }, []).join('');
   const inline0 = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : linked(seg)).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
-  const inline = x => { const m = String(x).match(/^【([^】]+)】/); const r = m ? String(x).slice(m[0].length) : x; return (m ? '<strong class="lead">' + esc(m[1]) + '</strong>' : '') + mathSplit(String(r).replace(/\*\*([^*]+)\*\*/g, '\u0003$1\u0004'), inline0).replace(/\u0003/g, '<strong>').replace(/\u0004/g, '</strong>'); };
+  const inline = x => { const m = String(x).match(/^【([^】]+)】/); const r = m ? String(x).slice(m[0].length) : x; return (m ? '<strong class="lead">' + mx(m[1]) + '</strong>' : '') + codeSplit(String(r).replace(/\*\*([^*`]+)\*\*/g, '\u0003$1\u0004'), seg => mathSplit(seg, t => linked(esc(t)))).replace(/\u0003/g, '<strong>').replace(/\u0004/g, '</strong>'); };
   const out = [];
   for (const blk of String(t).split(/(```[\s\S]*?```)/)) {
     if (blk.startsWith('```')) { out.push('<pre class="mini-code">' + esc(blk.replace(/^```\n?|\n?```$/g, '')) + '</pre>'); continue; }
     for (const par of blk.split(/\n{2,}/)) {
+      const vm = par.trim().match(/^!\[([^\]]*)\]\(([a-z0-9/_-]+)\.mp4\)$/i);   /* 动画：![说明](anim/linalg/Combo.mp4)，同名 .jpg 是封面 */
+      if (vm) { out.push('<figure class="anim"><video controls playsinline preload="none" poster="' + vm[2] + '.jpg" src="' + vm[2] + '.mp4"></video><figcaption>' + mx(vm[1]) + '</figcaption></figure>'); continue; }
       if (MATH && /^\s*\$\$[\s\S]+\$\$\s*$/.test(par)) { out.push('<div class="mathd">' + tex(par.trim().slice(2, -2).trim(), true) + '</div>'); continue; }
       const rows = par.trim().split('\n');
       if (rows.length > 1 && rows.every(r => /^\|.*\|$/.test(r.trim()))) {

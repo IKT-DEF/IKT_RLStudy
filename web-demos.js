@@ -2,6 +2,7 @@
    { id, stage, tab, title, cfg, ctl, prob{d,look}, lang, code(cfg)→行数组, build(cfg)→帧数组, vars(f,cfg), doc, fig{title,hint,draw} } */
 (function (root) {
 'use strict';
+const M$ = t => '$' + t + '$';   /* 说明文字里的算式用 LaTeX，页面上由 KaTeX 排版 */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SV = (w, h, body) => '<svg class="fig-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img">' + body + '</svg>';
 const tx = (x, y, s, cls, a) => '<text x="' + x + '" y="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + ' text-anchor="' + (a || 'middle') + '">' + esc(s) + '</text>';
@@ -150,7 +151,7 @@ D.push({
     const W = c.w, g = 10; let cols, why;
     if (c.tpl === 'fr3') { const fr = (W - 2 * g) / 3; cols = [fr, fr, fr]; why = '扣掉 2 个间距 ' + 2 * g + 'px，剩下 ' + (W - 2 * g) + 'px 平分成 3 份，每列 ' + fr.toFixed(1) + 'px。'; }
     else if (c.tpl === 'fix') { const rest = W - 120 - 2 * g, fr = rest / 3; cols = [120, fr, 2 * fr]; why = '先扣掉固定的 120px 和 2 个间距，剩下 ' + rest + 'px 按 1:2 分：' + fr.toFixed(1) + 'px 和 ' + (2 * fr).toFixed(1) + 'px。' + (rest < 0 ? '剩余空间不够，fr 列会被压到 0。' : ''); if (rest < 0) cols = [120, 0, 0]; }
-    else { const n = Math.max(1, Math.floor((W + g) / (120 + g))), cw = (W - g * (n - 1)) / n; cols = Array(n).fill(cw); why = '每列至少 120px：(' + W + ' + 10) ÷ (120 + 10) 向下取整，能放 ' + n + ' 列；多出的空间平分，每列 ' + cw.toFixed(1) + 'px。'; }
+    else { const n = Math.max(1, Math.floor((W + g) / (120 + g))), cw = (W - g * (n - 1)) / n; cols = Array(n).fill(cw); why = '每列至少 120px：' + M$('\\lfloor(' + W + '+10)\\div(120+10)\\rfloor') + '，能放 ' + n + ' 列；多出的空间平分，每列 ' + cw.toFixed(1) + 'px。'; }
     const n = cols.length, occ = [], P = []; const sp = c.span ? Math.min(2, n) : 1;
     let r = 0, col = 0;
     for (let i = 0; i < 7; i++) { const s = i === 0 ? sp : 1;
