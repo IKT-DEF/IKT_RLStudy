@@ -1,0 +1,5 @@
+tools/mcu/out/
+materials/
+__pycache__/
+*.pyc
+.DS_Store

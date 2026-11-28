@@ -1,0 +1,191 @@
+=== code pyprime
+t: 找出 2 到 n 之间的素数（for-else 写法）
+file: primes.py
+kind: 示例
+task:
+读入 n，输出 2～n 之间的所有素数，用空格隔开。和 C 语言第 7 课的写法对比。
+
+运行示例：输入 `30`，输出 `2 3 5 7 11 13 17 19 23 29`
+after:
+内层循环如果因为找到因数而 break，就不会执行 else；只有试完所有可能的因数都没找到，else 才执行——这正好就是“是素数”。
+
+`print(*primes)` 里的 `*` 把列表拆开，相当于 `print(2, 3, 5, ...)`。
+src:
+n = int(input())
+primes = []
+for k in range(2, n + 1):
+    for d in range(2, int(k ** 0.5) + 1):
+        if k % d == 0:
+            break               # 找到因数，不是素数
+    else:                       # 内层循环没有被 break：是素数
+        primes.append(k)
+print(*primes)
+
+=== lesson pylist
+title: 列表与元组
+short: 列表与元组
+unit: 1
+q: Python 的列表比 C 的数组强在哪？为什么改了 b，a 也变了？
+aim: 会创建、索引、切片、增删改列表；会用列表推导式；理解“两个名字指向同一个列表”的别名问题，会用 copy 复制；知道元组和列表的区别。
+concept: 列表 list | 可以放任意类型、长度可变的序列：[3, "a", 2.5]。支持下标、切片、追加、删除。
+concept: 切片 | lst[a:b] 取下标 a 到 b−1 的部分，生成一个新列表。lst[::-1] 是反转。负数下标从末尾数：lst[-1] 是最后一个。
+concept: 列表推导式 | [x * x for x in range(5) if x % 2 == 0] 一行生成新列表，比循环 + append 更简洁。
+concept: 别名 | b = a 之后，a 和 b 指向同一个列表对象。通过 b 修改，a 也能看到变化。
+concept: 元组 tuple | 用圆括号的不可变序列，比如 (3, 4)。常用来表示坐标、函数返回多个值。
+think: 我要修改的是“这个列表本身”，还是生成一个新列表？ | append、sort 修改原列表；切片、sorted() 返回新列表。
+think: 这两个名字是不是同一个列表？ | 需要独立的副本时用 `b = a.copy()` 或 `b = a[:]`。
+think: 数据会不会改变？ | 不会变的一组值（坐标、配置）用元组，可以当字典的键。
+pit: `b = a` 以为复制了列表：其实只是多了一个名字。
+pit: 用 `[[0] * 3] * 3` 创建二维列表：三行是同一个列表的三个别名，改一行三行都变。要写 `[[0] * 3 for _ in range(3)]`。
+pit: `lst.sort()` 的返回值是 None：写 `lst = lst.sort()` 会把列表弄丢。要排序后的新列表用 `sorted(lst)`。
+pit: 下标越界会直接报 IndexError，而不是像 C 那样默默读到垃圾值——这是好事，但要看懂报错。
+lab: 在实验台里看 a = [1, 2]、b = a、b.append(3)、c = a.copy() 时，名字、箭头和列表对象的变化。
+quiz: a = [1, 2]; b = a; b.append(3); print(a) 输出什么？ | [1, 2] ;; [1, 2, 3] ;; [3] ;; 报错 | 1 | b = a 没有复制列表，a 和 b 指向同一个列表对象，通过 b 追加，a 也看得到。
+::body
+## 列表的基本操作
+- 索引：`lst[0]` 第一个，`lst[-1]` 最后一个。
+- 切片：`lst[1:3]`、`lst[:2]`、`lst[::-1]`。
+- 修改：`lst.append(x)` 追加，`lst.insert(i, x)` 插入，`lst.pop()` 删除最后一个，`lst.remove(x)` 删除第一个等于 x 的。
+- 查询：`len(lst)`、`x in lst`、`lst.index(x)`、`lst.count(x)`。
+- 排序：`lst.sort()` 原地排序；`sorted(lst, key=..., reverse=True)` 返回新列表。
+
+## 别名：两个名字，一个列表
+列表是可变对象。`b = a` 并没有复制列表，只是让 b 也指向它。这和 C 语言里“两个指针指向同一个数组”是一回事。函数参数也是这样：把列表传进函数，函数里修改它，外面会看到。
+
+@code pylist2
+
+## 元组
+`p = (3, 4)` 创建后不能修改。函数 `return x, y` 返回的其实就是一个元组，可以用 `a, b = f()` 拆开。`a, b = b, a` 一行就能交换两个变量。
+
+=== code pylist2
+t: 成绩处理：切片、推导式与排序
+file: scores.py
+kind: 示例
+task:
+读入一行成绩，输出：最高的三个分数、所有及格分数、每个分数加 5 分（不超过 100）后的新列表。
+
+运行示例：输入 `58 92 77 100 61 45`
+输出：`[100, 92, 77]`、`[92, 77, 100, 61]`、`[63, 97, 82, 100, 66, 50]`
+after:
+`sorted(...)` 返回新列表，原来的 s 顺序不变，所以后面的推导式仍然按输入顺序处理。
+
+推导式 `[x for x in s if x >= 60]` 读作：“对 s 里的每个 x，如果 x >= 60，就把 x 放进新列表”。
+src:
+s = list(map(int, input().split()))
+top3 = sorted(s, reverse=True)[:3]          # 从大到小排，取前三个
+passed = [x for x in s if x >= 60]          # 筛选
+bonus = [min(x + 5, 100) for x in s]        # 变换
+print(top3)
+print(passed)
+print(bonus)
+
+=== lesson pydict
+title: 字典与集合
+short: 字典与集合
+unit: 1
+q: 怎么快速地“按名字查东西”、统计每个词出现了几次？
+aim: 会创建、查询、增改、遍历字典；会用 get 和 Counter 计数；会用集合去重、求交并差；知道字典和集合查找为什么快。
+concept: 字典 dict | 键值对的集合：{"Amy": 95, "Bob": 88}。通过键查值，比在列表里一个个找快得多。
+concept: 键 | 字典里用来查找的部分，必须是不可变对象（数字、字符串、元组），并且不能重复。
+concept: get | d.get(k, 默认值)：键存在返回对应的值，不存在返回默认值，不会报错。
+concept: 集合 set | 不重复元素的无序集合：{1, 2, 3}。适合去重和判断“在不在”。
+concept: 哈希 | 字典和集合内部用哈希表实现，查找、插入平均只需要常数时间，和数据量几乎无关。
+think: 我需要“按什么查”？ | 按学号查姓名、按单词查次数——“按某个东西查另一个东西”就用字典。
+think: 键可能不存在吗？ | 用 `d.get(k, 0)` 或者先判断 `if k in d`，避免 KeyError。
+think: 只关心“有没有”，不关心“对应什么”？ | 用集合。
+pit: 直接 `d[k] += 1` 而 k 还不在字典里：会报 KeyError。用 `d[k] = d.get(k, 0) + 1`，或者 `collections.Counter`。
+pit: 用列表当字典的键：列表可变，不能作为键，会报 TypeError。改用元组。
+pit: 遍历字典的同时增删键：会报 RuntimeError。先把要删的键收集起来，遍历结束后再删。
+pit: `{}` 是空字典，不是空集合。空集合要写 `set()`。
+lab: 在实验台里看单词计数：每读到一个词，字典里对应的计数怎么增加，新词怎么加进去。
+quiz: d = {"a": 1}; print(d.get("b", 0)) 输出什么？ | None ;; 0 ;; 报 KeyError ;; "b" | 1 | get 在键不存在时返回第二个参数给出的默认值 0，不会报错。
+::body
+## 字典：按键查值
+@code pywords
+
+## 遍历字典
+- `for k in d:` 遍历键。
+- `for k, v in d.items():` 同时取键和值。
+- 按值排序：`sorted(d.items(), key=lambda kv: kv[1], reverse=True)`。`lambda kv: kv[1]` 是一个临时的小函数，表示“按第二项排序”。
+
+## 集合：去重与集合运算
+`set(lst)` 一步去重。`a & b` 交集、`a | b` 并集、`a - b` 差集。“两个班都选了的课”“只在 A 名单里出现的人”这类问题，一行就能写完。
+
+=== code pywords
+t: 统计一段话里每个单词出现的次数
+file: words.py
+kind: 示例
+task:
+读入一行英文，统计每个单词（不区分大小写）出现的次数，按次数从多到少输出前 3 个。
+
+运行示例：输入 `the cat and the hat and THE bat`
+输出：`the 3`、`and 2`、`cat 1`
+after:
+`d.get(w, 0) + 1`：第一次见到这个词时 get 返回 0，加 1 存回去。
+
+次数相同时，Python 的排序是“稳定”的，会保持它们原来的先后顺序，所以 cat 排在 hat、bat 前面。
+
+标准库里的 `collections.Counter(words).most_common(3)` 可以一行完成同样的事。
+src:
+words = input().lower().split()     # 统一小写，再按空格切分
+d = {}
+for w in words:
+    d[w] = d.get(w, 0) + 1          # 不存在时从 0 开始
+top = sorted(d.items(), key=lambda kv: kv[1], reverse=True)
+for w, c in top[:3]:
+    print(w, c)
+
+=== lesson pyfunc
+title: 函数与模块
+short: 函数与模块
+unit: 1
+q: 怎么把代码拆成可以复用的函数，又怎么用别人写好的模块？
+aim: 会定义带默认参数、关键字参数、多返回值的函数；理解可变对象作为参数时会被函数修改；会 import 标准库模块和自己写的模块；知道 if __name__ == "__main__" 的作用。
+concept: def | 定义函数的关键字。def area(w, h=1): 定义一个带默认参数的函数。
+concept: 默认参数 | 调用时可以不传的参数，比如 h=1。注意默认值只在定义时计算一次。
+concept: 关键字参数 | 调用时写明参数名：area(h=3, w=2)，顺序可以随意，更清楚。
+concept: 模块 | 一个 .py 文件就是一个模块。import math 导入标准库，import mytools 导入自己写的 mytools.py。
+concept: __name__ | 直接运行一个文件时，它的 __name__ 是 "__main__"；被别的文件 import 时，是模块名。
+think: 函数要返回几个结果？ | 多个结果直接 `return a, b`，调用方 `x, y = f()` 接收。
+think: 参数是可变对象吗？ | 传进来的列表、字典在函数里被修改，外面也会变。不想影响外面就先复制。
+think: 这个文件以后会被别人 import 吗？ | 测试代码放进 `if __name__ == "__main__":` 下面，被 import 时就不会执行。
+pit: 用可变对象做默认参数：`def add(x, lst=[])` 里的列表在所有调用之间共享，会越积越多。用 `lst=None`，在函数里再新建。
+pit: 函数里给全局变量赋值，Python 会把它当成新的局部变量。需要修改全局变量时写 `global x`（但最好避免）。
+pit: 忘了 return：函数默认返回 None，调用方拿到 None 再去计算就会报错。
+pit: 函数定义写在调用之后：Python 按顺序执行，调用时函数必须已经定义过。
+lab: 在实验台里看函数调用：参数怎么传进去、列表被函数修改后外面也变了、返回多个值怎么拆开。
+quiz: def f(lst): lst.append(1)；a = []；f(a)；f(a) 之后 a 是？ | [] ;; [1] ;; [1, 1] ;; 报错 | 2 | 列表是可变对象，函数参数 lst 和 a 指向同一个列表，两次调用各追加一个 1。
+::body
+## 定义函数
+@code pyfunc1
+
+## 参数传递：传的是“对象的引用”
+Python 调用函数时，形参和实参指向同一个对象。对不可变对象（数字、字符串），函数里重新赋值不影响外面，效果像 C 的传值；对可变对象（列表、字典），函数里修改它的内容，外面会看到，效果像 C 传了指针。
+
+## 模块与 import
+- `import math` 后用 `math.sqrt(2)`；`from math import sqrt` 后直接用 `sqrt(2)`。
+- 常用标准库：`math` 数学、`random` 随机数、`datetime` 日期、`collections` 计数器和队列、`itertools` 排列组合、`os` / `pathlib` 文件路径、`json` 读写 JSON。
+- 自己的 `tools.py` 放在同一个文件夹里，就可以 `import tools`。
+
+=== code pyfunc1
+t: 统计函数：返回多个值 + 默认参数
+file: stats.py
+kind: 示例
+task:
+写函数 `stats(nums, ndigits=2)`，返回平均数、最大值、最小值（平均数保留 ndigits 位小数）。演示多返回值、默认参数、关键字参数和 `__main__` 判断。
+
+运行输出：`80.33 95 58`、`80.3`
+after:
+`return round(avg, ndigits), max(nums), min(nums)` 返回的是一个元组，`a, b, c = stats(...)` 把它拆开。
+
+如果别的文件 `import stats`，最后两行测试代码不会执行，因为那时 `__name__` 不是 `"__main__"`。
+src:
+def stats(nums, ndigits=2):
+    """返回 (平均数, 最大值, 最小值)"""
+    avg = sum(nums) / len(nums)
+    return round(avg, ndigits), max(nums), min(nums)
+
+if __name__ == "__main__":
+    a, mx, mn = stats([88, 95, 58])
+    print(a, mx, mn)
+    print(stats([88, 95, 58], ndigits=1)[0])    # 关键字参数，只取平均数

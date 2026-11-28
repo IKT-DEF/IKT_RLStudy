@@ -9,8 +9,8 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var soundOn = true; try { soundOn = localStorage.getItem(SKEY) !== 'off'; } catch (e) {}
   var page = (function () {
-    if (/guide(?:\.html)?\/?$/.test(location.pathname)) return /[?&]g=biz\b/.test(location.search) ? 'bizguide' : 'hrguide';
-    var m = location.pathname.match(/(algo|c51|stm32|pcb)(?:\.html)?\/?$/); return m ? m[1] : 'hub'; })();
+    if (/guide(?:\.html)?\/?$/.test(location.pathname) && window.IKT_SEC) return window.IKT_SEC.page;
+    var m = location.pathname.match(/(algo|c51|stm32|pcb|clang|python|web|linalg)(?:\.html)?\/?$/); return m ? m[1] : 'hub'; })();
 
   /* ================= 科室 / 课程数据（来自 ikt-sections.js） ================= */
   function read(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
@@ -172,7 +172,7 @@
     // 页面里其他指向另一个单元的链接（页脚等）也走转场
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
-      var h = a.getAttribute('href'), m = h.match(/^(?:\.\/)?(algo|c51|stm32|pcb|index)\.html$/), id = m ? (m[1] === 'index' ? 'hub' : m[1]) : null;
+      var h = a.getAttribute('href'), m = h.match(/^(?:\.\/)?(algo|c51|stm32|pcb|clang|python|web|linalg|index)\.html$/), id = m ? (m[1] === 'index' ? 'hub' : m[1]) : null;
       if (id && id !== page) { e.preventDefault(); go(id); }
     });
   }

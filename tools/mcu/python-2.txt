@@ -1,0 +1,248 @@
+=== lesson pystr
+title: 字符串与文件
+short: 字符串与文件
+unit: 2
+q: 怎么处理一段文字、读写一个 CSV 表格？
+aim: 会用字符串的 split、join、strip、replace、find 和 f-string 格式化；会用 with open 读写文本文件，并指定编码；会用 csv 模块处理表格数据。
+concept: 字符串方法 | s.split() 切分，"-".join(lst) 拼接，s.strip() 去掉首尾空白，s.replace(a, b) 替换。字符串不可变，这些方法都返回新字符串。
+concept: f-string | f"{x:.2f}" 保留两位小数，f"{n:>5}" 右对齐占 5 格，f"{n:,}" 加千位分隔符。
+concept: with open | with open("a.txt", encoding="utf-8") as f: 打开文件，离开 with 块时自动关闭，即使中途出错也会关闭。
+concept: 编码 | 文字存进文件时要用某种编码，中文常见 UTF-8 和 GBK。读写时编码不一致就会乱码或报 UnicodeDecodeError。
+concept: CSV | 逗号分隔的表格文本文件，Excel 可以直接打开。csv 模块能正确处理带逗号、引号的单元格。
+think: 读进来的每一行末尾有没有换行符？ | 有。处理前常常要 `line.strip()`。
+think: 文件是什么编码？ | 自己写的文件统一用 UTF-8；Windows 上别人给的旧文件可能是 GBK，打不开时换一种试试。
+think: 数据是表格吗？ | 是表格就用 csv 模块，而不是自己 split(",")——单元格里本身有逗号时手写切分会出错。
+pit: 不写 encoding：不同电脑的默认编码不一样，在自己电脑上能读，换一台电脑就乱码。
+pit: 用 "w" 模式打开已有文件：原内容会被清空。追加用 "a"。
+pit: 在循环里用 `+=` 拼接大量字符串很慢，先放进列表最后 `"".join(...)`。
+pit: Windows 上写 CSV 出现空行：open 时加 `newline=""`。
+lab: 在实验台里看一行 CSV 文本怎么被 strip、split，再转换成数字并统计。
+quiz: "a,b,,c".split(",") 的结果是？ | ['a', 'b', 'c'] ;; ['a', 'b', '', 'c'] ;; ['a,b,,c'] ;; ['a', 'b', ',', 'c'] | 1 | 按逗号切分，两个相邻的逗号之间是一个空字符串。
+::body
+## 字符串常用操作
+- 切分与拼接：`"a b  c".split()` 按任意空白切分得到 `['a', 'b', 'c']`；`", ".join(['a', 'b'])` 得到 `"a, b"`。
+- 查找与替换：`s.find("x")` 找不到返回 −1；`s.replace("旧", "新")`；`s.startswith("http")`。
+- 大小写与判断：`s.lower()`、`s.upper()`、`s.isdigit()`。
+- 格式化：`f"{name:<6}{score:>6.1f}"` 左对齐 6 格、右对齐 6 格保留一位小数，打印表格很方便。
+
+## 读写 CSV 文件
+@code pycsv
+
+=== code pycsv
+t: 写一个成绩表 CSV，再读回来统计
+file: grades_csv.py
+kind: 示例
+task:
+把几条成绩记录写进 grades.csv（第一行是表头），再读回来，计算每个人的总分并按总分从高到低输出。
+
+运行输出：`Amy    183`、`Bob    176`、`Cat    150`
+after:
+`csv.DictReader` 把每一行变成一个字典，键就是表头，用 `row["math"]` 取值，比记住“第几列”清楚得多。
+
+读出来的值都是字符串，计算前要 `int(...)`。
+src:
+import csv
+
+rows = [["name", "math", "english"], ["Bob", 90, 86], ["Amy", 95, 88], ["Cat", 70, 80]]
+with open("grades.csv", "w", newline="", encoding="utf-8") as f:
+    csv.writer(f).writerows(rows)
+
+totals = []
+with open("grades.csv", newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f):           # 每一行是一个字典
+        totals.append((row["name"], int(row["math"]) + int(row["english"])))
+
+for name, t in sorted(totals, key=lambda x: x[1], reverse=True):
+    print(f"{name:<6}{t:>4}")
+
+=== lesson pyexc
+title: 异常与调试
+short: 异常与调试
+unit: 2
+q: 程序出错时，怎么读懂报错、优雅地处理，而不是直接崩溃？
+aim: 会从下往上读 Traceback；认识常见异常类型；会用 try / except / else / finally 处理可预期的错误；会用 print 和调试器定位 bug；知道什么时候不该“吞掉”异常。
+concept: 异常 | 程序运行时发生的错误，比如除以零、文件不存在、类型不对。没被处理的异常会让程序终止并打印 Traceback。
+concept: Traceback | 错误发生时的调用路径。最后一行是异常类型和信息，倒数第二部分是出错的那一行代码。
+concept: try / except | 把可能出错的代码放进 try，用 except 捕获特定类型的异常并处理，程序可以继续运行。
+concept: finally | 不管有没有出错都会执行的部分，常用来释放资源。with 语句其实就帮你做了这件事。
+concept: raise | 主动抛出一个异常，比如检查到参数不合法时 raise ValueError("分数必须在 0 到 100 之间")。
+think: 这个错误是“可以预料的”吗？ | 用户输入格式不对、文件不存在、网络超时——可以预料，就用 try 处理；代码逻辑写错了——应该修代码，而不是用 try 掩盖。
+think: 要捕获哪一种异常？ | 写具体的类型，比如 `except ValueError`，不要写光秃秃的 `except:`，否则连你按 Ctrl+C 都会被吞掉。
+think: 出错的那一行在哪？ | Traceback 里最后一个属于你自己文件的那一行，通常就是问题所在。
+pit: `except Exception: pass`：错误被悄悄吞掉，程序继续跑出奇怪的结果，比直接崩溃更难排查。
+pit: try 包住了太多代码：真正出错的地方被掩盖。try 里只放可能出错的那一两行。
+pit: 只看 Traceback 第一行：最有用的信息在最后。
+pit: 把报错复制给 AI 时只贴最后一行：连同相关代码和完整 Traceback 一起贴，它才能判断错在哪。
+lab: 在实验台里看一个异常从最里层函数一层层“冒泡”出来，直到被 except 接住。
+quiz: int("3.5") 会怎样？ | 返回 3 ;; 返回 4 ;; 抛出 ValueError ;; 返回 3.5 | 2 | int() 不能直接解析带小数点的字符串，会抛出 ValueError。要先 float("3.5") 再 int()。
+::body
+## 读懂 Traceback
+从**最后一行**开始：异常类型（比如 `ZeroDivisionError`）和原因。再往上看是出错的代码行和它所在的函数，最上面是调用它的地方。
+
+常见异常：`NameError` 名字没定义（多半拼错了）、`TypeError` 类型不对（比如字符串加数字）、`ValueError` 值不合法（比如 `int("abc")`）、`IndexError` 下标越界、`KeyError` 字典里没有这个键、`FileNotFoundError` 文件不存在。
+
+## 处理可预料的错误
+@code pyinput
+
+## 调试的基本方法
+- 在可疑的地方 `print` 中间变量，确认它们是不是你以为的值。
+- 用编辑器的调试器打断点，单步执行，观察变量——和本站实验台的体验一样。
+- 把问题缩小：删掉无关代码，找到最小的能复现错误的例子。
+- 实在看不出来，把完整报错和最小例子一起交给 AI，让它解释原因（见科学考察科「AI 入门」）。
+
+=== code pyinput
+t: 反复读入，直到得到一个合法分数
+file: safe_input.py
+kind: 示例
+task:
+写函数 `read_score()`：要求用户输入 0～100 的整数，输入不是整数或超出范围时给出提示并重新输入。
+
+运行示例：依次输入 `abc`、`120`、`85`
+输出：`请输入整数`、`分数必须在 0 到 100 之间`、`有效分数：85`
+after:
+`int(text)` 失败时抛出 ValueError，被 except 接住；范围检查失败时我们自己 raise 一个 ValueError，也走同一个 except。
+
+`else` 只在 try 里没有出错时执行，把“成功之后要做的事”和“可能出错的事”分开，代码更清楚。
+src:
+def read_score():
+    while True:
+        text = input("请输入分数：")
+        try:
+            s = int(text)
+            if not 0 <= s <= 100:
+                raise ValueError("分数必须在 0 到 100 之间")
+        except ValueError as e:
+            print("请输入整数" if "invalid literal" in str(e) else e)
+        else:
+            return s
+
+print("有效分数：", read_score(), sep="")
+
+=== lesson pyoop
+title: 类与对象入门
+short: 类与对象
+unit: 2
+q: 怎么把“数据”和“操作这些数据的函数”打包成一个整体？
+aim: 会定义类、写 __init__ 和方法、创建对象；理解 self 是什么；会用 __str__ 让对象打印得更友好；知道什么时候值得用类、什么时候字典就够了。
+concept: 类 class | 一种自定义的类型，描述“这类东西有什么数据、能做什么”。比如 Student 类有姓名、成绩，能计算平均分。
+concept: 对象（实例） | 按照类创建出来的具体的东西。s1 = Student("Amy") 创建了一个学生对象。
+concept: __init__ | 创建对象时自动调用的方法，用来设置初始数据。
+concept: self | 方法的第一个参数，代表“这个对象自己”。self.name 就是这个对象的 name 属性。
+concept: 方法 | 定义在类里的函数，通过对象调用：s1.add_score(90)。
+think: 这些数据和操作是不是总是一起出现？ | 比如“账户余额”和“存款、取款”，就适合写成一个类。
+think: 需要创建很多个同类的东西吗？ | 需要，类就很合适；只有一个、也没有复杂操作，用字典就够了。
+think: 对象打印出来是一串内存地址？ | 写一个 `__str__` 方法，返回你想看到的文字。
+pit: 方法定义忘了写 self：调用时会报“参数个数不对”。
+pit: 在方法里写 `name = ...` 而不是 `self.name = ...`：只创建了局部变量，对象本身没变。
+pit: 把可变对象写成类属性（写在方法外面）：所有对象共享同一个列表。每个对象自己的数据要在 `__init__` 里用 `self.` 创建。
+lab: 在实验台里看创建两个账户对象，分别存取款时各自的数据怎么变化，以及余额不足时怎么处理。
+quiz: 在类的方法里，self 指的是什么？ | 这个类本身 ;; 调用这个方法的那个对象 ;; 上一个创建的对象 ;; Python 的关键字，没有含义 | 1 | self 是方法被调用时那个对象自己，a.deposit(10) 里 self 就是 a。
+::body
+## 定义一个类
+@code pyclass
+
+## 什么时候用类
+- 有一组相关的数据，并且有专门操作它们的函数：比如游戏角色、银行账户、传感器设备。
+- 需要创建很多个同类的东西，每个都有自己的状态。
+- 只是存几个数据、没有复杂操作时，字典或者第 4 课的元组就够了，不必为了用类而用类。
+
+C 语言的结构体只能打包数据，类把数据和函数一起打包——这是“面向对象”的起点。
+
+=== code pyclass
+t: 银行账户类
+file: account.py
+kind: 示例
+task:
+写一个 `Account` 类：有户名和余额，能存款、取款（余额不足时拒绝），打印时显示户名和余额。
+
+运行输出：`取款失败：余额不足`、`Amy：余额 130.0`、`Bob：余额 0.0`
+after:
+`a` 和 `b` 是两个独立的对象，各自有自己的 `name` 和 `balance`，互不影响。
+
+`withdraw` 用 `return False` 表示失败，调用方根据返回值决定提示什么；也可以改成 raise 异常，两种设计都很常见。
+src:
+class Account:
+    def __init__(self, name, balance=0.0):
+        self.name = name                # 每个对象自己的数据
+        self.balance = balance
+
+    def deposit(self, amount):
+        self.balance += amount
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            return False                # 余额不足
+        self.balance -= amount
+        return True
+
+    def __str__(self):
+        return f"{self.name}：余额 {self.balance:.1f}"
+
+a = Account("Amy", 100)
+b = Account("Bob")
+a.deposit(50)
+if not b.withdraw(30):
+    print("取款失败：余额不足")
+a.withdraw(20)
+print(a)
+print(b)
+
+=== lesson pylib
+title: 第三方库与虚拟环境
+short: 第三方库
+unit: 3
+q: Python 为什么什么都能做？怎么安装和管理别人写好的库？
+aim: 会用 pip 安装、查看、卸载第三方库；会用 venv 为每个项目建独立环境，并用 requirements.txt 记录依赖；学会查官方文档和读示例；认识几个常用库。
+concept: 第三方库 | 别人写好、发布在 PyPI 上的代码包，比如 requests、numpy、pandas、matplotlib。pip install 就能装。
+concept: pip | Python 的包管理工具。python -m pip install requests 安装，pip list 查看已装的库。
+concept: 虚拟环境 venv | 给每个项目一个独立的 Python 环境，不同项目可以用不同版本的库，互不干扰。
+concept: requirements.txt | 记录项目依赖的文本文件。别人拿到项目后 pip install -r requirements.txt 一次装齐。
+concept: 文档 | 每个库的官方文档里都有“快速开始”和 API 说明，遇到问题先查文档。
+think: 这个功能有没有现成的库？ | 先搜一下。画图用 matplotlib，表格用 pandas，网页请求用 requests，不要从零写。
+think: 这个库靠不靠谱？ | 看下载量、更新时间、文档是否完善。只从官方渠道（PyPI）安装，注意名字拼写，防止装到仿冒的恶意包。
+think: 这个项目依赖了哪些库？ | 每个项目建一个虚拟环境，装完库后 `pip freeze > requirements.txt` 记录下来。
+pit: 在全局环境里装一堆库，几个项目要的版本冲突，谁都跑不起来。每个项目用自己的虚拟环境。
+pit: 装好了库却 import 失败：多半是装到了另一个 Python 里。用 `python -m pip` 确保装到正在用的那个解释器。
+pit: 国内网络下载慢：可以把 pip 配置成国内镜像源（各大高校和云厂商都有提供），以镜像站说明为准。
+pit: 把 venv 文件夹上传到 Git：它又大又和电脑相关，应该写进 .gitignore，只上传 requirements.txt。
+quiz: 为什么推荐每个项目使用单独的虚拟环境？ | 运行速度更快 ;; 避免不同项目之间的库版本冲突 ;; 不用写 import ;; 可以不装 Python | 1 | 虚拟环境把每个项目的依赖隔离开，A 项目要的旧版本库不会影响 B 项目。
+::body
+## pip 与虚拟环境
+@code pyvenv
+
+## 常用库地图
+- **数据处理**：numpy（数组与矩阵运算）、pandas（表格数据，像代码版的 Excel）。
+- **画图**：matplotlib（各种图表）。
+- **网络**：requests（发送 HTTP 请求）、beautifulsoup4（解析网页 HTML）——下一课用到。
+- **自动化**：openpyxl（读写 Excel）、pyserial（串口通信，和单片机通信用，自动化同学会很常用）。
+- **AI**：scikit-learn（经典机器学习）、PyTorch（深度学习）。
+- **网安**：pwntools（CTF 二进制题）、hashlib / base64（标准库，编码与哈希）。
+
+## 怎么学一个新库
+先读官方文档的“快速开始”，把示例原样跑通；再改一个参数看结果怎么变；最后用到自己的问题上。让 AI 写示例代码也可以，但要对照官方文档确认函数名和参数——AI 有时会编出不存在的函数。
+
+=== code pyvenv
+t: 创建虚拟环境并安装库
+file: 终端命令
+lang: Shell
+kind: 示例
+task:
+为一个新项目创建虚拟环境、激活、安装 requests，并把依赖记录到 requirements.txt。这些命令在终端（命令行）里输入，不是写在 .py 文件里。
+after:
+激活之后，命令行前面会出现 `(.venv)`，这时运行的 python 和 pip 都是这个项目自己的。
+
+VS Code、PyCharm 都能识别项目里的 .venv，选中它作为解释器就行。
+src:
+# 1. 在项目文件夹里创建虚拟环境（文件夹名叫 .venv）
+python -m venv .venv
+
+# 2. 激活：Windows 用第一行，macOS / Linux 用第二行
+.venv\Scripts\activate
+source .venv/bin/activate
+
+# 3. 安装库，并记录依赖
+python -m pip install requests beautifulsoup4
+python -m pip freeze > requirements.txt
+
+# 4. 别人拿到项目后，一次装齐
+python -m pip install -r requirements.txt

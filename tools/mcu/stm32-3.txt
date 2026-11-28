@@ -1,0 +1,397 @@
+=== lesson dma
+title: DMA：让数据自己搬家
+short: DMA
+unit: 3
+q: ADC 每秒转换几万次、串口一次收几十个字节，CPU 每个都亲自去搬，还有时间干别的吗？
+aim: 理解 DMA 是一个专门“搬数据”的外设：外设地址 → 内存地址，搬完一个自动加地址、计数减一；会配置 ADC 多通道扫描 + 连续转换 + DMA 循环模式，让两个通道的结果自动刷新到数组里；会用 HAL_UARTEx_ReceiveToIdle_DMA 接收不定长的串口数据。
+concept: DMA | 直接存储器访问。一个不需要 CPU 参与、专门在外设和内存之间（或内存和内存之间）搬运数据的控制器。STM32F103 的 DMA1 有 7 个通道。
+concept: 源 / 目标地址 | DMA 每次从源地址读一个数据，写到目标地址。ADC 的数据寄存器是源，数组是目标。
+concept: 地址自增 | 每搬完一个数据，地址加一个数据宽度。数组这一端要自增（依次写 buf[0]、buf[1]……），外设寄存器那一端不自增（永远读同一个寄存器）。
+concept: 循环模式 | 搬完设定的个数后，自动回到开头重新搬，永不停止。适合 ADC 连续采样。普通模式搬完一轮就停。
+concept: 扫描模式 | ADC 按“规则组”里排好的顺序依次转换多个通道，转换一个就产生一个 DMA 请求。
+concept: 空闲中断 | 串口接收线上一个字节时间内没有新数据，就认为“一包数据结束了”，产生空闲中断。和 DMA 配合可以接收长度不固定的数据包。
+think: 数据从哪里来、到哪里去？ | ADC → 数组：外设到内存。串口接收 → 数组：外设到内存。串口发送：内存到外设。
+think: 每次搬多大？ | ADC 结果是 12 位，用半字（16 位）；串口是字节（8 位）。两端宽度要设对，否则数组里的数会错位。
+think: 搬完一轮之后呢？ | ADC 连续采样用循环模式；串口收一包用普通模式，回调里重新启动。
+think: CPU 还要做什么？ | 只在需要的时候去数组里读最新的值。数组的内容在后台被 DMA 不停地刷新。
+video: 江协科技 | STM32入门教程-2023版 · [8-1] DMA直接存储器存取 | https://www.bilibili.com/video/BV1th411z7sn/?p=23 | 49:42 | 讲 DMA 的结构、数据宽度、地址自增、传输计数和触发源。
+video: 江协科技 | STM32入门教程-2023版 · [8-2] DMA数据转运&DMA+AD多通道 | https://www.bilibili.com/video/BV1th411z7sn/?p=24 | 53:09 | ADC 多通道 + DMA 的实验（标准库）。
+video: keysking | keysking的STM32教程 · 第9集 串口原理与中断模式收发 | https://www.bilibili.com/video/BV1bc411J7Tv/ | 10:37 | 合集下一集“串口DMA模式与收发不定长数据”讲本课的串口部分，可在合集里接着看。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第135讲 DMA（上） | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=135 | 01:11:51 | DMA 的完整讲解。
+pit: ADC 的 DMA 数据宽度一端选了 Word（32 位）、数组却是 uint16_t：结果会两个两个地错位。两端都选 Half Word。
+pit: 多通道 ADC 忘了打开 Scan Conversion Mode，只会反复转换第一个通道。
+pit: ReceiveToIdle_DMA 在收到一半数据时也会触发回调（半传输中断）。不需要时启动后立刻用 `__HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT)` 关掉。
+pit: 回调里不要用 DMA 去发送同一个接收数组：发送还没完成，下一包数据就把数组覆盖了。
+lab: 在实验台里看 ADC 扫描两个通道时，DMA 怎样把结果交替写进 buf[0] 和 buf[1]，写满后又回到开头。
+quiz: ADC 扫描 PA4、PA5 两个通道，DMA 循环模式写入 uint16_t buf[2]。下面哪项设置是错的？ | 外设地址不自增 ;; 内存地址自增 ;; 数据宽度选半字 ;; DMA 选普通模式 | 3 | 连续采样要用循环模式，搬完 2 个后自动回到 buf[0]；普通模式搬完一轮就停，数组不会再更新。
+::body
+## CPU 不该当搬运工
+第 9 课读 ADC，每次都是 CPU 启动转换、等它完成、再把结果读出来。读一个电位器还好；如果要同时监测 4 路电压、每秒采样几千次，CPU 就几乎一直在搬数据了。
+
+DMA（直接存储器访问）是专门干这个的：你告诉它“从 ADC 的数据寄存器搬到这个数组，搬 2 个，每次 16 位，搬完从头再来”，然后它就在后台自己干。CPU 想用数据时，直接读数组就行。
+
+## DMA 搬一次数据的过程
+- 外设（比如 ADC）完成一次转换，向 DMA 发出请求；
+- DMA 从源地址（ADC 的数据寄存器）读一个半字，写到目标地址（buf 的当前位置）；
+- 目标地址加 2 字节（指向下一个元素），剩余计数减 1；
+- 计数减到 0：循环模式下回到 buf[0] 重新开始，普通模式下停止并产生“传输完成”中断。
+
+整个过程 CPU 完全不参与。
+
+## ADC 多通道 + DMA
+接一个电位器到 PA4、一个光敏电阻模块到 PA5。CubeMX 配置：
+
+- ADC1 勾选 IN4 和 IN5。
+- Parameter Settings：Scan Conversion Mode = Enabled（扫描多个通道），Continuous Conversion Mode = Enabled（转完一轮接着转），Number Of Conversion = 2；Rank 1 选 Channel 4，Rank 2 选 Channel 5，采样时间都选 55.5 Cycles。
+- DMA Settings：Add → ADC1，Mode 选 Circular，Direction 为 Peripheral To Memory，Increment Address 只勾选 Memory，Data Width 两边都选 Half Word。
+
+@code dma_adc
+
+## 串口收不定长数据：DMA + 空闲中断
+第 8 课的中断接收每次只收 1 个字节，收一条命令要进很多次中断，还要自己判断结束。HAL 库提供了 `HAL_UARTEx_ReceiveToIdle_DMA`：
+
+- DMA 负责把收到的字节一个个搬进数组；
+- 串口检测到“线上空闲了一个字节的时间”，就认为这一包结束，调用 `HAL_UARTEx_RxEventCallback`，并告诉你这一包有多少字节（Size）。
+
+CubeMX 里给 USART1 的 DMA Settings 添加 USART1_RX（Normal 模式），并保持 USART1 global interrupt 打开。
+
+@code dma_uart
+
+=== code dma_adc
+t: ADC 双通道 + DMA 循环搬运
+file: Core/Src/main.c
+hw: 电位器 → PA4（IN4）；光敏电阻模块 AO → PA5（IN5）；USART1 同第 8 课
+task:
+【要做的事】ADC 在后台不停地转换 PA4 和 PA5，结果自动刷新到数组 adc[0]、adc[1]。主循环每 500 ms 把两个值发到串口，例如 `pot=2048 light=1300`。
+【思路】按上面的方法配置扫描 + 连续 + DMA 循环。初始化后校准，再用 HAL_ADC_Start_DMA 启动一次，之后 adc 数组就一直是最新值。主循环只负责读数组和发送。
+src:
+/* USER CODE BEGIN PV */
+uint16_t adc[2];                                    // [0]：IN4 电位器，[1]：IN5 光敏
+/* USER CODE END PV */
+
+  /* USER CODE BEGIN 2 */
+  char buf[40];
+  HAL_ADCEx_Calibration_Start(&hadc1);
+  HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc, 2);    // 启动一次，之后 DMA 在后台循环搬运
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    sprintf(buf, "pot=%u light=%u\r\n", adc[0], adc[1]);
+    HAL_UART_Transmit(&huart1, (uint8_t *)buf, strlen(buf), HAL_MAX_DELAY);
+    HAL_Delay(500);
+    /* USER CODE END 3 */
+  }
+after:
+`HAL_ADC_Start_DMA` 的第二个参数类型是 `uint32_t *`，所以要把 uint16_t 数组强制转换一下；真正的搬运宽度由 CubeMX 里的 Half Word 决定，不受这个类型影响。
+
+=== code dma_uart
+t: DMA + 空闲中断接收不定长数据并回显
+file: Core/Src/main.c
+task:
+【要做的事】电脑一次发送任意长度（不超过 64 字节）的一串字符，单片机整包收下，在前面加上“收到 n 字节：”后原样发回。
+【思路】启动 ReceiveToIdle_DMA 并关掉半传输中断。每收完一包，回调给出字节数 Size：先用阻塞方式回显，再重新启动下一次接收。
+src:
+/* USER CODE BEGIN PV */
+extern DMA_HandleTypeDef hdma_usart1_rx;            // 在 usart.c 里由 CubeMX 定义
+uint8_t rxbuf[64];
+/* USER CODE END PV */
+
+  /* USER CODE BEGIN 2 */
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rxbuf, sizeof(rxbuf));
+  __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT); // 不要“收到一半”的回调
+  /* USER CODE END 2 */
+
+/* USER CODE BEGIN 4 */
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+  if (huart->Instance == USART1)
+  {
+    char head[24];
+    int n = sprintf(head, "收到 %u 字节：", Size);
+    HAL_UART_Transmit(&huart1, (uint8_t *)head, n, HAL_MAX_DELAY);
+    HAL_UART_Transmit(&huart1, rxbuf, Size, HAL_MAX_DELAY);
+    HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rxbuf, sizeof(rxbuf));   // 接收下一包
+    __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
+  }
+}
+/* USER CODE END 4 */
+after:
+回调里的中文是 UTF-8 编码，串口助手的编码要选 UTF-8 才能正确显示；用 Keil 时源文件默认是 GB2312，助手要选 GBK。不想纠结编码，可以把提示换成英文。
+
+=== lesson i2c
+title: 硬件 I2C 与温湿度传感器
+short: I2C
+unit: 3
+q: 51 上要一位一位模拟的 I2C，STM32 用一个函数就能发完——它替我们做了哪些事？
+aim: 复习 I2C 的起始、地址、应答、数据、停止；理解 HAL 库的 I2C 地址是“7 位地址左移一位”；会在 CubeMX 里打开 I2C1，用 HAL_I2C_Master_Transmit 和 HAL_I2C_Master_Receive 读写 AHT20 温湿度传感器，并把原始数据换算成温度和湿度。
+concept: 硬件 I2C | 芯片里专门的 I2C 控制器。起始、停止、移位、应答都由硬件按时序完成，CPU 只需要给出地址和数据。
+concept: 7 位地址 | I2C 从机的地址只有 7 位。AHT20 是 0x38。发送时后面再拼上 1 位读写位，组成一个字节。
+concept: 左移一位 | HAL 的 I2C 函数要求传入“已经左移一位”的地址：0x38 << 1 = 0x70。读写位由函数自己补。
+concept: AHT20 | 一款 I2C 接口的温湿度传感器，地址 0x38。发送测量命令后等约 80 ms，读回 6 个字节，其中包含 20 位湿度和 20 位温度。
+concept: HAL_I2C_Master_Transmit | 主机发送：产生起始条件 → 发地址（写）→ 逐字节发数据 → 停止。任何一步没收到应答就返回错误。
+concept: HAL_I2C_Master_Receive | 主机接收：起始 → 发地址（读）→ 逐字节接收并应答 → 最后一个字节发非应答 → 停止。
+think: 从机地址是多少？要不要左移？ | 查数据手册得到 7 位地址。HAL 函数里一律写 7 位地址 << 1。
+think: 先发什么命令，等多久？ | 看传感器手册的“测量流程”：AHT20 上电等 40 ms，发 0xAC 0x33 0x00 触发测量，等 80 ms 后读数。
+think: 读回来的字节怎么拼？ | 手册会画出每一位的含义：AHT20 的湿度是第 1～3 字节的高 20 位，温度是第 3～5 字节的低 20 位。
+think: 原始值怎么换算？ | 按手册公式：湿度 = 原始值 ÷ 2²⁰ × 100%，温度 = 原始值 ÷ 2²⁰ × 200 − 50（°C）。
+video: 江协科技 | STM32入门教程-2023版 · [10-4] I2C通信外设 | https://www.bilibili.com/video/BV1th411z7sn/?p=34 | 45:07 | 讲 STM32 硬件 I2C 的结构和收发流程。
+video: keysking | keysking的STM32教程（合集） · 12【IIC】IIC通信与温湿度传感器AHT20(DHT20) | https://www.bilibili.com/video/BV12v4y1y7uV/ | 合集第 12 集 | 打开后在右侧的合集列表里找这一集，正好也是用 AHT20 做实验。
+video: 铁头山羊 | 铁头山羊stm32入门教程【新版】 · 4.2 [I2C]通信协议 | https://www.bilibili.com/video/BV11X4y1j7si/?p=18 | 15:19 | I2C 协议的时序讲解，后面几集是读写实验和 OLED。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第144讲 IIC（上） | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=144 | 55:15 | I2C 协议和 HAL 库实现。
+pit: 地址写成 0x38：HAL 会把它当成 0x1C 的写地址发出去，传感器不应答，函数返回 HAL_ERROR。要写 0x38 << 1。
+pit: SCL、SDA 没有上拉电阻：I2C 是开漏输出，必须上拉。大部分模块板上已经有上拉，裸芯片要自己加 4.7 kΩ。
+pit: 触发测量后没有等够 80 ms 就去读，读到的最高位“忙”标志还是 1，数据不对。
+pit: 原始值乘 1000 再除以 2²⁰ 时用 32 位整数可能溢出，换算时先转成 64 位或者用浮点。
+lab: 在实验台里看一次 HAL_I2C_Master_Transmit(…, 0x70, {0xAC, 0x33, 0x00}, 3, …) 在总线上产生的完整波形：起始、地址、三个数据字节和每个应答。
+quiz: AHT20 的 7 位地址是 0x38。调用 HAL_I2C_Master_Receive 时，地址参数应该写？ | 0x38 ;; 0x70 ;; 0x71 ;; 0x1C | 1 | HAL 要求 7 位地址左移一位：0x38 << 1 = 0x70。读写位（读为 1，组成 0x71）由函数自己补上，不用手动加。
+::body
+## 从软件模拟到硬件外设
+51 第 11 课里，我们用两个普通引脚一位一位地拨出了 I2C 时序：起始、8 个数据位、应答、停止，每一位都要 CPU 亲手操作。STM32 有两个硬件 I2C 控制器，这些事全部由硬件按标准时序完成。HAL 库进一步把“发地址、发数据、检查应答”打包成一个函数：
+
+- `HAL_I2C_Master_Transmit(&hi2c1, 地址, 数据, 字节数, 超时)`：起始 → 地址 + 写 → 数据…… → 停止。
+- `HAL_I2C_Master_Receive(&hi2c1, 地址, 缓冲区, 字节数, 超时)`：起始 → 地址 + 读 → 接收…… → 停止。
+
+返回值是 HAL_OK 表示每一步都收到了应答；HAL_ERROR 多半是地址不对、没有上拉或者线接错了。
+
+## 地址为什么要左移
+I2C 从机地址是 7 位的，发送时要在后面拼上 1 位读写位，凑成一个字节：
+
+- AHT20 的地址 0x38 = 011 1000
+- 写：0111 0000 = 0x70；读：0111 0001 = 0x71
+
+HAL 库的约定是：你传入左移好的 0x70，读写位由函数自己填。所以 HAL 代码里看到的 I2C 地址，都是数据手册上的地址 × 2。
+
+## AHT20 的读取流程
+按照 AHT20 数据手册：
+
+- 上电后等至少 40 ms；读一个字节的状态，如果第 3 位（校准位）不是 1，发送初始化命令 0xBE 0x08 0x00。
+- 发送触发测量命令 0xAC 0x33 0x00。
+- 等待 80 ms 以上，测量完成。
+- 读回 6 个字节：第 0 字节是状态（最高位为 1 表示还在忙），第 1～5 字节里依次排着 20 位湿度和 20 位温度。
+
+## CubeMX 配置
+- Connectivity → I2C1：I2C 选 I2C，速度 Standard Mode（100 kHz）。PB6 自动变成 I2C1_SCL，PB7 变成 I2C1_SDA。
+- 接线：AHT20 模块的 VCC 接 3.3 V，GND 接 GND，SCL 接 PB6，SDA 接 PB7。
+
+@code aht20
+
+=== code aht20
+t: 读 AHT20 温湿度，每秒通过串口发送
+file: Core/Src/main.c
+hw: AHT20：SCL → PB6，SDA → PB7，VCC → 3.3 V；USART1 同第 8 课
+task:
+【要做的事】每秒读一次 AHT20，通过串口发送一行，例如 `T=25.3C  H=48.2%`（保留一位小数）。
+【思路】写两个函数：AHT20_Init 检查校准位；AHT20_Read 触发测量、等 80 ms、读 6 个字节，拼出 20 位原始值并换算成“温度 × 10”和“湿度 × 10”的整数（避免用浮点）。主循环每秒调用一次并发送。
+src:
+/* USER CODE BEGIN 0 */
+#define AHT20_ADDR (0x38 << 1)                      // HAL 要左移一位：0x70
+
+static void AHT20_Init(void)
+{
+  uint8_t status;
+  HAL_Delay(40);                                    // 上电后至少等 40 ms
+  HAL_I2C_Master_Receive(&hi2c1, AHT20_ADDR, &status, 1, HAL_MAX_DELAY);
+  if ((status & 0x08) == 0)                         // 校准位为 0：发送初始化命令
+  {
+    uint8_t cmd[3] = {0xBE, 0x08, 0x00};
+    HAL_I2C_Master_Transmit(&hi2c1, AHT20_ADDR, cmd, 3, HAL_MAX_DELAY);
+    HAL_Delay(10);
+  }
+}
+
+// 读出温度 × 10（单位 0.1 °C）和湿度 × 10（单位 0.1 %）
+static HAL_StatusTypeDef AHT20_Read(int32_t *t10, int32_t *h10)
+{
+  uint8_t cmd[3] = {0xAC, 0x33, 0x00}, d[6];
+  if (HAL_I2C_Master_Transmit(&hi2c1, AHT20_ADDR, cmd, 3, HAL_MAX_DELAY) != HAL_OK) return HAL_ERROR;
+  HAL_Delay(80);                                    // 等测量完成
+  if (HAL_I2C_Master_Receive(&hi2c1, AHT20_ADDR, d, 6, HAL_MAX_DELAY) != HAL_OK) return HAL_ERROR;
+  if (d[0] & 0x80) return HAL_BUSY;                 // 最高位为 1：还在忙
+
+  uint32_t rawH = ((uint32_t)d[1] << 12) | ((uint32_t)d[2] << 4) | (d[3] >> 4);
+  uint32_t rawT = (((uint32_t)d[3] & 0x0F) << 16) | ((uint32_t)d[4] << 8) | d[5];
+  *h10 = (int32_t)(((uint64_t)rawH * 1000) >> 20);          // ÷ 2^20 × 100 % × 10
+  *t10 = (int32_t)(((uint64_t)rawT * 2000) >> 20) - 500;    // ÷ 2^20 × 200 − 50，再 × 10
+  return HAL_OK;
+}
+/* USER CODE END 0 */
+
+  /* USER CODE BEGIN 2 */
+  char buf[40];
+  int32_t t10, h10;
+  AHT20_Init();
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    if (AHT20_Read(&t10, &h10) == HAL_OK)
+    {
+      sprintf(buf, "T=%ld.%ldC  H=%ld.%ld%%\r\n", t10 / 10, (t10 < 0 ? -t10 : t10) % 10, h10 / 10, h10 % 10);
+      HAL_UART_Transmit(&huart1, (uint8_t *)buf, strlen(buf), HAL_MAX_DELAY);
+    }
+    HAL_Delay(1000);
+    /* USER CODE END 3 */
+  }
+after:
+`>> 20` 就是除以 2²⁰（1 048 576），用移位比除法快。乘 1000 之前先转成 64 位，防止 rawH × 1000 超出 32 位整数的范围。sprintf 里的 `%%` 表示输出一个百分号。
+
+=== lesson station
+title: 综合项目：温湿度监测站
+short: 综合项目
+unit: 3
+q: 定时、采集、显示、报警、通信都要做，怎么把前面学的外设组织成一个可靠的小系统？
+aim: 用“定时器中断只置标志、主循环按标志干活”的结构，把 TIM、I2C、ADC、PWM/GPIO、USART 组合起来：每秒采集一次温湿度，用电位器设置报警温度，超限时蜂鸣器和 LED 报警，并通过串口上报；电脑发命令可以静音。
+concept: 标志位驱动 | 中断里只把一个 volatile 变量置 1，主循环发现它为 1 就清零并执行对应的工作。中断短小、主循环清楚，是裸机程序最常用的组织方式。
+concept: 阈值 | 触发报警的界限值。这里由电位器的电压换算成 0～50 °C。
+concept: 回差 | 报警和解除报警用两个稍有差别的阈值（比如超过 30 °C 报警、低于 29.5 °C 才解除），避免温度在阈值附近抖动时蜂鸣器反复开关。
+concept: 状态机 | 用一个变量记录系统当前处于哪个状态（正常 / 报警 / 静音），每次事件发生时根据“当前状态 + 事件”决定下一个状态。
+think: 哪些事要准时做？ | 每秒采集一次：交给 TIM2 的 1 秒中断，中断里只置标志。
+think: 哪些事比较慢？ | 读 AHT20 要等 80 ms、串口发一行要 2～3 ms，这些都放在主循环里，绝不放进中断。
+think: 报警的条件和解除条件一样吗？ | 不要一样，留一点回差，蜂鸣器才不会在临界温度附近“嘀嘀嘀”地乱响。
+think: 电脑怎么控制它？ | 用上一课的 DMA + 空闲中断收命令，回调里只把命令拷出来并置标志，主循环再解析。
+video: 江协科技 | STM32入门教程-2023版 · [9-5] 串口收发HEX数据包&串口收发文本数据包 | https://www.bilibili.com/video/BV1th411z7sn/?p=29 | 26:27 | 文本命令的收发和解析，可以对照本课的串口命令部分。
+video: keysking | keysking的STM32教程（合集） · 【番外】挑战5分钟制作温湿度计(A/DHT20+OLED) | https://www.bilibili.com/video/BV12v4y1y7uV/ | 合集番外 | 打开后在右侧的合集列表里找这一集：AHT20 + OLED 做温湿度计，可以把本课的串口输出换成 OLED 显示。
+video: keysking | keysking的STM32教程（合集） · 27【实战】万年历系统 | https://www.bilibili.com/video/BV12v4y1y7uV/ | 合集第 27 集 | 链接是合集第 0 集，打开后在右侧的合集列表里找这一集。一个把多个外设组织起来的综合项目，结构思路可以借鉴。
+pit: 在 TIM2 中断回调里直接调用 AHT20_Read：里面有 HAL_Delay(80)，会让中断卡住 80 ms，甚至因为 SysTick 优先级不够而永远卡死。
+pit: 标志变量没加 volatile，主循环可能一直读到寄存器里的旧值，看不到中断的修改。
+pit: 蜂鸣器模块有高电平触发和低电平触发两种，先看模块说明或者用杜邦线点一下试试。
+pit: 串口命令带了回车换行（\r\n），用 strcmp 比较 "mute" 会失败。比较前先把末尾的 \r、\n 去掉，或者用 strncmp 只比较前几个字符。
+lab: 在实验台里看 5 秒钟内：TIM2 每秒置一次标志，主循环什么时候读传感器、什么时候判断报警、什么时候发串口；温度越过阈值时状态怎么变化。
+quiz: 温度阈值 30 °C，回差 0.5 °C。当前处于报警状态，温度从 30.2 °C 降到 29.8 °C，会怎样？ | 立刻解除报警 ;; 仍然报警，降到 29.5 °C 以下才解除 ;; 进入静音 ;; 重新开始报警 | 1 | 有回差时，解除条件是低于 30 − 0.5 = 29.5 °C。29.8 °C 还在回差区间里，保持原来的报警状态。
+::body
+## 系统要做什么
+把前面 10 课的外设组合成一个“温湿度监测站”：
+
+- 每秒用 AHT20 测一次温度和湿度；
+- 用电位器（PA4）设置报警温度，0～3.3 V 对应 0～50 °C；
+- 温度高于报警值时，蜂鸣器（PB12）响、板载 LED 亮；温度降到报警值 − 0.5 °C 以下时解除；
+- 每秒通过串口上报一行：温度、湿度、报警值、状态；
+- 电脑发送 `mute`，在本次报警期间静音（LED 仍亮）；发送 `?`，立刻回报一次。
+
+## 整体结构：中断置标志，主循环干活
+如果把所有事都塞进主循环、靠 HAL_Delay 控制节奏，读传感器的 80 ms 等待会让串口命令的响应变慢；如果都塞进中断，又会让中断变得又长又危险。所以采用：
+
+- TIM2：1 秒更新中断。回调里只做一件事：`tick = 1`。
+- USART1：DMA + 空闲中断收命令。回调里把命令拷到另一个数组、`cmdReady = 1`，再重新启动接收。
+- 主循环：看到 `tick`，就采集 → 判断报警 → 上报；看到 `cmdReady`，就解析命令。
+
+两个中断回调都只有几行，主循环像一张“待办清单”，读起来就是系统的功能说明。
+
+## 报警逻辑：带回差的状态机
+系统有三种状态：正常、报警、报警但静音。
+
+- 正常：温度 > 阈值 → 进入报警（蜂鸣器响、LED 亮）。
+- 报警：温度 < 阈值 − 0.5 °C → 回到正常；收到 mute → 进入静音。
+- 静音：蜂鸣器关、LED 仍亮；温度 < 阈值 − 0.5 °C → 回到正常（下次超温还会响）。
+
+用一个枚举变量记录状态，每秒根据温度和命令更新一次。
+
+## CubeMX 配置汇总
+- RCC：HSE，SYS：Serial Wire，时钟 72 MHz。
+- PC13：GPIO_Output（LED），PB12：GPIO_Output（BUZZER，初始高电平，模块低电平响）。
+- TIM2：PSC = 7199，ARR = 9999，开启中断（1 秒）。
+- ADC1：IN4，单次转换；ADC 时钟 /6。
+- I2C1：标准模式，PB6、PB7。
+- USART1：115200，开启中断，DMA 添加 USART1_RX（Normal）。
+
+@code station_main
+
+## 还可以怎么扩展
+- 把串口输出换成 OLED 屏显示（I2C1 上再挂一个 OLED，地址不同，可以共用总线）。
+- 报警值保存到 Flash 里，掉电不丢。
+- 用 PWM 驱动无源蜂鸣器，报警声改成“嘀——嘀——”的节奏。
+
+=== code station_main
+t: 温湿度监测站主程序
+file: Core/Src/main.c
+hw: AHT20 → PB6/PB7；电位器 → PA4；蜂鸣器模块 → PB12（低电平响）；LED → PC13；USART1 → PA9/PA10
+task:
+【要做的事】实现上面描述的全部功能：1 秒采集、电位器设阈值、带回差的报警状态机、串口上报、mute 和 ? 两条命令。
+【思路】两个回调只置标志；主循环处理 tick（采集、更新状态、输出）和 cmdReady（解析命令）。温度、阈值都用“× 10 的整数”表示，避免浮点。AHT20_Init / AHT20_Read 直接用第 11 课写好的函数。
+src:
+/* USER CODE BEGIN Includes */
+#include <stdio.h>
+#include <string.h>
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN PV */
+extern DMA_HandleTypeDef hdma_usart1_rx;
+volatile uint8_t tick = 0, cmdReady = 0;
+uint8_t rxbuf[32];
+char cmd[32];
+typedef enum { ST_NORMAL, ST_ALARM, ST_MUTED } State;
+State state = ST_NORMAL;
+/* USER CODE END PV */
+
+/* USER CODE BEGIN 0 */
+// AHT20_Init()、AHT20_Read() 同第 11 课
+static void Report(int32_t t10, int32_t h10, int32_t thr10)
+{
+  char buf[64];
+  const char *st = state == ST_NORMAL ? "OK" : state == ST_ALARM ? "ALARM" : "MUTED";
+  int n = sprintf(buf, "T=%ld.%ld H=%ld.%ld TH=%ld.%ld %s\r\n",
+                  t10 / 10, (t10 < 0 ? -t10 : t10) % 10, h10 / 10, h10 % 10, thr10 / 10, thr10 % 10, st);
+  HAL_UART_Transmit(&huart1, (uint8_t *)buf, n, HAL_MAX_DELAY);
+}
+/* USER CODE END 0 */
+
+  /* USER CODE BEGIN 2 */
+  int32_t t10 = 0, h10 = 0, thr10 = 300;
+  AHT20_Init();
+  HAL_ADCEx_Calibration_Start(&hadc1);
+  HAL_TIM_Base_Start_IT(&htim2);
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rxbuf, sizeof(rxbuf));
+  __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    if (tick)                                       // 每秒一次
+    {
+      tick = 0;
+      HAL_ADC_Start(&hadc1);
+      if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
+        thr10 = HAL_ADC_GetValue(&hadc1) * 500 / 4095;     // 0～50.0 °C
+      AHT20_Read(&t10, &h10);
+
+      if (state == ST_NORMAL && t10 > thr10) state = ST_ALARM;
+      else if (state != ST_NORMAL && t10 < thr10 - 5) state = ST_NORMAL;   // 回差 0.5 °C
+
+      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, state == ST_NORMAL ? GPIO_PIN_SET : GPIO_PIN_RESET);
+      HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, state == ST_ALARM ? GPIO_PIN_RESET : GPIO_PIN_SET);
+      Report(t10, h10, thr10);
+    }
+    if (cmdReady)                                   // 收到一条命令
+    {
+      cmdReady = 0;
+      if (strncmp(cmd, "mute", 4) == 0 && state == ST_ALARM) state = ST_MUTED;
+      if (cmd[0] == '?') Report(t10, h10, thr10);
+    }
+    /* USER CODE END 3 */
+  }
+
+/* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM2) tick = 1;             // 只置标志
+}
+
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+  if (huart->Instance == USART1)
+  {
+    if (Size >= sizeof(cmd)) Size = sizeof(cmd) - 1;
+    memcpy(cmd, rxbuf, Size);
+    cmd[Size] = '\0';                               // 变成字符串
+    cmdReady = 1;
+    HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rxbuf, sizeof(rxbuf));
+    __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
+  }
+}
+/* USER CODE END 4 */
+after:
+静音后 LED 仍然亮着，提醒“温度还是超标的”；状态回到正常后蜂鸣器恢复可用，下次超温会重新报警。整个主循环里没有一个 HAL_Delay（除了 AHT20_Read 里必须的 80 ms），命令最多延迟 80 ms 就会被处理。

@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 工程科 · 前端开发</title><meta name="description" content="IKT 学习站 · 工程科 · 前端开发课程：HTML 结构、CSS 外观与布局、JavaScript 交互、异步数据、本地存储，到 Git 和网站上线。每课附可单步执行的实验台和编程任务。"><meta name="theme-color" content="#e7e2d4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="mcu.css"><link rel="stylesheet" href="ui-theme.css"></head><body class="algo mcu lang mcu-web"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="sysbar" aria-hidden="true"><span>RHINE LAB · ENGINEERING DIV.</span><span>TERMINAL / IKT-WEB-01</span><span class="sys-ok">LINK · STABLE</span></div>
+<header><a class="brand" href="index.html"><img class="brand-logo" src="rhine-logo.svg" alt="莱茵生命标志" width="66" height="42"><span class="brand-hierarchy">莱茵生命 · 工程科 <small>IKT 学习站</small></span></a>
+<nav aria-label="前端开发课程导航"><button data-view="route" class="active">路线图</button><button data-view="learn">学习</button><button data-view="lab">实验台</button><button data-view="practice">练习</button></nav>
+<span class="edition" id="hdr-progress">WEB / 01</span></header>
+<main id="main">
+
+<section id="route" class="view">
+<div class="algo-hero"><div><p class="eyebrow">ENGINEERING DIV. · 前端开发 · 软件线</p><h1>从一个标签，<br>到一个能分享的网址。</h1><p class="intro">你现在看到的这个学习站，就是用 HTML、CSS 和 JavaScript 写的。这门课按浏览器处理网页的顺序展开：先搭结构，再定外观和布局，然后加上交互、读取数据、保存状态，最后用 Git 把网站发布出去。学完前 9 课，再借助 AI 做项目，你就能看懂它写的代码、判断它写得对不对。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="boxmodel">直接玩实验台</button><button data-view="practice">看编程任务</button></div><p class="subtle">示例和任务都在 Chromium 浏览器中实际打开并操作测试过 · 推荐环境：VS Code + Live Server · 不需要安装任何框架</p></div>
+<div class="hero-demo mcu-hero" aria-hidden="true"><div id="hero-box"></div><p class="demo-cap" id="hero-cap"></p></div></div>
+<div id="board" class="mcu-board"></div>
+<div class="section-heading"><div><p class="eyebrow">ROADMAP / 四个单元 · 十二课</p><h2>先学会搭骨架和定外观，再掌握布局与适配，然后让页面动起来，最后接入数据并上线</h2></div><div class="stage-meter" id="route-meter"></div></div>
+<div class="route-grid" id="route-grid"></div>
+<div class="notice">本课程的讲解、代码和动画为 IKT 原创整理。所有 HTML 示例和任务都在本地用 Chromium 浏览器打开，并模拟点击、输入等操作检查过；部署命令（Git、GitHub Pages、npm）没有在本站实际执行，平台界面可能变化，以官方文档为准。</div>
+</section>
+
+<section id="learn" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">LEARN / 逐课学习</p><h1 class="page-title" id="learn-title">学习</h1></div><div class="stage-meter" id="learn-meter"></div></div>
+<div class="learning"><aside id="lesson-nav" aria-label="课程"></aside><article id="lesson" tabindex="-1"></article></div>
+</section>
+
+<section id="lab" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">WEB LAB / 实验台</p><h1 class="page-title">浏览器在幕后做的事，一步一步摊开。</h1><p>左边说明这个演示在做什么、该看哪里；中间是盒子、布局、DOM 树或时间线的示意图，跟着单步变化；右边是对应的代码：高亮的是当前这一行，×n 是这一行执行了几次，下面是关键数值和它们的含义。上面的控件可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。</p></div></div>
+<div class="lab-stages" id="lab-stages" aria-label="选择课程"></div>
+<div class="tabs" role="tablist" id="lab-tabs"></div>
+<p class="lab-stage-link" id="lab-stage-link"></p>
+<div class="lab-shell">
+ <aside class="lab-prob" id="lab-prob" aria-label="演示说明"></aside>
+ <div class="lab-main">
+  <div class="lab-config" id="lab-config"></div>
+  <section class="lab-tree lab-fig mcu-fig" id="lab-fig" aria-label="页面与布局"><div class="tree-head"><h3 id="fig-title">示意图</h3></div><p class="tree-hint" id="fig-hint"></p><div class="fig-box" id="fig-box"></div></section>
+  <p class="viz-note" id="viz-note" role="status"></p>
+  <div class="row lab-controls"><button id="step-back" aria-label="上一步">← 上一步</button><button id="step" class="primary">单步执行 <span>→</span></button><button id="play">自动播放</button><label class="inline">速度<input type="range" id="speed" min="150" max="1500" step="50" value="700" aria-label="播放间隔"></label><span class="frame-pos" id="frame-pos"></span></div>
+ </div>
+ <aside class="lab-code">
+  <div class="code-head"><span id="code-title">JavaScript</span><button class="copy" data-copy="lab">复制</button></div>
+  <pre class="code" id="lab-code"></pre>
+  <p class="code-trace" id="code-trace" aria-label="最近执行过的行号"></p>
+  <p class="code-key"><span><b>×n</b> 这一行执行了几次</span><span><span class="tr-j back">↺</span> 跳回前面（循环再来一圈 / 函数返回）</span><span><span class="tr-j fwd">↷</span> 跳过几行 / 进入函数</span></p>
+  <h4 class="vars-h">变量现在的值 · 它是干什么的</h4>
+  <dl class="vars" id="vars"></dl>
+ </aside>
+</div>
+</section>
+
+<section id="practice" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">PRACTICE</p><h1 class="page-title">先答概念题，再动手写程序。</h1><p>上面是概念与读代码小题，每题附解释；下面是编程任务，每个任务有要求、验收标准、提示和参考代码。记录保存在本机。</p></div></div>
+<div class="prac-summary" id="mcu-summary"></div>
+<div class="drill-controls" id="mcu-filter"></div>
+<div id="mcu-quiz" class="mcu-quiz"></div>
+<div id="mcu-tasks" class="algo-probs"></div>
+</section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer><span>莱茵生命 · IKT 学习站 / 工程科 · 前端开发 · 12 课 · 实验台演示 · 编程任务</span><span>讲解、代码与动画：IKT 原创 · 外部资料版权归原作者</span></footer>
+<script src="web-demos.js"></script><script src="web-content.js"></script><script src="mcu.js"></script></body></html>

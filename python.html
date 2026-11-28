@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 结构科 · Python</title><meta name="description" content="IKT 学习站 · 结构科 · Python 课程：面向所有专业的第二门编程语言，从语法讲到文件、异常、类、第三方库，再到合规的网络爬虫和数据分析脚本。每课附可单步执行的实验台和编程任务。"><meta name="theme-color" content="#e7e2d4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="mcu.css"><link rel="stylesheet" href="ui-theme.css"></head><body class="algo mcu lang mcu-python"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="sysbar" aria-hidden="true"><span>RHINE LAB · STRUCTURAL DIV.</span><span>TERMINAL / IKT-PYTHON-01</span><span class="sys-ok">LINK · STABLE</span></div>
+<header><a class="brand" href="index.html"><img class="brand-logo" src="rhine-logo.svg" alt="莱茵生命标志" width="66" height="42"><span class="brand-hierarchy">莱茵生命 · 结构科 <small>IKT 学习站</small></span></a>
+<nav aria-label="Python课程导航"><button data-view="route" class="active">路线图</button><button data-view="learn">学习</button><button data-view="lab">实验台</button><button data-view="practice">练习</button></nav>
+<span class="edition" id="hdr-progress">PY / 01</span></header>
+<main id="main">
+
+<section id="route" class="view">
+<div class="algo-hero"><div><p class="eyebrow">STRUCTURAL DIV. · Python · 三个专业都用得上</p><h1>少写样板，<br>多解决真问题。</h1><p class="intro">学过 C 之后再学 Python 会很快：没有分号和花括号，不用声明类型，内存自动管理。自动化专业用它读串口、画曲线、做数据处理；计算机专业用它做数据分析和 AI；网络安全专业用它写 CTF 脚本和授权范围内的测试工具。爬虫是其中一课，重点讲怎么合规地做。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="names">直接玩实验台</button><button data-view="practice">看编程任务</button></div><p class="subtle">代码基于 Python 3.10 及以上，本地运行测试过 · 推荐环境：VS Code + Python 插件 · 联网的爬虫示例只测试了解析部分</p></div>
+<div class="hero-demo mcu-hero" aria-hidden="true"><div id="hero-box"></div><p class="demo-cap" id="hero-cap"></p></div></div>
+<div id="board" class="mcu-board"></div>
+<div class="section-heading"><div><p class="eyebrow">ROADMAP / 四个单元 · 十二课</p><h2>先掌握语法和流程，再学会组织数据和代码，然后是文件、异常和类，最后进入第三方库、网络和数据分析</h2></div><div class="stage-meter" id="route-meter"></div></div>
+<div class="route-grid" id="route-grid"></div>
+<div class="notice">本课程的讲解、代码和动画为 IKT 原创整理。所有不联网的示例和任务都在本地用 Python 3 运行过，输出与文中一致；爬虫示例的网络部分没有在本站运行，请在自己电脑上、在遵守目标网站规则的前提下运行。爬虫和安全相关内容只用于学习和获得授权的场景。</div>
+</section>
+
+<section id="learn" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">LEARN / 逐课学习</p><h1 class="page-title" id="learn-title">学习</h1></div><div class="stage-meter" id="learn-meter"></div></div>
+<div class="learning"><aside id="lesson-nav" aria-label="课程"></aside><article id="lesson" tabindex="-1"></article></div>
+</section>
+
+<section id="lab" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">PYTHON LAB / 实验台</p><h1 class="page-title">名字、对象和每一步的结果，都摆在眼前。</h1><p>左边说明这个演示在做什么、该看哪里；中间是名字与对象、列表、字典或流程的示意图，跟着单步变化；右边是正在执行的代码：高亮的是当前这一行，×n 是这一行执行了几次，下面是变量的值和它们的用途。上面的控件可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。</p></div></div>
+<div class="lab-stages" id="lab-stages" aria-label="选择课程"></div>
+<div class="tabs" role="tablist" id="lab-tabs"></div>
+<p class="lab-stage-link" id="lab-stage-link"></p>
+<div class="lab-shell">
+ <aside class="lab-prob" id="lab-prob" aria-label="演示说明"></aside>
+ <div class="lab-main">
+  <div class="lab-config" id="lab-config"></div>
+  <section class="lab-tree lab-fig mcu-fig" id="lab-fig" aria-label="名字与对象"><div class="tree-head"><h3 id="fig-title">示意图</h3></div><p class="tree-hint" id="fig-hint"></p><div class="fig-box" id="fig-box"></div></section>
+  <p class="viz-note" id="viz-note" role="status"></p>
+  <div class="row lab-controls"><button id="step-back" aria-label="上一步">← 上一步</button><button id="step" class="primary">单步执行 <span>→</span></button><button id="play">自动播放</button><label class="inline">速度<input type="range" id="speed" min="150" max="1500" step="50" value="700" aria-label="播放间隔"></label><span class="frame-pos" id="frame-pos"></span></div>
+ </div>
+ <aside class="lab-code">
+  <div class="code-head"><span id="code-title">Python</span><button class="copy" data-copy="lab">复制</button></div>
+  <pre class="code" id="lab-code"></pre>
+  <p class="code-trace" id="code-trace" aria-label="最近执行过的行号"></p>
+  <p class="code-key"><span><b>×n</b> 这一行执行了几次</span><span><span class="tr-j back">↺</span> 跳回前面（循环再来一圈 / 函数返回）</span><span><span class="tr-j fwd">↷</span> 跳过几行 / 进入函数</span></p>
+  <h4 class="vars-h">变量现在的值 · 它是干什么的</h4>
+  <dl class="vars" id="vars"></dl>
+ </aside>
+</div>
+</section>
+
+<section id="practice" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">PRACTICE</p><h1 class="page-title">先答概念题，再动手写程序。</h1><p>上面是概念与读代码小题，每题附解释；下面是编程任务，每个任务有要求、验收标准、提示和参考代码。记录保存在本机。</p></div></div>
+<div class="prac-summary" id="mcu-summary"></div>
+<div class="drill-controls" id="mcu-filter"></div>
+<div id="mcu-quiz" class="mcu-quiz"></div>
+<div id="mcu-tasks" class="algo-probs"></div>
+</section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer><span>莱茵生命 · IKT 学习站 / 结构科 · Python · 12 课 · 实验台演示 · 编程任务</span><span>讲解、代码与动画：IKT 原创 · 外部资料版权归原作者</span></footer>
+<script src="python-demos.js"></script><script src="python-content.js"></script><script src="mcu.js"></script></body></html>

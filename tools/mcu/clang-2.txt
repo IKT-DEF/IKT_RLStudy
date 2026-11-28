@@ -1,0 +1,277 @@
+=== lesson str
+title: 字符串：以 '\0' 结尾的字符数组
+short: 字符串
+unit: 2
+q: C 语言里没有“字符串类型”，那文字是怎么存的？
+aim: 理解字符串就是以 '\0' 结尾的 char 数组；会用 scanf、fgets 读字符串，会用 strlen、strcpy、strcmp、strcat；会逐个字符处理字符串（统计、大小写转换、回文判断）。
+concept: 字符串 | 一串字符加上结尾的 '\0'（ASCII 码为 0 的字符）。"abc" 在内存里占 4 个字节：a、b、c、\0。
+concept: '\0' | 字符串结束标志。strlen、printf("%s") 都是一直读到 '\0' 才停。
+concept: string.h | 字符串函数库：strlen 求长度、strcpy 复制、strcat 拼接、strcmp 比较。
+concept: fgets | 读一整行（包括空格），比 scanf("%s") 安全：可以指定最多读多少个字符，防止数组越界。
+concept: ASCII 码 | 每个字符对应一个整数编码。'A' 是 65，'a' 是 97，'0' 是 48。字符可以直接参与加减运算。
+think: 数组够不够放下 '\0'？ | 要存长度为 n 的字符串，数组至少开 n + 1。
+think: 输入里会不会有空格？ | `scanf("%s")` 遇到空格就停；要读整行用 `fgets`。
+think: 要比较两个字符串是否相同？ | 用 `strcmp(a, b) == 0`，不能用 `a == b`（那是在比较地址）。
+pit: 用 `==` 比较字符串：比较的是两个数组的地址，几乎永远不相等。
+pit: `char s[5] = "hello";` 放不下结尾的 '\0'。字符串长度 5，数组至少要 6。
+pit: fgets 会把换行符 '\n' 也读进来，处理前常常要先把它去掉。
+pit: 在循环条件里反复调用 strlen：`for (i = 0; i < strlen(s); i++)` 每一圈都重新数一遍长度，长字符串会很慢。先存到变量里。
+lab: 在实验台里看字符串在内存里的样子，以及 strlen 怎么一格一格数到 '\0'。
+quiz: char s[] = "C lang"; 那么 sizeof(s) 和 strlen(s) 分别是多少？ | 6 和 6 ;; 7 和 6 ;; 6 和 7 ;; 7 和 7 | 1 | 字符串有 6 个字符（含空格），strlen 不算 '\0'，是 6；数组还要放 '\0'，所以 sizeof 是 7。
+::body
+## 字符串在内存里的样子
+`char s[] = "Hi";` 实际上是 `{'H', 'i', '\0'}` 三个字节。所有字符串函数都靠 '\0' 判断“到头了”。如果某个字符数组没有 '\0'，printf 会一直往后打印内存里的乱码，直到碰巧遇到一个 0。
+
+## 逐个字符处理
+字符本质上是整数，可以直接比较和运算：`c >= 'a' && c <= 'z'` 判断小写字母，`c - 'a' + 'A'` 转成大写，`c - '0'` 把数字字符变成数值。
+
+@code palin
+
+## 常用的字符串函数
+- `strlen(s)`：长度，不含 '\0'。
+- `strcpy(dst, src)`：把 src 复制到 dst，dst 要足够大。
+- `strcat(dst, src)`：把 src 接到 dst 后面。
+- `strcmp(a, b)`：相等返回 0；a 在字典序上更小返回负数，更大返回正数。
+
+=== code palin
+t: 判断回文串（忽略大小写和空格）
+file: palin.c
+kind: 示例
+task:
+读入一行文字（可能含空格），忽略空格和大小写，判断它是不是回文（正着读和反着读一样）。
+
+输入样例：`Never odd or even`　输出样例：`是回文`
+after:
+先把有用的字符“过滤”到另一个数组 t 里，再用两个下标从两头往中间比较，这种“双指针”写法后面的算法课还会反复用到。
+
+`strcspn(s, "\n")` 找到换行符的位置，把它改成 '\0'，就去掉了 fgets 读进来的换行。
+src:
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    char s[256], t[256];
+    fgets(s, sizeof s, stdin);          // 读一整行，最多 255 个字符
+    s[strcspn(s, "\n")] = '\0';         // 去掉末尾的换行符
+    int n = 0;
+    for (int i = 0; s[i] != '\0'; i++) {
+        char c = s[i];
+        if (c == ' ') continue;
+        if (c >= 'A' && c <= 'Z') c = c - 'A' + 'a';    // 大写转小写
+        t[n++] = c;
+    }
+    t[n] = '\0';
+    int ok = 1;
+    for (int i = 0, j = n - 1; i < j; i++, j--) {       // 两头往中间比
+        if (t[i] != t[j]) { ok = 0; break; }
+    }
+    printf(ok ? "是回文\n" : "不是回文\n");
+    return 0;
+}
+
+=== lesson struct
+title: 结构体：把相关的数据放在一起
+short: 结构体
+unit: 3
+q: 一个学生有学号、姓名、成绩，怎么把它们当成一个整体来处理？
+aim: 会定义结构体、声明结构体变量和数组；会用 . 和 -> 访问成员；会用 typedef 起别名；会用标准库 qsort 按某个字段排序结构体数组。
+concept: 结构体 struct | 把几个不同类型的数据打包成一个新类型。struct Student { int id; char name[20]; double score; };
+concept: 成员访问 . | 结构体变量用点号访问成员：s.score。
+concept: 箭头 -> | 结构体指针用箭头访问成员：p->score 等价于 (*p).score。
+concept: typedef | 给类型起一个短名字。typedef struct Student Student; 之后就可以直接写 Student s;。
+concept: qsort | 标准库 stdlib.h 里的通用排序函数。需要你提供一个比较函数，告诉它两个元素谁应该排在前面。
+think: 这几个数据是不是总是一起出现？ | 学号、姓名、成绩总是属于同一个学生，就把它们放进一个结构体，而不是开三个平行数组。
+think: 排序的规则是什么？ | 先按成绩从高到低，成绩相同再按学号从小到大……把规则写清楚，比较函数照着写。
+think: 函数参数要传结构体本身还是指针？ | 结构体很大时传指针更省事；要在函数里修改它也必须传指针。
+pit: 比较函数用减法 `return a->x - b->x;`：数值很大时相减可能溢出。用 `(a > b) - (a < b)` 的写法更安全。
+pit: 结构体定义末尾忘了分号：`struct S { ... };` 最后的分号不能少。
+pit: 字符串成员不能直接赋值：`s.name = "Tom";` 不行，要用 `strcpy(s.name, "Tom");`。
+lab: 在实验台里看结构体数组按成绩排序：每个结构体在内存里是一整块，排序时整块一起移动。
+quiz: 有 Student *p = &s;，下面哪个写法能访问 s 的 score？ | p.score ;; *p.score ;; p->score ;; &p->score | 2 | 指针访问成员用箭头 p->score，等价于 (*p).score。*p.score 会先算 p.score，是错的。
+::body
+## 定义和使用结构体
+@code stusort
+
+## . 和 ->
+结构体变量用点：`s.score`；结构体指针用箭头：`p->score`。可以记成“箭头就是先解引用再取点”。
+
+## 为什么要用结构体
+如果用三个数组 `id[]`、`name[]`、`score[]` 分别存，排序时必须同时交换三个数组，一不小心就会对不上号。结构体让“一个学生”成为一个整体，排序、传参、存文件都只需要处理一个东西。
+
+=== code stusort
+t: 按成绩排序的成绩单
+file: stusort.c
+kind: 示例
+task:
+读入 n 个学生的学号、姓名、成绩，按成绩从高到低排序；成绩相同按学号从小到大。输出排序后的名单。
+
+输入样例：`3` 换行 `2 Bob 90` 换行 `1 Amy 95` 换行 `3 Cat 90`
+输出样例：`1 Amy 95.0`、`2 Bob 90.0`、`3 Cat 90.0`
+after:
+qsort 的比较函数收到的是两个 `const void *`，先转换成结构体指针再比较。返回负数表示 a 应该排在 b 前面。
+
+`(x < y) - (x > y)` 在 x > y 时得 −1（a 排前面），正好实现“从高到低”。
+src:
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct {
+    int id;
+    char name[20];
+    double score;
+} Student;
+
+int cmp(const void *pa, const void *pb)
+{
+    const Student *a = pa, *b = pb;
+    if (a->score != b->score) return (a->score < b->score) - (a->score > b->score);   // 成绩高的在前
+    return (a->id > b->id) - (a->id < b->id);                                      // 学号小的在前
+}
+
+int main(void)
+{
+    int n;
+    Student s[100];
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d %19s %lf", &s[i].id, s[i].name, &s[i].score);
+    qsort(s, n, sizeof(Student), cmp);
+    for (int i = 0; i < n; i++) printf("%d %s %.1f\n", s[i].id, s[i].name, s[i].score);
+    return 0;
+}
+
+=== lesson memfile
+title: 动态内存与文件
+short: 动态内存与文件
+unit: 3
+q: 程序运行前不知道要存多少数据怎么办？数据怎么在程序关掉后还留着？
+aim: 会用 malloc 按需申请内存、用 free 释放，理解内存泄漏；会用 fopen、fprintf、fscanf、fclose 读写文本文件，并检查文件是否打开成功。
+concept: 动态内存 | 程序运行时向系统申请的内存（在“堆”上），大小可以由运行时的数据决定。
+concept: malloc / free | malloc(字节数) 申请内存，返回指向它的指针，失败返回 NULL；用完必须 free 归还。
+concept: 内存泄漏 | 申请了内存却忘了释放。程序运行越久占用越多，长时间运行的程序最终可能耗尽内存。
+concept: 文件指针 FILE * | fopen 打开文件后得到的“句柄”，之后读写都通过它。
+concept: 打开模式 | "r" 只读，"w" 写（会清空原文件），"a" 追加到末尾。
+think: 需要多少内存？什么时候知道？ | 运行时才知道数量（比如先读入 n），就用 `malloc(n * sizeof(int))`。
+think: 这块内存什么时候不再需要？ | 在那个时刻写 `free`，并把指针设为 NULL，防止误用。
+think: 文件打开失败怎么办？ | fopen 返回 NULL 时（文件不存在、没有权限），打印提示并退出，不要继续读写。
+pit: malloc 的大小写成元素个数：`malloc(n)` 只申请了 n 个字节，要写 `malloc(n * sizeof(int))`。
+pit: free 之后继续使用那块内存，或者对同一块内存 free 两次，都会导致难以排查的错误。
+pit: 用 "w" 模式打开已有文件：原来的内容会被直接清空。想保留请用 "a"。
+pit: 忘了 fclose：写入的内容可能还留在缓冲区里，没有真正写进文件。
+lab: 在实验台里看 malloc 在堆上分出一块内存、指针指向它，以及 free 之后指针变成“悬空指针”。
+quiz: 要申请能放 n 个 double 的内存，下面哪个写法正确？ | double *p = malloc(n); ;; double *p = malloc(n * sizeof(double)); ;; double p[n] = malloc(n); ;; double *p = malloc(sizeof(n)); | 1 | malloc 的参数是字节数，要用元素个数乘以每个元素的大小 sizeof(double)。
+::body
+## 按需申请内存
+@code dyn
+
+## 读写文件
+文件操作的固定套路：`fopen` 打开 → 检查是否为 NULL → `fprintf` / `fscanf` 读写 → `fclose` 关闭。
+
+`fprintf(fp, ...)` 和 printf 的用法一样，只是写进文件；`fscanf(fp, ...)` 和 scanf 一样，只是从文件读。上面的例子把成绩写进文件，再读回来求平均。
+
+=== code dyn
+t: 动态数组 + 写文件再读回来
+file: dyn.c
+kind: 示例
+task:
+先读入 n，再用 malloc 申请 n 个 int，读入 n 个成绩；把成绩写进文件 scores.txt，然后重新打开这个文件读回来，计算平均分。
+
+输入样例：`4` 换行 `80 92 75 88`　输出样例：`读回 4 个成绩，平均 83.75`
+after:
+真实项目里，文件路径、文件是否存在都可能出问题，所以每次 fopen 之后都要检查返回值。
+
+程序结束时操作系统会回收它占用的内存，但长期运行的程序（服务器、单片机里的主循环）不会结束，所以“用完就 free”是必须养成的习惯。
+src:
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    int n;
+    scanf("%d", &n);
+    int *a = malloc(n * sizeof(int));       // 按实际数量申请
+    if (a == NULL) { printf("内存不足\n"); return 1; }
+    for (int i = 0; i < n; i++) scanf("%d", &a[i]);
+
+    FILE *fp = fopen("scores.txt", "w");    // 写模式：会清空原文件
+    if (fp == NULL) { printf("无法创建文件\n"); free(a); return 1; }
+    for (int i = 0; i < n; i++) fprintf(fp, "%d\n", a[i]);
+    fclose(fp);
+    free(a);                                // 用完归还
+    a = NULL;
+
+    fp = fopen("scores.txt", "r");
+    if (fp == NULL) { printf("无法打开文件\n"); return 1; }
+    int x, cnt = 0; long long sum = 0;
+    while (fscanf(fp, "%d", &x) == 1) { sum += x; cnt++; }   // 读到读不出为止
+    fclose(fp);
+    printf("读回 %d 个成绩，平均 %.2f\n", cnt, cnt ? (double)sum / cnt : 0.0);
+    return 0;
+}
+
+=== lesson cpp
+title: 从 C 到 C++：算法竞赛衔接
+short: 衔接 C++
+unit: 3
+q: 学完 C，怎么最快地用上 C++ 写算法题？
+aim: 知道竞赛里 C++ 比 C 方便在哪；会用 cin/cout（并关闭同步）、string、vector、sort、引用；能把一道 C 写的题改写成 C++；之后可以直接进入结构科的「算法与竞赛」。
+concept: C++ | 在 C 的基础上发展出来的语言，几乎兼容所有 C 写法，又增加了 string、vector、STL 等工具。竞赛里普遍使用。
+concept: STL | C++ 标准模板库：vector（可变长数组）、string、sort、map、set、queue、priority_queue 等现成的数据结构和算法。
+concept: vector | 能自动变长的数组。push_back 往末尾加元素，size() 得到元素个数。
+concept: 引用 & | 变量的“别名”。void swap(int &a, int &b) 里改 a 就是改外面的变量，不需要写指针。
+concept: sort | 头文件 algorithm 里的排序函数。sort(a, a + n) 或 sort(v.begin(), v.end())，比冒泡排序快得多。
+think: 我写的 C 代码哪些地方可以直接换成 STL？ | 手写排序 → sort；定长数组 + 计数 → vector；char 数组 → string。
+think: 输入输出量大吗？ | 用 cin/cout 时，加上关闭同步的两行代码，速度和 scanf/printf 差不多。
+think: 还需要指针吗？ | 修改外部变量用引用更简单；但理解指针仍然重要，链表、树等数据结构的底层都是它。
+pit: 关闭同步之后又混用 scanf 和 cin：输入顺序会乱。关闭同步后只用 cin/cout。
+pit: 用 endl 换行：每次都会刷新缓冲区，输出量大时很慢，用 '\n'。
+pit: sort 的比较函数写成 `<=`：必须是严格的“小于”，写成 `<=` 可能导致运行错误。
+pit: 万能头文件 bits/stdc++.h 只有 GCC 支持，竞赛里常用，但在 Visual Studio 等环境下不能编译。
+lab: 在实验台里看 vector 的 push_back：元素放满后容量自动翻倍，旧数据被搬到新的更大的内存里。
+quiz: 在 C++ 里，下面哪个函数能把数组 a 的前 n 个元素从小到大排序？ | qsort(a, n) ;; sort(a, a + n) ;; sort(a, n) ;; a.sort() | 1 | sort 的参数是开始和结束位置（左闭右开），数组写 sort(a, a + n)，vector 写 sort(v.begin(), v.end())。
+::body
+## 同一道题，C 和 C++ 的写法
+@code cppsort
+
+## 竞赛最常用的几样东西
+- `cin` / `cout`：不需要格式说明符，自动识别类型。大量输入输出时在 main 开头加 `ios::sync_with_stdio(false); cin.tie(nullptr);`。
+- `string`：真正的字符串类型，可以用 `==` 比较、`+` 拼接、`.size()` 求长度。
+- `vector<int> v;`：可变长数组，`v.push_back(x)` 追加。
+- `sort`：快速排序类的算法，平均 O(n log n)。
+- 引用 `int &x`：函数参数写成引用，就能直接修改调用者的变量。
+
+## 下一步
+结构科的「算法与竞赛」前 6 步会系统讲 C++ 语法；学过 C 的同学可以快速浏览，重点看 STL 那几步，然后直接进入算法部分。想参加蓝桥杯、天梯赛、ICPC / CCPC 的同学，看商务科的「竞赛地图」。
+
+=== code cppsort
+t: 读入 n 个数排序后输出（C++ 写法）
+file: sort.cpp
+lang: C++
+kind: 示例
+task:
+和第 6 课的冒泡排序做同一件事：读入 n 个整数，从小到大输出。这次用 C++ 的 vector 和 sort，n 可以到 10⁶。
+
+输入样例：`5` 换行 `5 2 9 1 7`　输出样例：`1 2 5 7 9`
+after:
+和 C 版本对比：不用提前估计数组大小，不用手写排序，n 很大时也很快。
+
+`for (int x : v)` 是“范围 for 循环”，依次取出 v 里的每个元素。
+src:
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+int main()
+{
+    ios::sync_with_stdio(false);    // 关闭与 C 输入输出的同步，提速
+    cin.tie(nullptr);
+    int n;
+    cin >> n;
+    vector<int> v(n);               // 长度为 n 的可变长数组
+    for (int &x : v) cin >> x;      // 引用：直接读进 v 的每个元素
+    sort(v.begin(), v.end());
+    for (int x : v) cout << x << ' ';
+    cout << '\n';
+    return 0;
+}

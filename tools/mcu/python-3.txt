@@ -1,0 +1,235 @@
+=== lesson pyweb
+title: 网络请求与爬虫（合规）
+short: 网络请求与爬虫
+unit: 3
+q: 程序怎么从网上取数据？爬虫的边界在哪里？
+aim: 理解一次 HTTP 请求和响应包含什么；会用 requests 调用 JSON 接口、获取网页；会用 BeautifulSoup 解析 HTML；会检查 robots.txt、控制请求频率；清楚爬虫在法律和道德上的红线。
+concept: HTTP | 浏览器和服务器之间的通信规则。浏览器发出请求（方法、网址、请求头），服务器返回响应（状态码、响应头、内容）。
+concept: 状态码 | 响应的结果编号：200 成功，301/302 重定向，403 禁止访问，404 不存在，429 请求太频繁，500 服务器出错。
+concept: JSON 接口（API） | 专门给程序用的网址，返回结构化的 JSON 数据。有官方 API 时优先用 API，而不是去解析网页。
+concept: HTML 解析 | 网页的内容藏在 HTML 标签里。BeautifulSoup 可以用 CSS 选择器把需要的部分挑出来。
+concept: robots.txt | 网站放在根目录的一个文本文件，说明哪些路径不希望被爬虫访问。礼貌的爬虫会先读它并遵守。
+think: 有没有官方 API 或公开数据集？ | 有就用它：数据更规整，也是网站明确允许的方式。
+think: 网站允许我这样访问吗？ | 读 robots.txt 和网站的服务条款；需要登录、有验证码、明确禁止爬取的内容，不要碰。
+think: 我的请求会不会给网站造成负担？ | 每次请求之间停顿（比如 1 秒以上），只抓需要的页面，抓过的内容存到本地，不要重复请求。
+think: 数据里有没有个人信息？ | 姓名、手机号、住址、账号等个人信息不要收集；我国《个人信息保护法》对处理个人信息有严格要求。
+pit: 不设 timeout：网络卡住时程序会一直等下去。`requests.get(url, timeout=10)`。
+pit: 不检查状态码就解析：拿到的可能是 404 页面或者“访问过于频繁”的提示页。先 `r.raise_for_status()`。
+pit: 网页内容是 JavaScript 动态加载的：requests 拿到的 HTML 里没有数据。先在浏览器开发者工具的“网络”面板里找它调用的数据接口。
+pit: 开多线程高频抓取：可能影响网站正常运行，后果严重，也可能违法。
+lab: 在实验台里看一次礼貌的爬取：先读 robots.txt，再逐页请求、检查状态码、解析、停顿；遇到被禁止的路径或 429 时怎么处理。
+quiz: 爬虫收到状态码 429，最合适的做法是？ | 立刻多开几个线程重试 ;; 换一个 User-Agent 伪装后继续 ;; 停下来，延长等待时间，降低请求频率 ;; 忽略，继续解析 | 2 | 429 表示请求太频繁。应该放慢速度，而不是想办法绕过限制。
+::body
+## 一次 HTTP 请求
+在浏览器里按 F12 打开开发者工具，切到“网络（Network）”面板，刷新页面，就能看到浏览器发出的每一个请求：网址、方法（GET / POST）、状态码、请求头、响应内容。爬虫做的事情，就是用代码发出同样的请求。
+
+## 先用 API
+很多网站和开放平台提供 JSON 接口。用 `requests.get(url, params=..., timeout=10).json()` 就能拿到 Python 的字典和列表，比解析网页简单可靠得多。科学考察科「AI 协作学习」里的文献网络项目，用的就是开放学术数据库 OpenAlex 的 API。
+
+## 礼貌地抓取网页
+下面的例子抓取 quotes.toscrape.com——一个专门给大家练习爬虫的公开示例网站。代码里包含了合规爬虫应有的几个动作：检查 robots.txt、标明身份、设置超时、检查状态码、每页之间停顿。
+
+@code pyspider
+
+## 边界：哪些事不能做
+- **未经授权访问**：需要登录才能看的内容、明确禁止爬取的内容，不要抓；更不要破解验证码、绕过登录或反爬措施。
+- **个人信息**：不收集、不存储、不传播他人的个人信息。
+- **影响网站运行**：高频请求可能拖垮网站。
+- **数据用途**：抓到的数据用于学习研究也要注意版权，不要整站复制后发布。
+
+我国《网络安全法》《数据安全法》《个人信息保护法》都对数据的获取和使用提出了要求；违规获取计算机信息系统中的数据，情节严重的还可能构成刑事犯罪。网安方向的同学尤其要把“授权”两个字放在第一位，详见防卫科与商务科关于授权测试和漏洞赏金的说明。
+
+=== code pyspider
+t: 礼貌的爬虫：抓取练习网站的名言
+file: quotes_spider.py
+kind: 示例
+task:
+抓取爬虫练习网站 quotes.toscrape.com 前 2 页的名言、作者和标签，保存成 quotes.csv。需要先 `pip install requests beautifulsoup4`，并且联网运行。
+
+解析部分 `parse()` 在本站用一段结构相同的示例 HTML 测试过；完整运行请在自己电脑上进行。
+after:
+`parse()` 和网络请求分开写，好处是可以先用保存在本地的 HTML 调试解析逻辑，不必一遍遍请求网站。
+
+`can_fetch()` 返回 False 时直接停止；`time.sleep(1.5)` 让每次请求之间至少间隔 1.5 秒。真实项目里还应该把抓过的页面缓存到本地。
+src:
+import csv, time
+from urllib import robotparser
+import requests
+from bs4 import BeautifulSoup
+
+BASE = "https://quotes.toscrape.com"
+HEADERS = {"User-Agent": "IKT-learning-bot/1.0 (course exercise)"}   # 标明身份
+
+def parse(html):
+    """从一页 HTML 里取出名言列表，以及下一页的路径（没有则为 None）"""
+    soup = BeautifulSoup(html, "html.parser")
+    items = []
+    for q in soup.select("div.quote"):
+        items.append({
+            "text": q.select_one("span.text").get_text(strip=True),
+            "author": q.select_one("small.author").get_text(strip=True),
+            "tags": " ".join(a.get_text() for a in q.select("a.tag")),
+        })
+    nxt = soup.select_one("li.next > a")
+    return items, (nxt["href"] if nxt else None)
+
+def crawl(max_pages=2):
+    rp = robotparser.RobotFileParser(BASE + "/robots.txt")
+    rp.read()
+    path, rows = "/", []
+    for _ in range(max_pages):
+        url = BASE + path
+        if not rp.can_fetch(HEADERS["User-Agent"], url):
+            print("robots.txt 不允许访问：", url)
+            break
+        r = requests.get(url, headers=HEADERS, timeout=10)
+        r.raise_for_status()                 # 不是 2xx 就抛出异常
+        items, path = parse(r.text)
+        rows += items
+        print(f"{url}：{len(items)} 条")
+        if not path:
+            break
+        time.sleep(1.5)                      # 控制频率
+    return rows
+
+if __name__ == "__main__":
+    rows = crawl()
+    with open("quotes.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["text", "author", "tags"])
+        w.writeheader()
+        w.writerows(rows)
+    print("共保存", len(rows), "条")
+
+=== lesson pyproj
+title: 综合：数据分析与自动化脚本
+short: 综合项目
+unit: 3
+q: 学完这些，能用 Python 解决什么真实的问题？
+aim: 把文件读写、字典统计、函数、异常处理和第三方库组合起来，完成一个“读数据 → 清洗 → 统计 → 画图 → 输出报告”的完整脚本；了解三个专业各自常见的 Python 用法。
+concept: 数据清洗 | 处理缺失值、格式错误、重复记录，让数据可以被正确统计。真实数据几乎总是“脏”的。
+concept: matplotlib | 最常用的画图库。plt.plot 折线图、plt.bar 柱状图，plt.savefig 保存成图片。
+concept: 脚本化 | 把每次都要手动做的事写成脚本，一条命令完成。重复三次以上的操作就值得自动化。
+concept: hashlib / base64 | 标准库里的哈希和编码模块。网安和 CTF 里经常要计算 MD5 / SHA-256、做 Base64 编解码。
+think: 数据里有哪些“意外”？ | 空行、缺失值、单位不统一、非法数字——先打印几行看看，再写清洗规则。
+think: 最终要交付什么？ | 一张图？一个汇总表？一段文字报告？先定输出，再倒推中间步骤。
+think: 下次还要再跑吗？ | 要的话，把文件名、日期这类会变的东西写成参数，而不是写死在代码里。
+pit: 一上来就画图：数据没清洗，图是错的。先打印统计结果检查。
+pit: 服务器或没有图形界面的环境里画图报错：用 `matplotlib.use("Agg")` 只保存图片、不弹窗口。
+pit: 中文标签显示成方框：需要给 matplotlib 指定一个支持中文的字体。
+lab: 在实验台里看一份传感器数据从“原始记录”到“清洗、按小时汇总、找出异常值”的过程。
+quiz: 读入的温度数据里有一行是空的，最合理的处理是？ | 当作 0 度 ;; 让程序直接崩溃 ;; 跳过这一行并记录跳过了多少行 ;; 用随机数填充 | 2 | 缺失值当 0 会拉低平均数；跳过并计数，可以在报告里说明数据质量。
+::body
+## 一个完整的数据脚本
+@code pyreport
+
+## 三个专业的常见用法
+- **自动化**：用 pyserial 读单片机通过串口发来的传感器数据，实时画曲线；用 numpy 做滤波；给 PID 调参画响应曲线。
+- **计算机**：数据分析（pandas）、机器学习（scikit-learn、PyTorch）、写后端服务、自动化测试。
+- **网络安全**：编码与哈希（base64、hashlib）、写 CTF 解题脚本、自动化测试授权范围内的系统、分析日志。所有测试只在授权环境里进行。
+
+## 下一步
+- 想做数据、AI：先学 numpy 和 pandas，再学机器学习。
+- 想做网站后端：学一个 Web 框架（比如 Flask、FastAPI），配合工程科的前端课程。
+- 想打 CTF：结合防卫科的内容，从编码、哈希、简单的 Web 题开始。
+
+=== code pyreport
+t: 传感器数据：清洗、统计、画图
+file: report.py
+kind: 示例
+task:
+读取 temps.csv（时间、温度两列，其中有缺失和非法值），跳过坏数据，统计有效记录数、平均温度、最高温度及其时间，画出温度曲线并保存为 temps.png。需要先 `pip install matplotlib`。
+
+运行输出（用脚本开头生成的示例数据）：`有效 6 条，跳过 2 条`、`平均 23.17 ℃，最高 26.0 ℃（10:00）`
+after:
+`matplotlib.use("Agg")` 必须写在 `import matplotlib.pyplot` 之前，这样在没有图形界面的环境也能保存图片。
+
+把“生成示例数据”的部分换成读取你自己的文件，就是一个能反复使用的工具。
+src:
+import csv
+import matplotlib
+matplotlib.use("Agg")                    # 只保存图片，不弹窗口
+import matplotlib.pyplot as plt
+
+# 生成一份带“脏数据”的示例文件
+raw = [("08:00", "21.5"), ("08:30", "22.0"), ("09:00", ""), ("09:30", "23.5"),
+       ("10:00", "26.0"), ("10:30", "abc"), ("11:00", "22.0"), ("11:30", "24.0")]
+with open("temps.csv", "w", newline="", encoding="utf-8") as f:
+    csv.writer(f).writerows([("time", "temp")] + raw)
+
+times, temps, bad = [], [], 0
+with open("temps.csv", newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f):
+        try:
+            t = float(row["temp"])
+        except ValueError:               # 空值或非法数字
+            bad += 1
+            continue
+        times.append(row["time"])
+        temps.append(t)
+
+avg = sum(temps) / len(temps)
+hi = max(temps)
+print(f"有效 {len(temps)} 条，跳过 {bad} 条")
+print(f"平均 {avg:.2f} ℃，最高 {hi:.1f} ℃（{times[temps.index(hi)]}）")
+
+plt.plot(times, temps, marker="o")
+plt.xlabel("time")
+plt.ylabel("temperature (C)")
+plt.savefig("temps.png", dpi=120)
+
+=== gloss
+解释器 | 逐行执行 Python 代码的程序，比如官方的 CPython。
+REPL | 交互式解释器：读入一行、执行、打印结果、再等下一行（Read-Eval-Print Loop）。
+缩进 | 行首的空格。Python 用它划分代码块，一般每层 4 个空格。
+动态类型 | 变量不需要声明类型，类型属于对象而不属于名字。
+可变对象 | 创建后内容可以修改的对象：list、dict、set。
+不可变对象 | 创建后不能修改的对象：int、float、str、tuple。修改时其实是创建了新对象。
+索引 | 用下标取序列中的元素，从 0 开始，负数从末尾数。
+推导式 | 用一行表达式生成列表、字典或集合，比如 [x * 2 for x in a]。
+迭代 | 依次取出序列中每一个元素的过程。for 循环就是在迭代。
+lambda | 一行写成的匿名小函数，常用作排序的 key：lambda x: x[1]。
+元组 | 不可变的序列，用圆括号表示。
+标准库 | Python 自带、不需要安装的模块集合，比如 math、random、csv、json。
+PyPI | Python 官方的第三方包仓库，pip 从这里下载。
+UTF-8 | 最常用的文字编码，能表示世界上几乎所有文字，推荐所有文件都用它。
+GBK | 一种中文编码，在较老的 Windows 程序和文件中常见。
+CSV | 用逗号分隔的表格文本格式。
+JSON | 一种轻量的数据格式，和 Python 的字典、列表几乎一一对应，网页接口最常用。
+URL | 网址，比如 https://example.com/path?x=1，包含协议、域名、路径和参数。
+GET 请求 | 从服务器获取数据的请求方法，参数写在网址里。
+POST 请求 | 向服务器提交数据的请求方法，数据放在请求体里，比如提交表单。
+请求头 | 请求附带的说明信息，比如 User-Agent（我是谁）、Accept（我想要什么格式）。
+User-Agent | 请求头里标明客户端身份的字段。礼貌的爬虫会如实写明自己是谁。
+CSS 选择器 | 用来选中网页元素的写法，比如 div.quote 选中 class 为 quote 的 div。
+反爬措施 | 网站限制自动访问的手段，比如频率限制、验证码、登录校验。不应试图绕过。
+虚拟环境 | 项目专用的独立 Python 环境，库之间互不干扰。
+哈希 | 把任意数据映射成固定长度“指纹”的算法，比如 SHA-256。相同输入一定得到相同结果。
+Base64 | 把二进制数据编码成可打印字符的方式，是编码不是加密，任何人都能解码。
+
+=== quiz
+pyintro | 下面哪种写法会导致 IndentationError？ | if 下一行缩进 4 个空格 ;; 同一个代码块里有的行用 Tab、有的用空格 ;; 用 # 写注释 ;; 一行写两个 print | 1 | 混用 Tab 和空格会让缩进层级混乱。统一使用 4 个空格。
+pyintro | 运行 Python 程序之前，需要先把 .py 文件编译成 .exe 吗？ | 需要 ;; 不需要，解释器直接运行 ;; 只有 Windows 需要 ;; 只有用到第三方库时需要 | 1 | Python 是解释执行的，python hello.py 就能运行。
+pyvars | print("3" + "4") 输出什么？ | 7 ;; 34 ;; "3" "4" ;; 报错 | 1 | 两个字符串相加是拼接，得到 "34"。input() 读到的数字也是字符串，要先 int()。
+pyvars | 7 // 2 和 7 / 2 分别是？ | 3 和 3 ;; 3 和 3.5 ;; 3.5 和 3 ;; 4 和 3.5 | 1 | // 是整除（向下取整），/ 是真正的除法，结果是小数。
+pyvars | Python 里 2 ** 100 的结果会溢出吗？ | 会，和 C 一样 ;; 不会，Python 的 int 可以任意大 ;; 会变成浮点数 ;; 会报错 | 1 | Python 的整数是任意精度的，只是数越大运算越慢。
+pyflow | for i in range(3): print(i) 输出哪几个数？ | 1 2 3 ;; 0 1 2 ;; 0 1 2 3 ;; 3 | 1 | range(3) 是 0、1、2，不包含 3。
+pyflow | Python 里“并且”用什么表示？ | && ;; & ;; and ;; AND | 2 | Python 的逻辑运算符是英文单词 and、or、not。
+pylist | lst = [5, 3, 8]; lst.sort() 之后 lst.sort() 的返回值是？ | [3, 5, 8] ;; None ;; True ;; [8, 5, 3] | 1 | sort() 原地排序，返回 None。要得到排序后的新列表用 sorted(lst)。
+pylist | a = [1, 2, 3, 4, 5]，a[1:4] 是？ | [1, 2, 3, 4] ;; [2, 3, 4] ;; [2, 3, 4, 5] ;; [1, 2, 3] | 1 | 切片取下标 1 到 3（不含 4）：2、3、4。
+pylist | 要得到列表 a 的一个独立副本，下面哪个不行？ | b = a.copy() ;; b = a[:] ;; b = list(a) ;; b = a | 3 | b = a 只是让 b 指向同一个列表，不是复制。
+pydict | 统计次数时 d[w] += 1 报 KeyError，原因是？ | 字典满了 ;; w 还不是字典里的键 ;; w 是数字 ;; 字典不能修改 | 1 | 第一次遇到 w 时字典里没有这个键，要先给初值，或者用 get / Counter。
+pydict | 判断一个元素是否在 10 万个元素里出现过，用哪种容器最快？ | 列表 ;; 集合 ;; 字符串 ;; 元组 | 1 | 集合基于哈希，in 判断平均是常数时间；列表要从头找到尾。
+pyfunc | def f(x, y=2): return x * y，f(3) 的值是？ | 3 ;; 6 ;; 5 ;; 报错 | 1 | y 没传时用默认值 2，3 × 2 = 6。
+pyfunc | 一个文件被别的文件 import 时，它的 __name__ 是？ | "__main__" ;; 这个模块的名字 ;; None ;; 空字符串 | 1 | 被导入时 __name__ 是模块名，只有直接运行时才是 "__main__"。
+pystr | "  hi  ".strip() 的结果是？ | "  hi" ;; "hi  " ;; "hi" ;; "  hi  " | 2 | strip() 去掉两端的空白字符。
+pystr | 用 with open(...) as f 打开文件，最大的好处是？ | 读得更快 ;; 离开 with 块时自动关闭文件，即使中途出错 ;; 可以不写文件名 ;; 自动识别编码 | 1 | with 保证文件一定会被关闭，不用自己写 close，也不怕异常导致没关闭。
+pyexc | 读 Python 的 Traceback 时，最先看哪里？ | 第一行 ;; 最后一行 ;; 中间 ;; 都不用看 | 1 | 最后一行是异常类型和原因，然后往上找到出错的代码行。
+pyexc | 下面哪种写法最不推荐？ | except ValueError: ;; except (ValueError, TypeError): ;; except Exception: pass ;; except FileNotFoundError as e: | 2 | 捕获所有异常后什么都不做，错误被悄悄吞掉，最难排查。
+pyoop | 在 __init__ 里写 name = n（没有 self.），会怎样？ | 对象有了 name 属性 ;; 只是创建了一个局部变量，对象没有 name 属性 ;; 报语法错误 ;; 所有对象共享 name | 1 | 要写 self.name = n 才是给对象设置属性。
+pyoop | a = Account("A"); b = Account("B"); a.deposit(10) 之后 b 的余额变吗？ | 变 ;; 不变 ;; 取决于 Python 版本 ;; 报错 | 1 | a 和 b 是两个独立的对象，各自有自己的 balance。
+pylib | 装好了 requests 却 import 失败，最可能的原因是？ | requests 不能用 ;; 装到了另一个 Python 解释器 / 环境里 ;; 要重启电脑 ;; 文件名太长 | 1 | 多个 Python 或虚拟环境并存时很常见。用 python -m pip install 并确认编辑器选的是同一个解释器。
+pylib | 项目上传到 Git 时，虚拟环境文件夹 .venv 应该？ | 一起上传 ;; 写进 .gitignore，只上传 requirements.txt ;; 压缩后上传 ;; 改名后上传 | 1 | 虚拟环境体积大、和电脑相关，别人用 requirements.txt 自己重建即可。
+pyweb | 状态码 404 表示？ | 成功 ;; 页面不存在 ;; 请求太频繁 ;; 服务器内部错误 | 1 | 404 Not Found。200 是成功，429 是请求太频繁，500 是服务器出错。
+pyweb | 下面哪种做法符合合规爬虫的要求？ | 用脚本破解验证码继续抓取 ;; 抓取需要登录才能看到的他人个人资料 ;; 遵守 robots.txt，每次请求间隔一秒以上 ;; 开 100 个线程尽快抓完 | 2 | 尊重网站规则、控制频率是基本要求；绕过验证码、抓取个人信息、高频请求都越过了边界。
+pyproj | 在没有图形界面的服务器上用 matplotlib 保存图片，应该先？ | 安装显卡驱动 ;; matplotlib.use("Agg") ;; 用 print 输出图 ;; 不可能做到 | 1 | Agg 是只渲染到文件的后端，不需要图形界面。
+pyproj | base64.b64encode 是加密吗？ | 是，很安全 ;; 不是，只是编码，任何人都能解码 ;; 是，但只能用一次 ;; 取决于密钥 | 1 | Base64 只是把二进制变成可打印字符，没有密钥，不提供任何保密性。

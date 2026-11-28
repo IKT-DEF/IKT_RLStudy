@@ -17,10 +17,28 @@
              d: 'F103C8T6 + CubeMX + HAL：GPIO、时钟树、中断、定时器、PWM、串口、ADC、DMA、I2C。', done: function () { return Math.min(cnt(read('ikt-stm32-v1').done), 12); } },
     algo:  { id: 'algo', sec: 'struct', name: '算法与竞赛', en: 'ALGORITHMS · ACM', href: 'algo.html', total: 19, unit: '步',
              d: '零基础先修 6 步 C++ 语法，再走 12 步算法和综合案例；洛谷 + HDU 题单。', done: function () { return Math.min(cnt(read('ikt-algo-v1').done), 19); } },
-    hrguide: { id: 'hrguide', sec: 'hr', name: '学员发展指南', en: 'STUDENT AFFAIRS', href: 'guide.html?g=hr', total: 7, unit: '篇', guide: 'hr',
-             d: '找导师、写第一封邮件、选导师、四年时间线、学业补救、时间分配、求助渠道。', done: function () { return Math.min(cnt(read('ikt-guide-v1').hr), 7); } },
-    bizguide: { id: 'bizguide', sec: 'biz', name: '竞赛与搞钱路径', en: 'CAREER & INCOME', href: 'guide.html?g=biz', total: 9, unit: '篇', guide: 'biz',
-             d: '奖助学金、勤工助学、竞赛、开源激励、技术接单、实习、漏洞赏金、家教政策与红线清单。', done: function () { return Math.min(cnt(read('ikt-guide-v1').biz), 9); } }
+    clang: { id: 'clang', sec: 'struct', name: 'C 语言', en: 'C PROGRAMMING', href: 'clang.html', total: 12, unit: '课',
+             d: '大类招生第一门编程课：变量、分支循环、数组、函数、指针、字符串、结构体、文件，最后衔接 C++。', done: function () { return Math.min(cnt(read('ikt-clang-v1').done), 12); } },
+    python: { id: 'python', sec: 'struct', name: 'Python', en: 'PYTHON', href: 'python.html', total: 12, unit: '课',
+             d: '三个专业通用的第二门语言：数据结构、文件、异常、面向对象、第三方库，以及合规的网络请求与爬虫。', done: function () { return Math.min(cnt(read('ikt-python-v1').done), 12); } },
+    web:   { id: 'web', sec: 'eng', name: '前端开发', en: 'WEB FRONT-END', href: 'web.html', total: 12, unit: '课',
+             d: 'HTML、CSS、JavaScript 从零开始：布局、交互、fetch、本地存储、工程化，最后部署上线一个作品。', done: function () { return Math.min(cnt(read('ikt-web-v1').done), 12); } },
+    linalg: { id: 'linalg', sec: 'arts', name: '线性代数', en: 'LINEAR ALGEBRA', href: 'linalg.html', total: 12, unit: '课',
+             d: '向量、消元、矩阵乘法、线性变换、行列式、逆矩阵、秩、解的结构、基、特征值、最小二乘、二次型，每课配几何动画和 Python 验算。', done: function () { return Math.min(cnt(read('ikt-linalg-v1').done), 12); } },
+    hrguide: { id: 'hrguide', sec: 'hr', name: '学员发展指南', en: 'STUDENT AFFAIRS', href: 'guide.html?g=hr', total: 9, unit: '篇', guide: 'hr',
+             d: '大类分流、四年时间线、学业补救、找导师与选导师、时间分配、用 AI 学习、求助渠道。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['hr']), 9); } },
+    bizguide: { id: 'bizguide', sec: 'biz', name: '学生资助与职业实践', en: 'STUDENT FUNDING & CAREER', href: 'guide.html?g=biz', total: 9, unit: '篇', guide: 'biz',
+             d: '奖助学金、勤工助学、竞赛、开源激励、技术接单、实习、漏洞赏金、家教政策与红线清单。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['biz']), 9); } },
+    contestmap: { id: 'contestmap', sec: 'biz', name: '竞赛地图', en: 'COMPETITION MAP', href: 'guide.html?g=contest', total: 10, unit: '篇', guide: 'contest',
+             d: '二十多项竞赛按难度、含金量、时间成本、入门友好度综合排序，按专业与兴趣规划路线。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['contest']), 10); } },
+    aibasic: { id: 'aibasic', sec: 'expl', name: 'AI 入门', en: 'AI BASICS', href: 'guide.html?g=ai1', total: 8, unit: '篇', guide: 'ai1',
+             d: '二十个术语、API 是什么、六类事怎么让 AI 做、提问结构、核对方法、诚信与隐私。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['ai1']), 8); } },
+    aistudy: { id: 'aistudy', sec: 'expl', name: 'AI 协作学习', en: 'LEARN WITH AI', href: 'guide.html?g=ai2', total: 8, unit: '篇', guide: 'ai2',
+             d: '用 AI + Obsidian 搭知识体系：笔记结构、工作流、间隔重复，进阶项目科研文献网络。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['ai2']), 8); } },
+    aibuild: { id: 'aibuild', sec: 'expl', name: 'AI 做项目', en: 'BUILD WITH AI', href: 'guide.html?g=ai3', total: 8, unit: '篇', guide: 'ai3',
+             d: '从想法到上线：需求文档、和 AI 写代码的循环、必须看懂的部分、部署与安全。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['ai3']), 8); } },
+    lawguide: { id: 'lawguide', sec: 'def', name: '合法边界与授权测试须知', en: 'RULES OF ENGAGEMENT', href: 'guide.html?g=law', total: 9, unit: '篇', guide: 'law',
+             d: '防卫科必读：什么算授权、相关法律地图、新生常见踩坑、情景判断、合法练习场所、靶场隔离、漏洞报送与发布规则。', done: function () { return Math.min(cnt(read('ikt-guide-v1')['law']), 9); } }
   };
 
   /* ================= 十个科室 =================
@@ -33,10 +51,10 @@
       who: '第一次来的同学；想知道“我这个专业先学什么”的同学。', majors: [], courses: [], plan: [] },
     { id: 'struct', name: '结构科', en: 'STRUCTURAL DIV.', kind: 'learn', status: 'open', c: '#b5492f',
       lore: '研究结构与材料，习惯把复杂的东西拆成可靠的基本构件，再组装成稳定的整体。',
-      role: '程序设计与数据结构：C/C++ 语法、指针与内存、数据结构、算法与程序设计竞赛。',
+      role: '程序设计：C 语言（大类招生第一门编程课）、Python、C++ 与数据结构、算法与程序设计竞赛。',
       why: '程序的“结构”就是数据结构与算法：用数组、树、图这些基本构件，搭出又稳又快的程序。',
       who: '计科、网安的必修底子；自动化写嵌入式软件同样用得上；ACM 选手的主场。',
-      majors: ['cs', 'sec', 'auto'], courses: ['algo'], plan: ['指针与内存模型专题', 'STL 与工程化 C++', '数据结构课程同步讲解'],
+      majors: ['cs', 'sec', 'auto'], courses: ['clang', 'python', 'algo'], plan: ['数据结构课程同步讲解', 'STL 与工程化 C++'],
       contract: { rule: '完成「算法与竞赛」全部 19 步', k: 'UlRESy05MVE3LVJUUy1MUg==' } },
     { id: 'energy', name: '能量科', en: 'ENERGY DIV.', kind: 'learn', status: 'building', c: '#a8913e',
       lore: '研究能源与能量转换：能量怎样产生、储存、传递，又怎样被安全地利用。',
@@ -44,12 +62,12 @@
       why: '物理和电路研究的都是能量的储存、传递与转换。从电场到电流，就是“能量”在课本里的样子。',
       who: '自动化与电子类的核心课；计科学数字逻辑、计算机组成之前也需要。',
       majors: ['auto', 'cs'], courses: [], plan: ['大学物理 · 电磁学', '电路分析基础', '模拟电子技术', '数字电子技术'] },
-    { id: 'arts', name: '源石技艺应用科', en: 'ORIGINIUM ARTS APPLICATION DIV.', kind: 'learn', status: 'building', c: '#6c7612',
+    { id: 'arts', name: '源石技艺应用科', en: 'ORIGINIUM ARTS APPLICATION DIV.', kind: 'learn', status: 'open', c: '#6c7612',
       lore: '研究源石技艺（那个世界的“施术”体系）怎样从现象变成可以复用的技术。',
-      role: '高等数学、线性代数、概率论与数理统计、离散数学。',
+      role: '数学：线性代数（已开放，每课配几何动画和 Python 验算），后续是高等数学、概率论与数理统计、离散数学。',
       why: '在设定里，源石技艺是“用规则驱动现象”的工具。现实中做这件事的是数学：控制、算法、密码、机器学习都建立在它上面。',
       who: '三个专业都必修；越往后（控制理论、算法分析、密码学、AI）越离不开。',
-      majors: ['auto', 'cs', 'sec'], courses: [], plan: ['高等数学：极限到微分方程', '线性代数：矩阵与变换', '概率论与数理统计', '离散数学'] },
+      majors: ['auto', 'cs', 'sec'], courses: ['linalg'], plan: ['高等数学：极限到微分方程', '概率论与数理统计', '离散数学'] },
     { id: 'eco', name: '生态科', en: 'ECOLOGY DIV.', kind: 'learn', status: 'building', c: '#4f7a5a',
       lore: '研究生物与生态系统，关注各个组成部分怎样共存、怎样相互影响。',
       role: '计算机系统生态：Linux 与命令行、Git、操作系统、计算机网络。',
@@ -58,29 +76,29 @@
       majors: ['cs', 'sec', 'auto'], courses: [], plan: ['Linux 命令行生存手册', 'Git 与团队协作', '操作系统原理', '计算机网络'] },
     { id: 'eng', name: '工程科', en: 'ENGINEERING DIV.', kind: 'learn', status: 'open', c: '#71949b',
       lore: '负责把研究成果落地成真正能运行的设备、装置和设施。',
-      role: '硬件与嵌入式：PCB 设计、C51 单片机、STM32，后续补上 PID 控制与 RTOS。',
-      why: '从一张原理图到一块跑着程序的板子，就是“把研究变成能用的东西”。',
-      who: '自动化的主场；电子类同学；计科里想做物联网、嵌入式的同学。',
-      majors: ['auto', 'cs'], courses: ['pcb', 'c51', 'stm32'], plan: ['PID 控制入门', 'FreeRTOS 入门'],
+      role: '把东西做出来：硬件线（PCB、C51、STM32，后续 PID 与 RTOS）和软件线（前端开发，做网页与小工具）。',
+      why: '工程科负责“落地”。一块跑着程序的板子、一个能打开的网站，都是把想法变成能用的东西。',
+      who: '自动化的主场（硬件线）；想做网站、作品集、竞赛作品的所有人（前端线）。',
+      majors: ['auto', 'cs'], courses: ['pcb', 'c51', 'stm32', 'web'], plan: ['PID 控制入门', 'FreeRTOS 入门', '后端与数据库入门'],
       contract: { rule: '「PCB 入门」「C51 单片机」「STM32」任意一门全部完成', k: 'TEgyMy1GMTVDLUdORS1MUg==' } },
-    { id: 'def', name: '防卫科', en: 'DEFENSE DIV.', kind: 'learn', status: 'building', c: '#8c2f1e',
+    { id: 'def', name: '防卫科', en: 'DEFENSE DIV.', kind: 'learn', status: 'open', c: '#8c2f1e',
       lore: '负责研究所的安保与防护，保证人员与研究成果不受威胁。',
-      role: '网络安全：先读“合法边界”，再学 Web 安全基础、密码学、逆向与二进制入门、CTF。',
+      role: '网络安全：先读“合法边界”，再学 Web 安全基础、密码学、逆向与二进制入门、CTF。脚本与爬虫基础在结构科的 Python 课。',
       why: '防卫要先懂攻击。但本科室所有练习只在授权环境里进行：靶场、CTF 平台、你自己搭的环境。',
       who: '网安的主场；计科选修；自动化做工控安全可以了解。',
-      majors: ['sec', 'cs'], courses: [], plan: ['合法边界与授权测试须知（必读）', 'Web 安全基础（靶场）', '密码学入门', '逆向与二进制基础', 'CTF 入门'] },
-    { id: 'expl', name: '科学考察科', en: 'EXPEDITION DIV.', kind: 'support', status: 'building', c: '#607f88',
+      majors: ['sec', 'cs'], courses: ['lawguide'], plan: ['Web 安全基础（靶场）', '密码学入门', '逆向与二进制基础', 'CTF 入门'] },
+    { id: 'expl', name: '科学考察科', en: 'EXPEDITION DIV.', kind: 'support', status: 'open', c: '#607f88',
       lore: '外出实地考察，把一线的发现与样本带回研究所。',
-      role: '前沿与资料：人工智能入门、科研方法与论文阅读、精选公开课与工具清单。',
-      why: '“考察”就是走出课本看外面。前沿方向和一手资料，由这个科室带回来。',
-      who: '想了解 AI 或科研的同学；需要找靠谱资料的所有人。',
-      majors: ['cs', 'auto', 'sec'], courses: [], plan: ['人工智能入门', '科研方法与论文阅读', '公开课与工具清单'] },
+      role: 'AI 模块：AI 入门（术语、API、提问与核对）、AI 协作学习（AI + Obsidian 知识体系、文献网络项目）、AI 做项目（从想法到上线）。',
+      why: '“考察”就是把外面最新的东西带回来。AI 是这几年变化最快的工具，由这个科室负责把它变成人人会用的方法。',
+      who: '所有人；第一次用 AI 的同学从「AI 入门」开始，想做网站或工具的同学看「AI 做项目」。',
+      majors: ['cs', 'auto', 'sec'], courses: ['aibasic', 'aistudy', 'aibuild'], plan: ['人工智能原理入门', '科研方法与论文阅读'] },
     { id: 'biz', name: '商务科', en: 'BUSINESS DIV.', kind: 'support', status: 'open', c: '#9b8a52',
       lore: '负责对外合作、项目洽谈与经费往来。',
-      role: '竞赛与收入：奖助学金、勤工助学、竞赛、开源激励、技术接单、实习、漏洞赏金，外加一份红线与骗局清单。',
+      role: '竞赛与收入：竞赛地图（综合排序与路线规划）；奖助学金、勤工助学、开源激励、技术接单、实习、漏洞赏金，外加一份红线与骗局清单。',
       why: '商务科管“和外界做交易”。对学生来说，就是用时间和技能换来收入、奖项和机会——同时守住合法的边界。',
       who: '想赚生活费、准备竞赛或找实习的同学；第一次接兼职之前，先看红线清单。',
-      majors: ['auto', 'cs', 'sec'], courses: ['bizguide'], plan: ['竞赛日历', '简历与面试', '意见反馈'] },
+      majors: ['auto', 'cs', 'sec'], courses: ['contestmap', 'bizguide'], plan: ['简历与面试', '意见反馈'] },
     { id: 'hr', name: '人力资源考察科', en: 'PERSONNEL DIV.', kind: 'support', status: 'open', c: '#343a3e', href: 'index.html#archive',
       lore: '负责人员的招募、考核与档案管理。',
       role: '学员发展：怎么找导师、怎么选导师、四年升学时间线、学业补救、时间分配、遇到难题找谁；另管学员档案（进度汇总与存档码）。',
@@ -90,37 +108,39 @@
   var BY = {}; SECTIONS.forEach(function (s) { BY[s.id] = s; });
 
   var MAJORS = {
-    auto: { name: '自动化', en: 'AUTOMATION', note: '主线是“数学 → 物理与电路 → 硬件与嵌入式”，编程能力穿插其中，最后落到控制。',
+    auto: { name: '自动化', en: 'AUTOMATION', note: '主线是“数学 → C 语言 → 物理与电路 → 硬件与嵌入式”，最后落到控制；Python 和 AI 作为工具穿插使用。',
       steps: [
-        { sec: 'hr', t: '先看地图：四年时间线与找导师', items: ['学员发展指南'], course: 'hrguide' },
-        { sec: 'arts', t: '高数、线代打底', items: ['高等数学', '线性代数'] },
+        { sec: 'hr', t: '先看地图：大类分流与四年时间线', items: ['学员发展指南'], course: 'hrguide' },
+        { sec: 'struct', t: '第一门编程课', items: ['C 语言'], course: 'clang' },
+        { sec: 'expl', t: '学会用 AI 学习', items: ['AI 入门', 'AI 协作学习'], course: ['aibasic', 'aistudy'] },
+        { sec: 'arts', t: '高数、线代打底', items: ['高等数学', '线性代数'], course: [null, 'linalg'] },
         { sec: 'energy', t: '物理与电路', items: ['大学物理 · 电磁学', '电路分析基础', '模电 / 数电'] },
-        { sec: 'struct', t: 'C 语言够用', items: ['算法与竞赛 · 前 6 步语法'], course: 'algo' },
         { sec: 'eng', t: '从板子到单片机', items: ['PCB 入门', 'C51 单片机', 'STM32'], course: ['pcb', 'c51', 'stm32'] },
-        { sec: 'eco', t: '工具链', items: ['Linux 命令行', 'Git'] },
-        { sec: 'eng', t: '控制与实时系统', items: ['PID 控制入门', 'FreeRTOS 入门'] },
-        { sec: 'biz', t: '竞赛、实习与收入', items: ['竞赛与搞钱路径'], course: 'bizguide' }
+        { sec: 'struct', t: '上位机与数据处理', items: ['Python'], course: 'python' },
+        { sec: 'biz', t: '竞赛路线：电赛、智能车、蓝桥杯电子赛', items: ['竞赛地图'], course: 'contestmap' },
+        { sec: 'eng', t: '控制与实时系统', items: ['PID 控制入门', 'FreeRTOS 入门'] }
       ] },
-    cs: { name: '计算机科学', en: 'COMPUTER SCIENCE', note: '主线是“数学 → 程序设计与数据结构 → 系统与网络”，再按兴趣去前沿或硬件。',
+    cs: { name: '计算机科学', en: 'COMPUTER SCIENCE', note: '主线是“C 语言 → 数据结构与算法 → 系统与网络”，再按兴趣走竞赛、项目或 AI。',
       steps: [
-        { sec: 'hr', t: '先看地图：四年时间线与找导师', items: ['学员发展指南'], course: 'hrguide' },
-        { sec: 'arts', t: '数学基础', items: ['高等数学', '线性代数', '离散数学'] },
-        { sec: 'struct', t: '程序设计与算法', items: ['算法与竞赛'], course: 'algo' },
+        { sec: 'hr', t: '先看地图：大类分流与四年时间线', items: ['学员发展指南'], course: 'hrguide' },
+        { sec: 'struct', t: '第一门编程课，再衔接 C++', items: ['C 语言'], course: 'clang' },
+        { sec: 'expl', t: '学会用 AI 学习', items: ['AI 入门', 'AI 协作学习'], course: ['aibasic', 'aistudy'] },
+        { sec: 'arts', t: '数学基础', items: ['高等数学', '线性代数', '离散数学'], course: [null, 'linalg'] },
+        { sec: 'struct', t: '算法与竞赛 · 第二门语言', items: ['算法与竞赛', 'Python'], course: ['algo', 'python'] },
+        { sec: 'eng', t: '做一个看得见的作品', items: ['前端开发', 'AI 做项目'], course: ['web'] },
         { sec: 'eco', t: '系统与网络', items: ['Linux 命令行', 'Git', '操作系统', '计算机网络'] },
-        { sec: 'energy', t: '数字电路（组成原理前置）', items: ['数字电子技术'] },
-        { sec: 'arts', t: '概率统计', items: ['概率论与数理统计'] },
-        { sec: 'expl', t: '前沿方向', items: ['人工智能入门', '论文阅读'] },
-        { sec: 'biz', t: '竞赛、开源与实习', items: ['竞赛与搞钱路径'], course: 'bizguide' }
+        { sec: 'biz', t: '竞赛路线：ICPC / CCPC、蓝桥杯、作品赛', items: ['竞赛地图', '学生资助与职业实践'], course: ['contestmap', 'bizguide'] }
       ] },
-    sec: { name: '网络安全', en: 'CYBERSECURITY', note: '先打牢编程、系统与网络，再进入防卫科；所有攻防练习只在授权环境里进行。',
+    sec: { name: '网络安全', en: 'CYBERSECURITY', note: '先打牢 C、Python、系统与网络，再进入防卫科；所有攻防练习只在授权环境里进行。',
       steps: [
-        { sec: 'hr', t: '先看地图：四年时间线与找导师', items: ['学员发展指南'], course: 'hrguide' },
-        { sec: 'arts', t: '数学基础', items: ['离散数学', '线性代数'] },
-        { sec: 'struct', t: '程序设计与算法', items: ['算法与竞赛'], course: 'algo' },
+        { sec: 'hr', t: '先看地图：大类分流与四年时间线', items: ['学员发展指南'], course: 'hrguide' },
+        { sec: 'struct', t: '第一门编程课', items: ['C 语言'], course: 'clang' },
+        { sec: 'struct', t: '脚本语言（CTF 必备）', items: ['Python'], course: 'python' },
+        { sec: 'expl', t: '学会用 AI 学习', items: ['AI 入门'], course: 'aibasic' },
+        { sec: 'arts', t: '数学基础', items: ['离散数学', '线性代数'], course: [null, 'linalg'] },
         { sec: 'eco', t: '系统与网络', items: ['Linux 命令行', '操作系统', '计算机网络'] },
-        { sec: 'def', t: '先读合法边界', items: ['合法边界与授权测试须知'] },
-        { sec: 'def', t: '攻防基础', items: ['Web 安全（靶场）', '密码学入门', '逆向与二进制'] },
-        { sec: 'biz', t: '实战、竞赛与漏洞赏金', items: ['竞赛与搞钱路径', 'CTF 入门与比赛日历'], course: ['bizguide'] }
+        { sec: 'def', t: '先读合法边界，再学攻防', items: ['合法边界与授权测试须知', 'Web 安全（靶场）', '密码学入门', '逆向与二进制'], course: 'lawguide' },
+        { sec: 'biz', t: '竞赛路线：CTF 与信安竞赛', items: ['竞赛地图', '学生资助与职业实践'], course: ['contestmap', 'bizguide'] }
       ] }
   };
 
@@ -196,8 +216,8 @@
 
   /* ================= 当前页面 ================= */
   var page = (function () {
-    if (/guide(?:\.html)?\/?$/.test(location.pathname)) return /[?&]g=biz\b/.test(location.search) ? 'bizguide' : 'hrguide';
-    var m = location.pathname.match(/(algo|c51|stm32|pcb|contract)(?:\.html)?\/?$/); return m ? m[1] : 'hub'; })();
+    if (/guide(?:\.html)?\/?$/.test(location.pathname)) { var g = (location.search.match(/[?&]g=([a-z0-9]+)/) || [])[1] || 'hr', hit = 'hrguide'; Object.keys(COURSES).forEach(function (k) { if (COURSES[k].guide === g) hit = k; }); return hit; }
+    var m = location.pathname.match(/(algo|c51|stm32|pcb|clang|python|web|linalg|contract)(?:\.html)?\/?$/); return m ? m[1] : 'hub'; })();
   var pageSec = COURSES[page] ? COURSES[page].sec : (page === 'hub' ? 'hub' : null);
   if (COURSES[page]) try { localStorage.setItem('ikt-last', page); } catch (e) {}
 

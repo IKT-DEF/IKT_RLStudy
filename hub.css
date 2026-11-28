@@ -25,7 +25,7 @@
 .hh-map a:focus-visible{outline:none}.hh-map a:focus-visible .dot{stroke:#c5d23e;stroke-width:3}
 .hh-map .core{fill:#1d2124;stroke:#c5d23e;stroke-width:1.5}
 .hh-map .ct{fill:#f3ecd9;font:600 13px var(--f-cn)}.hh-map .ce{fill:#c5d23e;font:500 7.5px var(--f-mono);letter-spacing:.14em}
-.route-on .hh-map .mn{opacity:.28;transition:opacity .4s}.route-on .hh-map .mn.hl{opacity:1}.route-on .hh-map .mn.hl .dot{stroke:#c5d23e;stroke-width:2.5}
+.route-on .hh-map .mn.hl{opacity:1}.route-on .hh-map .mn.hl .dot{stroke:#c5d23e;stroke-width:2.5}
 .hm-cap{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 0;font:11px var(--f-mono);letter-spacing:.08em;color:#9a968a}
 .hm-cap .k{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #8b8f88;margin-right:6px;vertical-align:-1px}.hm-cap .k.on{background:#c5d23e;border-color:#e9e6da}
 
@@ -72,7 +72,7 @@
 .dv-hub .dv-ann{grid-column:2;grid-template-columns:1fr 1fr;gap:10px 26px}
 .dv-hub .dv-ann dt{color:#9a968a;border-color:#e9e6da26}.dv-hub .dv-ann dd{color:#d9d4c4;border-color:#e9e6da26}
 .dv-hub .dv-cs{grid-column:3;margin:0;min-width:200px}.dv-hub .dv-c{background:#2a2f31;color:#f3ecd9}.dv-hub .dv-c:hover{background:#343a3e;border-color:#c5d23e}
-.route-on .org-grid .dv{opacity:.4}.route-on .org-grid .dv.hl{opacity:1;border-color:var(--sc)}
+.route-on .org-grid .dv.hl{border-color:var(--sc)}
 
 /* ---------- 专业路线 ---------- */
 .major-pick{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 22px}
@@ -131,3 +131,15 @@ footer .egg{opacity:.55}
   .dv-c{grid-template-columns:minmax(0,1fr) 60px auto}.major-pick button{min-width:0;flex:1 1 40%}.ro-steps li{grid-template-columns:42px 1fr;gap:12px}.ro-n{width:42px;height:34px;font-size:18px}.ro-steps li:after{left:20px;top:48px}
   .ar-card{padding:18px 16px}.ar-codes li{grid-template-columns:1fr}.ar-codes small{grid-column:1}.ar-prog td:nth-child(3){width:20%}.hub-hero h1{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.hh-map .halo{animation:none}}
+
+
+/* 选了专业：本专业标签变实心；路线上的科室边框缓慢呼吸 */
+body[data-major=auto] .mj-auto{background:#71949b;color:#fff}
+body[data-major=cs] .mj-cs{background:#b5492f;color:#fff}
+body[data-major=sec] .mj-sec{background:#6c7612;color:#fff}
+.route-on .org-grid .dv.hl{animation:dv-pulse 2.4s ease-in-out infinite;border-color:var(--sc)}
+.route-on .org-grid .dv.hl:after{content:'你的专业路线';position:absolute;top:-1px;left:20px;transform:translateY(-50%);padding:2px 10px;font:600 11px/1.6 var(--f-cn);letter-spacing:.06em;color:#fff;background:var(--sc);border-radius:2px;z-index:1}
+@keyframes dv-pulse{0%,100%{box-shadow:0 0 0 2px var(--sc),0 0 0 0 transparent}50%{box-shadow:0 0 0 5px var(--sc),0 0 0 11px color-mix(in srgb,var(--sc) 22%,transparent),0 10px 34px color-mix(in srgb,var(--sc) 45%,transparent)}}
+.route-on .hh-map .mn.hl:not([data-sec=hub]) .dot{animation:mn-pulse 2.4s ease-in-out infinite}
+@keyframes mn-pulse{0%,100%{stroke-opacity:1;stroke-width:2.5}50%{stroke-opacity:.35;stroke-width:6}}
+@media(prefers-reduced-motion:reduce){.route-on .org-grid .dv.hl{animation:none;box-shadow:0 0 0 4px var(--sc)}.route-on .hh-map .mn.hl .dot{animation:none}}

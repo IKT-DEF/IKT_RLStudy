@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 结构科 · C 语言</title><meta name="description" content="IKT 学习站 · 结构科 · C 语言课程：大类招生的第一门编程课，从第一个程序讲到指针、字符串、结构体、文件，最后衔接竞赛常用的 C++。每课附可单步执行的实验台和编程任务。"><meta name="theme-color" content="#e7e2d4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="mcu.css"><link rel="stylesheet" href="ui-theme.css"></head><body class="algo mcu lang mcu-clang"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="sysbar" aria-hidden="true"><span>RHINE LAB · STRUCTURAL DIV.</span><span>TERMINAL / IKT-CLANG-01</span><span class="sys-ok">LINK · STABLE</span></div>
+<header><a class="brand" href="index.html"><img class="brand-logo" src="rhine-logo.svg" alt="莱茵生命标志" width="66" height="42"><span class="brand-hierarchy">莱茵生命 · 结构科 <small>IKT 学习站</small></span></a>
+<nav aria-label="C 语言课程导航"><button data-view="route" class="active">路线图</button><button data-view="learn">学习</button><button data-view="lab">实验台</button><button data-view="practice">练习</button></nav>
+<span class="edition" id="hdr-progress">C / 01</span></header>
+<main id="main">
+
+<section id="route" class="view">
+<div class="algo-hero"><div><p class="eyebrow">STRUCTURAL DIV. · C 语言 · 第一门编程课</p><h1>从第一行代码，<br>到看懂每一格内存。</h1><p class="intro">大类招生之后，大多数同学的第一门编程课是 C 语言。这门课从写出第一个程序开始，讲变量、分支、循环、数组、函数，再到最让人头疼的指针和字符串，最后一课专门讲怎么过渡到算法竞赛常用的 C++。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="io">直接玩实验台</button><button data-view="practice">看编程任务</button></div><p class="subtle">代码都是标准 C，用 GCC 编译运行测试过 · 推荐环境：Dev-C++ 或 VS Code + GCC · 学完可以直接进入「算法与竞赛」</p></div>
+<div class="hero-demo mcu-hero" aria-hidden="true"><div id="hero-box"></div><p class="demo-cap" id="hero-cap"></p></div></div>
+<div id="board" class="mcu-board"></div>
+<div class="section-heading"><div><p class="eyebrow">ROADMAP / 四个单元 · 十二课</p><h2>先让程序跑起来，再学会控制流程，然后理解内存，最后学会组织数据</h2></div><div class="stage-meter" id="route-meter"></div></div>
+<div class="route-grid" id="route-grid"></div>
+<div class="notice">本课程的讲解、代码和动画为 IKT 原创整理。所有示例和任务的参考代码都在本地用 GCC 编译并运行过，输出与文中一致；在线评测平台的具体题目要求以平台为准。</div>
+</section>
+
+<section id="learn" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">LEARN / 逐课学习</p><h1 class="page-title" id="learn-title">学习</h1></div><div class="stage-meter" id="learn-meter"></div></div>
+<div class="learning"><aside id="lesson-nav" aria-label="课程"></aside><article id="lesson" tabindex="-1"></article></div>
+</section>
+
+<section id="lab" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">C LAB / 实验台</p><h1 class="page-title">每一行代码，都看得见变量怎么变。</h1><p>左边说明这个演示在做什么、该看哪里；中间是变量、数组或内存的示意图，跟着单步一格一格变化；右边是正在执行的代码：高亮的是当前这一行，×n 是这一行执行了几次，下面是变量的值和它们的用途。上面的滑块、开关和输入框可以改参数，改完自动重新开始。键盘 ← → 单步，空格播放。</p></div></div>
+<div class="lab-stages" id="lab-stages" aria-label="选择课程"></div>
+<div class="tabs" role="tablist" id="lab-tabs"></div>
+<p class="lab-stage-link" id="lab-stage-link"></p>
+<div class="lab-shell">
+ <aside class="lab-prob" id="lab-prob" aria-label="演示说明"></aside>
+ <div class="lab-main">
+  <div class="lab-config" id="lab-config"></div>
+  <section class="lab-tree lab-fig mcu-fig" id="lab-fig" aria-label="变量与内存"><div class="tree-head"><h3 id="fig-title">示意图</h3></div><p class="tree-hint" id="fig-hint"></p><div class="fig-box" id="fig-box"></div></section>
+  <p class="viz-note" id="viz-note" role="status"></p>
+  <div class="row lab-controls"><button id="step-back" aria-label="上一步">← 上一步</button><button id="step" class="primary">单步执行 <span>→</span></button><button id="play">自动播放</button><label class="inline">速度<input type="range" id="speed" min="150" max="1500" step="50" value="700" aria-label="播放间隔"></label><span class="frame-pos" id="frame-pos"></span></div>
+ </div>
+ <aside class="lab-code">
+  <div class="code-head"><span id="code-title">C</span><button class="copy" data-copy="lab">复制</button></div>
+  <pre class="code" id="lab-code"></pre>
+  <p class="code-trace" id="code-trace" aria-label="最近执行过的行号"></p>
+  <p class="code-key"><span><b>×n</b> 这一行执行了几次</span><span><span class="tr-j back">↺</span> 跳回前面（循环再来一圈 / 函数返回）</span><span><span class="tr-j fwd">↷</span> 跳过几行 / 进入函数</span></p>
+  <h4 class="vars-h">变量现在的值 · 它是干什么的</h4>
+  <dl class="vars" id="vars"></dl>
+ </aside>
+</div>
+</section>
+
+<section id="practice" class="view" hidden>
+<div class="section-heading"><div><p class="eyebrow">PRACTICE</p><h1 class="page-title">先答概念题，再动手写程序。</h1><p>上面是概念与读代码小题，每题附解释；下面是编程任务，每个任务有要求、验收标准、提示和参考代码。记录保存在本机。</p></div></div>
+<div class="prac-summary" id="mcu-summary"></div>
+<div class="drill-controls" id="mcu-filter"></div>
+<div id="mcu-quiz" class="mcu-quiz"></div>
+<div id="mcu-tasks" class="algo-probs"></div>
+</section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer><span>莱茵生命 · IKT 学习站 / 结构科 · C 语言 · 12 课 · 实验台演示 · 编程任务</span><span>讲解、代码与动画：IKT 原创 · 外部资料版权归原作者</span></footer>
+<script src="clang-demos.js"></script><script src="clang-content.js"></script><script src="mcu.js"></script></body></html>

@@ -1,0 +1,353 @@
+=== meta
+name: STM32
+tag: STM32 / 01
+lang: C · HAL
+unit: 入门与 GPIO | teal
+unit: 时钟与中断 | mustard
+unit: 定时器与通信 | rust
+unit: 数据流与综合 | ink
+
+=== board
+title: STM32F103C8T6 最小系统板（“蓝色药丸”）
+note: 外接的按键、电位器、OLED、AHT20 等模块按上表接在面包板上即可（江协、keysking 等套件的接法大同小异）。CubeMX 里引脚可以随意改，只要代码里的引脚名和 CubeMX 一致。
+spec: 内核 | ARM Cortex-M3（32 位）
+spec: 最高主频 | 72 MHz（板上 8 MHz 晶振经 PLL 倍频 9 倍）
+spec: Flash | 64 KB
+spec: SRAM | 20 KB
+spec: GPIO | PA、PB、PC 三组，LQFP48 封装共 37 个可用 I/O
+spec: 定时器 | TIM1（高级）、TIM2～TIM4（通用）、SysTick
+spec: 通信 | USART×3、I2C×2、SPI×2、CAN、USB
+spec: ADC | 2 个 12 位 ADC，10 个外部通道
+spec: DMA | DMA1，7 个通道
+spec: 工作电压 | 3.3 V（I/O 是 3.3 V 电平，部分引脚兼容 5 V）
+pin: 板载 LED | PC13 | 低电平点亮
+pin: 按键 KEY1、KEY2 | PB1、PB11 | 另一端接 GND，用内部上拉，按下读到 0
+pin: PWM 输出 | PA0（TIM2_CH1） | 接 LED（串电阻）做呼吸灯；舵机信号线接 PA1（TIM2_CH2）
+pin: 电位器 / 光敏 | PA4（ADC1_IN4）、PA5（ADC1_IN5） | 模拟输入，0～3.3 V
+pin: 串口 USART1 | PA9（TX）、PA10（RX） | 交叉接 USB 转 TTL 模块的 RX、TX，再共地
+pin: I2C1 | PB6（SCL）、PB7（SDA） | 接 AHT20 温湿度传感器、OLED 屏
+pin: 蜂鸣器 | PB12 | 有源蜂鸣器模块，低电平响（以模块说明为准）
+pin: 下载调试 | PA13（SWDIO）、PA14（SWCLK） | 接 ST-Link，CubeMX 里必须选 Serial Wire
+::intro
+本单元的例程都按下表接线。板子本身只有一个 LED（PC13），其余外设用面包板和杜邦线接上。下载用 ST-Link V2：3.3V、GND、SWDIO、SWCLK 四根线。
+
+和 51 最大的不同：STM32 的引脚是 3.3 V 电平；外设要先“打开时钟”才能用；绝大部分配置交给 STM32CubeMX 图形化完成，我们的代码写在它生成的工程里。
+
+=== lesson s32intro
+title: 从 51 到 STM32 · 开发环境
+short: 认识 STM32
+unit: 0
+q: 同样是单片机，STM32 比 51 多了什么？为什么要用 CubeMX 和 HAL 库？
+aim: 说出 STM32F103C8T6 的主要资源和它与 51 的区别；理解寄存器、标准库、HAL 库三种写法的关系；装好 STM32CubeIDE（或 CubeMX + Keil MDK），用 CubeMX 建一个工程并下载到板子上。
+concept: STM32 | 意法半导体（ST）生产的 32 位 ARM Cortex-M 单片机系列。F1 系列是最经典的入门型号，F103C8T6 是其中最常见的一颗。
+concept: Cortex-M3 | ARM 设计的 32 位处理器内核。ST 买下授权，在内核外面加上自己的外设，做成 STM32F1。
+concept: 外设 | 内核以外、做在同一块芯片里的功能电路：GPIO、定时器、串口、ADC、DMA……每个外设都有自己的一组寄存器。
+concept: HAL 库 | ST 官方提供的“硬件抽象层”函数库。用 `HAL_GPIO_WritePin()` 这样的函数代替直接改寄存器，换一个系列的 STM32 代码基本不用改。
+concept: 标准库 | ST 早期提供的函数库（Standard Peripheral Library），只支持 F1、F4 等老系列，已停止更新。江协科技的教程用的就是它。
+concept: STM32CubeMX | ST 官方的图形化配置工具：在芯片图上点选引脚功能、配置时钟和外设，一键生成初始化代码。STM32CubeIDE 里内置了它。
+concept: ST-Link | ST 官方的下载调试器，通过 SWD 接口（SWDIO、SWCLK 两根线）下载程序和单步调试。
+think: 这个功能需要哪个外设？ | 点灯用 GPIO，计时用定时器，和电脑通信用 USART，读电压用 ADC。先确定外设，再去 CubeMX 里配置。
+think: 外设的时钟开了吗？ | STM32 为了省电，外设默认不供时钟，不开时钟改寄存器没有任何效果。CubeMX 生成的代码会自动打开。
+think: 下载接口留出来了吗？ | CubeMX 里 SYS → Debug 一定要选 Serial Wire，否则 PA13、PA14 会被当成普通引脚，下一次就下载不进去了。
+video: 江协科技 | STM32入门教程-2023版 · [1-2] STM32简介 | https://www.bilibili.com/video/BV1th411z7sn/?p=2 | 49:02 | 讲 STM32 家族、F103C8T6 的片上资源、引脚定义和系统结构。
+video: keysking | keysking的STM32教程 · 安装开发环境（优化重制） | https://www.bilibili.com/video/BV1AsZGYtEA2/ | 合集第 1 集 | 安装 STM32CubeIDE，提醒了安装路径和工作空间不能有中文。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第33讲 新建STM32CubeMX工程步骤 | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=33 | 33:30 | 一步一步演示 CubeMX 建工程的每个选项。
+video: 铁头山羊 | 铁头山羊stm32 HAL库入门教程 · 安装开发环境 | https://www.bilibili.com/video/BV1w7421f7ZJ/ | 10:35 | HAL 库合集的第 2 集；页面右侧可以切换到整个合集，面包板 + 最小系统板 + 动画讲解。
+pit: CubeMX 里忘了把 SYS → Debug 设成 Serial Wire：第一次下载能成功，之后 ST-Link 再也连不上。救法是按住复位键点下载，或把 BOOT0 跳到 1 再下载一次正确的程序。
+pit: 代码写在 `/* USER CODE BEGIN */` 和 `/* USER CODE END */` 之外，下次在 CubeMX 里改配置、重新生成时会被删掉。
+pit: 安装路径或工程路径里有中文，CubeIDE 可能编译报错或找不到文件。
+pit: 最小系统板是 3.3 V 的，不要把 5 V 直接接到普通 I/O 引脚上。
+lab: 在实验台里看一看：CubeMX 生成的 main() 从上电开始依次做了哪些初始化。
+quiz: CubeMX 生成工程后，自己写的代码应该放在哪里才不会在重新生成时丢失？ | 文件开头的 #include 之前 ;; /* USER CODE BEGIN */ 和 /* USER CODE END */ 之间 ;; 任何地方都可以 ;; 只能写在新建的 .c 文件里 | 1 | CubeMX 重新生成时只保留 USER CODE 区里的内容，其余部分会按新配置重写。新建的 .c 文件也不会被删，但 main.c 里的代码必须放在 USER CODE 区。
+::body
+## 从 8 位到 32 位
+学完 51 再看 STM32F103C8T6，最直观的变化是“什么都多了”：
+
+- 内核从 8 位的 8051 换成了 32 位的 ARM Cortex-M3，一次能处理 4 个字节；主频从 11.0592 MHz（还要再除 12）提高到 72 MHz，而且大部分指令一个时钟就执行完。
+- Flash 从 8 KB 变成 64 KB，RAM 从 512 字节变成 20 KB。
+- 外设丰富得多：3 个串口、2 个 I2C、2 个 SPI、4 个定时器、2 个 12 位 ADC、DMA、USB、CAN……51 上要用软件一位一位模拟的 I2C，这里有专门的硬件。
+
+更重要的是思路的变化：在 51 上，很多功能要 CPU 亲自去拨引脚；在 STM32 上，CPU 更像一个“经理”：把任务交代给各个外设（比如“串口，把这 100 个字节发出去”“ADC，每毫秒采一次样”），外设自己干活，干完了再用中断通知 CPU。
+
+## 寄存器、标准库、HAL 库
+每个外设都由一组 32 位寄存器控制。控制它们有三种写法：
+
+- 寄存器：直接写 `GPIOC->BSRR = 1 << 29;`。最快、最底层，但要对照几百页的参考手册查每一位的含义。
+- 标准库：ST 早期提供的函数库，把寄存器操作包成 `GPIO_ResetBits(GPIOC, GPIO_Pin_13);` 这样的函数。江协科技的入门教程用的就是它。已经停止更新，新系列的 STM32 不再支持。
+- HAL 库：ST 现在主推的函数库，写作 `HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);`。它和 CubeMX 配套：初始化代码由 CubeMX 生成，我们只写“业务逻辑”。keysking、铁头山羊的 HAL 课程、正点原子的新版课程都用它。
+
+本单元以 HAL + CubeMX 为主；关键例程附上标准库的写法对照，方便跟着江协视频学的同学对照理解：两种写法最后改的是同一个寄存器。
+
+## 开发环境
+推荐两种组合，任选其一：
+
+- STM32CubeIDE：ST 官方的免费 IDE，内置 CubeMX，配置、写代码、编译、下载、调试都在一个软件里。keysking 和铁头山羊的 HAL 课程用的是它。
+- STM32CubeMX + Keil MDK-ARM：CubeMX 生成工程时选择 MDK-ARM，用 Keil 打开编辑和下载。正点原子和很多学校用这一套。
+
+下载器用 ST-Link V2，四根线接最小系统板的 3.3V、GND、SWDIO（PA13）、SWCLK（PA14）。
+
+## 用 CubeMX 建第一个工程
+- 新建工程，在芯片选择器里搜索 STM32F103C8，选中 STM32F103C8Tx。
+- System Core → SYS → Debug 选 Serial Wire。这一步决定了以后还能不能用 ST-Link 下载，千万别忘。
+- System Core → RCC → High Speed Clock (HSE) 选 Crystal/Ceramic Resonator，表示使用板子上的 8 MHz 外部晶振。
+- Clock Configuration 页面：PLL Source 选 HSE，PLLMul 选 ×9，System Clock Mux 选 PLLCLK，HCLK 填 72，回车让它自动算其他分频。（第 4 课详细讲时钟树。）
+- 在芯片图上点 PC13，选 GPIO_Output。
+- Project Manager：填工程名（不要有中文），选好工具链；在 Code Generator 里勾选“Generate peripheral initialization as a pair of '.c/.h' files per peripheral”，每个外设单独生成文件，更清楚。
+- 点 GENERATE CODE。
+
+## 生成的 main.c 长什么样
+@code cube_main
+
+=== code cube_main
+t: CubeMX 生成的 main.c（精简后）
+file: Core/Src/main.c
+kind: 读代码
+task:
+【要做的事】读懂 CubeMX 生成的 main 函数：上电后依次做了哪些初始化，我们自己的代码应该写在哪里。
+【思路】按执行顺序看：HAL_Init → 配置时钟 → 初始化用到的外设 → 进入 while(1)。所有 `USER CODE` 注释之间是留给我们的位置。
+src:
+#include "main.h"
+#include "gpio.h"
+
+void SystemClock_Config(void);     // CubeMX 根据时钟树页面生成的函数
+
+int main(void)
+{
+    /* USER CODE BEGIN 1 */
+    /* USER CODE END 1 */
+
+    HAL_Init();                     // 初始化 HAL 库，把 SysTick 设成每 1 ms 中断一次
+    SystemClock_Config();           // 按时钟树配置：HSE 8 MHz → PLL ×9 → 72 MHz
+    MX_GPIO_Init();                 // 打开 GPIOC 时钟，把 PC13 设成推挽输出
+
+    /* USER CODE BEGIN 2 */
+    // 这里写“只执行一次”的初始化代码
+    /* USER CODE END 2 */
+
+    while (1)
+    {
+        /* USER CODE BEGIN 3 */
+        // 这里写主循环里反复执行的代码
+        /* USER CODE END 3 */
+    }
+}
+after:
+CubeMX 生成的 while(1) 里其实还有一对 `USER CODE BEGIN WHILE / END WHILE` 注释，本站的例程为了简洁只写出一对。总之记住：代码要写在某一对 USER CODE 注释之间。
+
+=== lesson gpio_out
+title: GPIO 输出：点亮 LED
+short: GPIO 输出
+unit: 0
+q: 51 里写一句 P2 = 0xFE 就能点灯，STM32 为什么要先配置“模式”？
+aim: 理解 STM32 的 GPIO 要先开时钟、再设模式；分清推挽输出和开漏输出；会用 HAL_GPIO_WritePin、HAL_GPIO_TogglePin 和 HAL_Delay 让 PC13 的 LED 闪烁；知道 HAL 函数背后改的是 BSRR 寄存器。
+concept: GPIO | General Purpose Input/Output，通用输入输出口。STM32 的每个引脚都可以配置成输入、输出或复用给外设。
+concept: 推挽输出 | 引脚内部上下各有一个开关管：输出 1 时上管导通接到 3.3 V，输出 0 时下管导通接到地。高低电平都有很强的驱动能力，点灯最常用。
+concept: 开漏输出 | 只有下管：输出 0 时接地，输出 1 时引脚“悬空”，要靠外部上拉电阻才能变成高电平。用于 I2C 这类多个器件共用一根线的场合。
+concept: HAL_GPIO_WritePin | 设置引脚电平的 HAL 函数：`HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET)` 把 PC13 设成低电平。SET 是高，RESET 是低。
+concept: HAL_Delay | 毫秒级延时函数，靠 SysTick 每 1 ms 的中断计数实现，比 51 的空循环准确。
+concept: BSRR | GPIO 的“置位 / 复位寄存器”：低 16 位写 1 让对应引脚变高，高 16 位写 1 让对应引脚变低，写 0 的位不受影响。HAL_GPIO_WritePin 就是在写它。
+think: LED 接在哪组、哪个引脚？ | 最小系统板的 LED 接 PC13，阴极接引脚，低电平亮（和 51 开发板一样是低电平有效）。
+think: 输出模式选哪个？ | 驱动 LED、蜂鸣器用推挽输出；I2C 总线、需要“线与”的场合用开漏输出。
+think: 速度选多少？ | 输出速度是引脚电平翻转的最快速度。点灯选最低（Low）就够了，速度越高功耗和电磁干扰越大。
+video: 江协科技 | STM32入门教程-2023版 · [3-1] GPIO输出 | https://www.bilibili.com/video/BV1th411z7sn/?p=5 | 34:30 | 详细讲 GPIO 内部结构和 8 种工作模式（标准库）。
+video: keysking | keysking的STM32教程 · 点灯大师 | https://www.bilibili.com/video/BV1s84y1h77Q/ | 08:39 | 不写一行代码，只在 CubeMX 里点鼠标就点亮 LED。
+video: keysking | keysking的STM32教程 · GPIO内部的那些事 | https://www.bilibili.com/video/BV1zG4y1K78S/ | 11:29 | 用动画讲推挽、开漏和上下拉电阻。
+video: 铁头山羊 | 铁头山羊stm32入门教程【新版】 · 2.1 [GPIO]4种输出模式 | https://www.bilibili.com/video/BV11X4y1j7si/?p=5 | 32:53 | 推挽和开漏的电路分析讲得很细。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第50讲 GPIO编程实战：点亮一个LED灯 | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=50 | 28:46 | HAL 库点灯的完整过程。
+pit: 只写了 `HAL_GPIO_WritePin` 却没开 GPIO 时钟（自己手写初始化时常见）：引脚完全没反应。用 CubeMX 生成就不会漏。
+pit: 把 `GPIO_PIN_13` 写成 `13`：GPIO_PIN_13 的值其实是 0x2000（第 13 位为 1），HAL 用“位”来表示引脚。
+pit: PC13 驱动能力很弱（只能灌约 3 mA），只适合点一个小 LED，不要用它驱动蜂鸣器或继电器。
+pit: 开漏模式下没接上拉电阻，输出“1”时引脚是悬空的，量不到 3.3 V。
+lab: 在实验台里切换推挽和开漏，看输出 1 和 0 时引脚内部哪个开关管导通、电流往哪里走。
+quiz: PC13 设为推挽输出，LED 阴极接 PC13、阳极经电阻接 3.3 V。下面哪句代码让 LED 亮？ | HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET); ;; HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); ;; HAL_GPIO_WritePin(GPIOC, 13, 0); ;; HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_SET); | 1 | LED 低电平有效，RESET 表示输出低电平。第 3 项的 13 不是 GPIO_PIN_13（应为 0x2000）；Toggle 的第二个参数也应该是引脚，不是电平。
+::body
+## 为什么要先配置
+51 的 I/O 口结构很简单，写 0 就是低、写 1 就是“弱上拉的高”，不用配置。STM32 的每个引脚内部要复杂得多：有输出驱动电路（上下两个开关管）、输入施密特触发器、可选的上拉和下拉电阻，还可以接到串口、定时器等外设上。同一个引脚，可以是普通输出、普通输入、模拟输入，也可以是串口的 TX。所以使用之前必须告诉它：你现在扮演什么角色。
+
+此外，STM32 为了省电，每个外设（包括每一组 GPIO）默认都是“断电”的——时钟没有打开，寄存器根本不响应。所以完整的步骤是：
+
+- 打开这组 GPIO 的时钟（`__HAL_RCC_GPIOC_CLK_ENABLE()`）；
+- 设置引脚的模式、上下拉、速度（`HAL_GPIO_Init()`）；
+- 然后才能读写它。
+
+这些 CubeMX 都替我们生成在 `MX_GPIO_Init()` 里了。
+
+## 推挽和开漏
+GPIO 输出电路里有两个开关管：上管（P-MOS）接 3.3 V，下管（N-MOS）接地。
+
+- 推挽输出：输出 1 时上管导通、下管关断，引脚被“推”到 3.3 V；输出 0 时下管导通，引脚被“拉”到地。高低电平都能提供较大电流。
+- 开漏输出：上管永远不用。输出 0 时下管导通接地；输出 1 时下管也关断，引脚和内部断开（高阻态），这时引脚电平由外部的上拉电阻决定。
+
+开漏的好处是可以多个器件“并联”在同一根线上：谁想发 0 谁就拉低，没人拉低时上拉电阻让它保持 1，不会出现一个推 3.3 V、一个拉到地而短路的情况。I2C 总线就是这样工作的。
+
+## 让 PC13 的 LED 闪烁
+CubeMX 里已经把 PC13 设成推挽输出（GPIO_Output 的默认模式），我们只需要在主循环里写：
+
+@code blink_hal
+
+## HAL 函数背后发生了什么
+`HAL_GPIO_WritePin` 最终只做了一件事：写 GPIOC 的 BSRR 寄存器。BSRR 是 32 位的：
+
+- 低 16 位（第 0～15 位）：写 1 的位，对应引脚变高；
+- 高 16 位（第 16～31 位）：写 1 的位，对应引脚变低；
+- 写 0 的位，对应引脚保持不变。
+
+所以让 PC13 变低，就是往 BSRR 的第 13 + 16 = 29 位写 1：`GPIOC->BSRR = 1UL << 29;`。和 51 的 `P2 = …` 相比，它的好处是“只动想动的那一位”，不需要先读出来再改，也不会被中断打断后写错。
+
+下面是同一个功能的标准库写法（江协教程的写法），可以对照着看：初始化结构体里的每一项，和 CubeMX 界面上的选项一一对应。
+
+@code blink_std
+
+=== code blink_hal
+t: HAL 库：PC13 的 LED 每 0.5 秒闪一次
+file: Core/Src/main.c（while 循环里）
+hw: 板载 LED：PC13，低电平亮
+task:
+【要做的事】板载 LED 亮 0.5 秒、灭 0.5 秒，一直重复。
+【思路】CubeMX 把 PC13 配成推挽输出（GPIO_Output）。主循环里：写低电平点亮 → HAL_Delay(500) → 写高电平熄灭 → HAL_Delay(500)。也可以用一句 HAL_GPIO_TogglePin 翻转当前电平。
+src:
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);   // 低电平：LED 亮
+    HAL_Delay(500);
+    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);     // 高电平：LED 灭
+    HAL_Delay(500);
+    // 等价写法：HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13); HAL_Delay(500);
+    /* USER CODE END 3 */
+  }
+after:
+如果在 CubeMX 里给 PC13 起了标签（User Label）叫 LED，生成的 main.h 里会多出 `LED_GPIO_Port` 和 `LED_Pin` 两个宏，代码可以写成 `HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);`。换引脚时只改 CubeMX，代码不用动。
+
+=== code blink_std
+t: 标准库写法对照（江协教程风格）
+lang: C · 标准库
+task:
+用标准库实现同样的功能：先手动打开 GPIOC 时钟、填写初始化结构体，再在主循环里置位和复位。Delay_ms 是江协工程里自带的延时函数。
+src:
+#include "stm32f10x.h"
+#include "Delay.h"
+
+int main(void)
+{
+    GPIO_InitTypeDef GPIO_InitStructure;
+
+    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE);   // 1. 开时钟
+    GPIO_InitStructure.GPIO_Mode  = GPIO_Mode_Out_PP;         // 2. 推挽输出
+    GPIO_InitStructure.GPIO_Pin   = GPIO_Pin_13;
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_2MHz;
+    GPIO_Init(GPIOC, &GPIO_InitStructure);
+
+    while (1)
+    {
+        GPIO_ResetBits(GPIOC, GPIO_Pin_13);     // 低电平，LED 亮
+        Delay_ms(500);
+        GPIO_SetBits(GPIOC, GPIO_Pin_13);       // 高电平，LED 灭
+        Delay_ms(500);
+    }
+}
+
+=== lesson gpio_in
+title: GPIO 输入：按键
+short: GPIO 输入
+unit: 0
+q: 按键没接上拉电阻，为什么也能读到稳定的 1？
+aim: 理解浮空、上拉、下拉、模拟四种输入模式；会在 CubeMX 里把按键引脚设成上拉输入；用 HAL_GPIO_ReadPin 读按键，写出消抖和松手检测；再用 HAL_GetTick 写出不卡住主循环的按键检测。
+concept: 上拉输入 | 引脚内部接一个约 40 kΩ 的电阻到 3.3 V。没有外部信号时读到 1，按键把它接地时读到 0。
+concept: 下拉输入 | 内部电阻接到地，没有信号时读到 0。按键另一端接 3.3 V 时用。
+concept: 浮空输入 | 内部既不上拉也不下拉。引脚没接东西时电平不确定，会随机跳动，只适合外部信号本身有确定电平的场合。
+concept: HAL_GPIO_ReadPin | 读引脚电平，返回 GPIO_PIN_SET（1）或 GPIO_PIN_RESET（0）。
+concept: HAL_GetTick | 返回上电以来经过的毫秒数（由 SysTick 每 1 ms 加 1）。用它记录“上次是什么时候”，可以写出不阻塞的定时逻辑。
+think: 按键另一端接的是 GND 还是 3.3 V？ | 接 GND 就选上拉，按下读 0；接 3.3 V 就选下拉，按下读 1。
+think: 要不要等松手？ | 和 51 一样：做“按一下算一次”的功能，就要消抖并等松手（或检测“从按下变成松开”的那一刻）。
+think: 消抖会不会让别的事停下？ | HAL_Delay 和 while 等松手都会卡住主循环。需要同时做别的事时，用 HAL_GetTick 每 20 ms 看一次按键。
+video: 江协科技 | STM32入门教程-2023版 · [3-3] GPIO输入 | https://www.bilibili.com/video/BV1th411z7sn/?p=7 | 43:59 | 讲输入模式、按键和传感器模块的电路。
+video: 铁头山羊 | 铁头山羊stm32入门教程【新版】 · 2.4 [GPIO]4种输入模式 | https://www.bilibili.com/video/BV11X4y1j7si/?p=8 | 15:37 | 四种输入模式的电路对比。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第51讲 通过一个按键控制一个LED灯亮灭 | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=51 | 28:02 | HAL 库按键实验。
+pit: CubeMX 里把按键引脚设成 GPIO_Input 后，GPIO Pull-up/Pull-down 默认是 No pull-up and no pull-down（浮空）；按键接地时一定要改成 Pull-up。
+pit: `if (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_1) == 0)` 能用，但更清楚的写法是和 `GPIO_PIN_RESET` 比较。
+pit: 用 HAL_GetTick 计算时间差要写成 `HAL_GetTick() - last >= 20`，不要写 `HAL_GetTick() >= last + 20`；前者在计数溢出时也正确。
+lab: 在实验台里切换浮空、上拉、下拉三种模式，看按键按下和松开时引脚读到什么。
+quiz: 按键一端接 PB1、一端接 GND，没有外接电阻。PB1 应该配置成？ | 浮空输入 ;; 上拉输入 ;; 下拉输入 ;; 推挽输出 | 1 | 上拉输入让引脚平时为 1，按下接地变 0。浮空时没按下的电平不确定；下拉时按不按都是 0。
+::body
+## 四种输入模式
+引脚设成输入后，内部可以选择接不接电阻：
+
+- 浮空输入：什么都不接。引脚悬空时就像一根天线，会读到随机的 0 和 1。
+- 上拉输入：内部接一个约 40 kΩ 的电阻到 3.3 V。外面不拉它时，它稳定在 1。
+- 下拉输入：内部接电阻到地，外面不拉时稳定在 0。
+- 模拟输入：断开数字电路，把引脚直接交给 ADC 测电压（第 9 课用）。
+
+本单元的按键一端接引脚、一端接 GND，所以选上拉输入：没按读到 1，按下读到 0。51 的 I/O 口自带上拉，所以第 4 课不用设置；STM32 要在 CubeMX 里把 GPIO Pull-up/Pull-down 选成 Pull-up。
+
+## 读按键，切换 LED
+在 CubeMX 里把 PB1 设成 GPIO_Input、Pull-up，用户标签填 KEY1；PC13 设成 GPIO_Output、标签 LED。
+
+@code key_hal
+
+## 不卡住主循环的写法
+上面的写法和 51 一样有问题：等待松手的时候，主循环被卡住了。STM32 的 HAL 库提供了 `HAL_GetTick()`，它返回上电以来的毫秒数，可以用来做“每隔一段时间看一眼”的定时逻辑：
+
+- 记下上一次检查的时间 `last`。
+- 主循环每一圈都问：现在距离 `last` 过了 20 ms 吗？没到就直接去做别的事。
+- 到了就读一次按键，和上一次读到的状态比较：上次按着、这次松开，就算按了一次。
+
+这样主循环一刻也不会停，按键检测只占每 20 ms 里的几微秒。
+
+@code key_tick
+
+=== code key_hal
+t: 按一下 KEY1，LED 亮灭切换
+file: Core/Src/main.c（while 循环里）
+hw: KEY1：PB1 接按键再接 GND，上拉输入；LED：PC13
+task:
+【要做的事】每按一次 KEY1，板载 LED 翻转一次；按住不放只翻转一次。
+【思路】和 51 第 4 课完全相同的逻辑，只是读引脚换成 HAL_GPIO_ReadPin，延时换成 HAL_Delay：读到 0 → 延时 20 ms → 再确认 → 等松手 → 延时 20 ms → 翻转。
+src:
+    /* USER CODE BEGIN 3 */
+    if (HAL_GPIO_ReadPin(KEY1_GPIO_Port, KEY1_Pin) == GPIO_PIN_RESET)
+    {
+      HAL_Delay(20);                                            // 消抖
+      if (HAL_GPIO_ReadPin(KEY1_GPIO_Port, KEY1_Pin) == GPIO_PIN_RESET)
+      {
+        while (HAL_GPIO_ReadPin(KEY1_GPIO_Port, KEY1_Pin) == GPIO_PIN_RESET);  // 等松手
+        HAL_Delay(20);
+        HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+      }
+    }
+    /* USER CODE END 3 */
+
+=== code key_tick
+t: 用 HAL_GetTick 每 20 ms 检查一次按键
+file: Core/Src/main.c
+task:
+【要做的事】实现同样的“按一下翻转一次”，但主循环不能被卡住：在按住 KEY1 的同时，另一个任务（这里用“每 100 ms 让计数加 1”代表）照常运行。
+【思路】两个任务各自记录“上次执行的时间”。每圈主循环检查时间差，到点才执行。按键任务比较这一次和上一次的状态：上次是 0（按着）、这次是 1（松开）时，算一次按下。
+src:
+  /* USER CODE BEGIN 2 */
+  uint32_t keyLast = 0, workLast = 0, count = 0;
+  GPIO_PinState prev = GPIO_PIN_SET, now;
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    if (HAL_GetTick() - keyLast >= 20)          // 每 20 ms 看一次按键
+    {
+      keyLast = HAL_GetTick();
+      now = HAL_GPIO_ReadPin(KEY1_GPIO_Port, KEY1_Pin);
+      if (prev == GPIO_PIN_RESET && now == GPIO_PIN_SET)   // 刚松手
+      {
+        HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+      }
+      prev = now;
+    }
+    if (HAL_GetTick() - workLast >= 100)        // 另一个任务：每 100 ms 执行一次
+    {
+      workLast = HAL_GetTick();
+      count++;
+    }
+    /* USER CODE END 3 */
+  }
+after:
+20 ms 的检查间隔比按键抖动（5～10 ms）长，所以两次读取不会都落在抖动里，不需要再额外延时消抖。这就是 51 第 12 课“定时器扫描按键”的思路，只是这里的时间基准换成了 HAL_GetTick。

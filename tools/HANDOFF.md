@@ -1,0 +1,188 @@
+# IKT 学习站 · 交接说明（v12，2026-11-27）
+
+新对话开始时，把本文件和两个 zip（ikt-site-v12.zip、ikt-source-v12.zip）一起发给 Claude，并说“按 HANDOFF.md 接着做”。
+
+---
+
+## 1. 项目概况
+
+- **是什么**：莱茵生命主题的学生自制学习站，静态网站，原生 HTML/CSS/JS，无框架、无构建依赖（只有课程内容需要用 node 脚本生成）。
+- **发布位置**：Claude 网页版 artifact
+  - slug：`85579c59-2265-49bc-bbeb-2945a0780d19`
+  - 标题：莱茵生命 · IKT 学习站
+  - 当前版本：`1795805801-3a09`（v6.4：源石技艺应用科开放；路线高亮加强；biz 指南改名“学生资助与职业实践”）
+  - 共享状态：**owner（私有）**，必须保持私有
+- **本地目录约定**：网站文件在 `site/`；课程源和工具在 `site/tools/`（不随网站发布）。
+- **测试脚本**里的路径写死为 `/home/claude/site/`，在新环境解压到这个路径最省事。
+
+## 2. 科室与内容（ikt-sections.js 里的 SECS / COURSES）
+
+| 科室 | 内容 | 文件 |
+|---|---|---|
+| 结构科 struct | C 语言 → Python → 算法与竞赛 | clang.html、python.html、algo.html |
+| 工程科 eng | 硬件线：PCB、C51、STM32；软件线：前端开发 | pcb.html、c51.html、stm32.html、web.html |
+| 科学考察科 expl | AI 模块三份指南 | guide.html?g=ai1 / ai2 / ai3 |
+| 商务科 biz | 竞赛地图、学生资助与职业实践 | guide.html?g=contest / biz |
+| 人力资源考察科 hr | 学员发展指南（9 节） | guide.html?g=hr |
+| 源石技艺应用科 arts | **已开放**。线性代数（12 课 · 12 演示 · 33 题 · 10 任务，Python + NumPy）；后续：高等数学、概率论与数理统计、离散数学 | linalg.html |
+| 防卫科 def | **已开放**（status: open）。合法边界与授权测试须知（9 篇，含情景判断小部件）；后续计划：Web 安全基础（靶场）→ 密码学入门 → 逆向与二进制 → CTF 入门 | guide.html?g=law（COURSES.lawguide） |
+| 其他 | 首页 hub（index.html + hub.js）、危机合约隐藏系统（contract.html） | |
+
+- **不要改已有科室名**，可以新增科室。
+- MAJORS（专业路线）也在 ikt-sections.js 里，新增课程后要把它加进对应科室的 `courses` 和专业路线。
+- **路线步骤的 `course` 按位置对应 `items`**：items 是 ['高等数学', '线性代数'] 时要写 `course: [null, 'linalg']`，只写 'linalg' 会挂到第一个条目上。
+- 页面识别正则：ikt-sections.js 一处、ui-fx.js 两处、boot.js 一处（SECN 同时决定开机动画显示的科室名），现在是 `(algo|c51|stm32|pcb|clang|python|web|linalg…)`，新课程页四处都要加。
+- 新增指南时：guide.js 的 TAG 表、boot.js 的 SECN（按 gid 判断科室名）、guide.html 的 `<script>` 都要加。
+- boot.js 的 SECN 负责开机动画里显示的科室名。
+
+## 3. 课程引擎（C51 / STM32 / C / Python / 前端共用）
+
+- `mcu.js` + `mcu.css`：读取 `window.MCU`（内容）、`window.MCU_DEMOS`（实验台演示）、`window.MCU_HERO`（首页小动画）。
+- 学习进度存在 localStorage：`ikt-<课程id>-v1`。
+- 代码高亮 `hl(src, lang)` 支持 C、C++、Python、JS、HTML、CSS、Shell。
+- 课文 rich 文本支持：`` `代码` ``、`**加粗**`、`- 列表`、三反引号代码块、行首 `【标题】`。
+- 深链：`<id>.html#learn-N` 直接打开第 N+1 课（打开后地址栏改回 `#learn`）。algo 的 C++ 先修卡片用它链到 `clang.html#learn-11`。
+- 首页“开发环境/引脚”表：c51、stm32 以外的课程加了 `pin-cards` 类，手机（≤640px）上显示为卡片。
+
+### 3.1 写课程内容
+
+源文件：`tools/mcu/<id>-0.txt … <id>-N.txt`，按文件名顺序拼接。块格式：
+
+```
+=== meta        name / tag / lang / unit: 名称 | 颜色 / word: 键 | 值
+=== board       title / note / spec: 键|值 / pin: 三列 / ::intro
+=== lesson key  title / short / unit / q / aim / concept: 词 | 解释 / think: 问 | 答 / pit: / lab: / quiz: 题 | 选项;;选项 | 正确下标 | 解释 / ::body（## 小标题，@code key 插入代码）
+=== code key    t / file / lang / kind / task: / after: / src:
+=== gloss       每行 词 | 解释
+=== quiz        每行 lessonkey | 题 | 选项;;选项 | 下标 | 解释
+=== task id     s（对应课 key）/ t / lv / lang / check / ::req / ::hint / ::src
+```
+
+**坑**：用 `|` 分隔的字段（concept、think、quiz、gloss）里**不能出现 `||`**，会被错误切分。
+
+### 3.2 构建与生成页面
+
+```
+cd site/tools/mcu
+node build.js <id>          # 生成 site/<id>-content.js，并把所有代码导出到 out/<id>/ 供测试
+python3 mkcourse.py <id>    # 用 COURSES 字典里的配置生成 site/<id>.html
+```
+
+- mkcourse.py 现有配置：clang、python、web、linalg。新课程照抄一份改字段。
+- C51 / STM32 的页面是旧脚本 mkpage.py 生成的。
+
+### 3.3 写实验台演示（<id>-demos.js）
+
+每个演示：`{ id, stage(第几课, 从0起), tab, title, cfg, ctl, prob{d,look}, lang?, code(c)→行数组, build(c)→帧数组{line, note, …}, vars(f,c)→[[名,值]], doc{名:用途}, fig{title, hint, draw(f)→SVG} }`
+
+- **vars 里出现的每个名字都必须在 doc 里有解释**（测试会检查）。
+- ctl 类型：滑块（min/max）、`type:'toggle'`、`type:'select'` + opts、`type:'text'`。
+- SVG 里不能出现负的宽高（浏览器会报错）。
+- 可用 CSS 类：`.cbox`（加 hot / new / ok / dead）、`.cval`（sm）、`.caddr`、`.cname`、`.carrow`、`.cbar`、`.cterm` 系列、`.fl`、`.fbest`。
+- 参考写法：clang-demos.js、python-demos.js、web-demos.js。
+
+## 4. 指南系统（guide.html?g=<gid>）
+
+- guide.js + guide.css；内容在 guides-content.js（hr、biz）、guides-contest.js（contest，含 IKT_CONTEST 数据表和路线）、guides-ai.js（ai1、ai2、ai3）、guides-def.js（law，含 IKT_LAWCASES 情景题）。
+- 小部件：一节写 `widget: '名字'`，在 guide.js 的 WIDGETS 里实现。现有 contest-table、contest-route、law-judge（情景判断：可以 / 先确认授权 / 不可以，不存进度）。
+- 指南在 ikt-sections.js 的 COURSES 里登记，带 `guide: gid`。
+- rich 文本：`【小标题】`、`**加粗**`、`` `代码` ``、`- 列表`、`> 提示`、三反引号代码块（带复制按钮）、`[文字](https://…)` 外链、`[文字](xxx.html)` 站内链接。
+- 阅读进度：localStorage `ikt-guide-v1`。
+
+## 5. 隐藏系统与存档
+
+- 危机合约：contract.html / contract.js / contract-data.js；源和构建在 tools/cc。
+- 权限码与资格审查答案：只记录在私有的完整版交接说明里，公开仓库不包含。
+- 存档码（IKT1: 开头）：导出所有 `ikt-` 开头的 localStorage 键，新课程进度自动包含。
+
+## 6. 测试（tools/test/，需要 playwright + chrome）
+
+```
+python3 tools/test/mcu-shot.py <id> [截图项,…]   # 课程：12 课正文、全部演示、练习页，三种宽度，报错与溢出检查
+python3 tools/test/hub-shot.py <page>           # 任意页面三种宽度的溢出和报错
+python3 tools/test/g2.py                        # 全部指南（含 law 和情景判断点击）
+python3 tools/test/cc-test.py                   # 危机合约
+python3 tools/test/door.py                      # 存档码 / 入口
+node tools/test/demo-check-web.js               # 演示逻辑：所有参数组合、doc 完整性、负尺寸
+node tools/test/demo-check-linalg.js            # 线代演示：所有参数组合、行号、doc、NaN、负尺寸，并打印关键数值
+python3 tools/test/wtest.py                     # 前端示例在浏览器里的交互测试
+```
+
+- mcu-shot.py 的截图存到 /home/claude/shots/mcu/，hub-shot 存到 /home/claude/shots/hub/，目录要先建好。
+- 课程代码测试：`node build.js <id>` 之后，在 out/<id>/ 里用 gcc / python3 / node / 浏览器逐个运行，对照课文里写的输出。
+
+## 7. 发布流程
+
+1. `get_artifact` 确认 read 仍是 `owner`，拿到当前 version。
+2. `list_files`，用 sha256 对比本地文件，只上传变化和新增的文件。
+3. `publish_files`（patch 模式，base_version = 当前版本）。不要上传 tools/、knowledge.html、output-check.svg、courses/。
+4. 打包：网站包排除 tools/；源文件包含 tools/mcu、tools/cc、tools/test、本文件，排除 out/ 和二进制。
+
+## 8. 用户定下的硬性要求
+
+- 保持现有配色和视觉风格。
+- 内容原创，不照搬参考网站；剧情设定只做概括转述。
+- 保留鹰角（Hypergryph）免责声明；logo 是重绘，不是官方原图，要说明。
+- 网安内容强调合法、仅在授权环境练习；爬虫强调合规（robots、限速、不碰个人信息、不绕过反爬，提及个保法和刑法风险）。
+- API Key 永远不写进前端代码。
+- 如实说明测试范围：代码只在本地测过，没在 OJ 或开发板上验证；联网代码没运行就写明没运行。
+- 竞赛评级是主观参考，提醒以本校认定文件为准。
+- 用中文回复；用到网上查到的事实要给出处。
+- 用户做的东西是给大类招生后的工科新生（自动化 / 计科 / 网安）用的。
+
+## 9. 待办与可选项
+
+- 源石技艺应用科下一门：离散数学（三个专业都用，计科、网安尤其需要；演示可做真值表、集合运算、关系矩阵、图的遍历）或高等数学。照 linalg 的做法：tools/mcu/<id>-0~4.txt + <id>-demos.js + mkcourse.py 配置 + 四处正则 + arts.courses + 三个专业路线里 arts 步骤的 course 改成数组。
+- 线代课里的数学符号用 Unicode 纯文本（xᵀ、λ、A⁻¹、√），没有引入公式渲染库；如果以后做高数，积分、极限写成纯文本会吃力，届时再考虑 KaTeX（需走 cdnjs，注意 artifact 的 CSP 只允许列表里的 CDN）。
+- 线代演示的坐标平面 SVG 宽 440，手机上在图框内横向滚动（和其他课程的宽图一致），可以考虑以后改成按容器宽度缩放。
+- 防卫科下一份：Web 安全基础（靶场），见 v11 的说明。
+- 合法边界指南里的法条是 2026-11 查的，法律或司法解释修改后要同步更新。
+
+## 10. v11 改动记录
+
+- 新增 guides-def.js；改 guide.js（TAG、law-judge 小部件）、guide.css、guide.html、boot.js、ikt-sections.js（lawguide、def 开放、sec 路线挂链接）、guides-content.js（biz 的漏洞赏金一节链到新指南）。
+- algo.js / algo.css：C/C++ 语法速成卡片底部加提示，链到 C 语言第 12 课。
+- mcu.js / mcu.css：`#learn-N` 深链；软件类课程首页表格在手机上卡片化。
+- 测试：g2、hub-shot（index / algo / guide / contract）、door、cc-test、mcu-shot（web / clang / python / c51 / stm32）全部无报错、无溢出。
+
+## 11. v12 改动记录
+
+- 新增线性代数课程：tools/mcu/linalg-0~4.txt → linalg-content.js；linalg-demos.js（12 个演示，自带分数运算 fr()、坐标平面 plane()、矩阵表 mat() 三个工具函数）；linalg.html；mkcourse.py 加 linalg 配置；mcu.css 末尾加了线代演示的样式（.lv1/.lv2/.lpoly/.leig 等）。
+- 课文 13 段代码、10 个任务的参考代码都在 Python 3.11 + NumPy 2.5 上运行过，输出与课文一致；例题数字用 NumPy 独立核对。写课文时手算错过一次行列式（−13，实际 −9），是程序核对发现的。
+- ikt-sections.js：COURSES.linalg、arts 开放、三个专业路线 arts 步骤挂 linalg；ui-fx.js、boot.js 正则。
+- 顺手修复：python-0.txt “布尔运算”术语里的 `||` 被字段分隔符截断（v10 起就有），改成“两条竖线”，重新生成 python-content.js。已扫描全部课程源文件，没有其他同类问题。
+- 测试：mcu-shot（linalg、python）、demo-check-linalg（2144 帧）、demo-check-python、hub-shot（index、linalg）、g2、door、cc-test 全部无报错、无溢出。
+
+## 12. v6.1 修正
+
+- 首页选了专业后，不在该专业路线上的科室会被调暗。原来调暗后和“筹建中”几乎一样（用户反馈“防卫科还是灰的”：自动化路线不经过防卫科）。现在已开放的科室只淡到 0.62（地图）/ 0.72（卡片），保留实心彩色圆点；图例在选了专业时多一条“已开放，但不在你选的专业路线上”。改动在 hub.css、hub.js。
+- 修正 v12 引入的路线错位：三个专业数学步骤的 course 改成 [null, 'linalg']。
+
+## 13. v6.2：不再按专业调暗（用户要求）
+
+- 用户决定：选专业后**不调暗**任何科室，开放的科室一律保持亮色；专业归属看各科室卡片上的专业标签。hub.css 只保留路线上科室的高亮描边（地图节点黄色描边、卡片边框用科室色），v6.1 加的图例条目已删除。以后不要再加按专业变暗的效果。
+- 筹建中科室（能量科、生态科）仍然是空心灰圆点，这是状态，不受专业影响。
+
+## 14. v6.3：选专业后的高亮方式（用户要求）
+
+- 选专业时 hub.js 在 body 上设 `data-major`（auto / cs / sec），清除时移除。
+- 本专业标签实心：`body[data-major=xx] .mj-xx` 填充专业色、白字（hub.css 末尾）。
+- 路线上的科室：卡片边框 `dv-pulse` 动画（3.2 s，细描边 ↔ 3px 科室色描边 + 光晕）；地图节点 `.dot` 描边透明度同步呼吸（`mn-pulse`）。不在路线上的科室不做任何变化（见第 13 节，不调暗）。
+- 系统开启“减少动态效果”时不播放动画，改成静态 2px 科室色描边。
+
+## 15. v6.4
+
+- 路线高亮加强（用户觉得 v6.3 不明显）：周期 2.4 s，描边 2px ↔ 5px + 11px 淡色外圈 + 投影；卡片顶部用 `.dv.hl:after` 挂科室色“你的专业路线”标签（`:before` 已被顶部色条占用，别改它）；地图节点描边宽 2.5 ↔ 6。
+- 商务科指南 biz 改名：「竞赛与搞钱路径」→「学生资助与职业实践」，英文 STUDENT FUNDING & CAREER；小标题“实习：最稳的‘搞钱 + 成长’”改为“实习：收入与成长兼得”。全站已无“搞钱”字样，以后文案保持正式用语。gid 仍是 biz，存档进度不受影响。
+
+## 16. GitHub 同步（公开仓库，去掉敏感部分）
+
+- 用户决定：GitHub 上放**公开**仓库，但不含原课件和危机合约答案。完整版仍只在私有的交接包和 artifact 里。
+- **不要直接把 /home/claude/site 推上去**。每次先运行 `tools/export-public.sh [目标目录]`（默认 /home/claude/ikt-public，会保留目标里的 .git）。它会：
+  - 排除 materials/、tools/cc/、tools/mcu/out/、tools/test/cc-test.py、tools/test/door.py；
+  - 抹掉 HANDOFF.md 里的权限码那一行；
+  - 用 tools/PUBLIC_README.md 作为仓库 README；
+  - 最后扫描明文权限码和资格审查答案，发现就报错退出。
+- contract-data.js 必须保留（合约页面靠它运行），里面的答案只做了简单编码，README 已如实说明。
+- 推送需要用户在 claude.ai 设置里连接 GitHub，并给 Claude GitHub App 这个仓库的权限。仓库名：（待用户提供，推送后填在这里）。
+- 首次提交的作者暂用占位身份 `IKT <ikt@example.invalid>`，推送前改成用户的 GitHub 身份。

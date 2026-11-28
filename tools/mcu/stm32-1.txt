@@ -1,0 +1,314 @@
+=== lesson clock
+title: 时钟树
+short: 时钟树
+unit: 1
+q: 板子上的晶振只有 8 MHz，CPU 怎么跑到了 72 MHz？定时器又用的是多少？
+aim: 看懂 STM32F103 时钟树的主干：HSE → PLL → SYSCLK → AHB → APB1 / APB2；会在 CubeMX 的 Clock Configuration 页面配出 72 MHz；记住 APB1 最高 36 MHz、APB1 上的定时器时钟会自动 ×2；知道 SysTick 和 HAL_Delay 的关系。
+concept: 时钟树 | 芯片内部时钟信号的分配网络：从时钟源出发，经过倍频、分频，送到 CPU 和每一个外设。画出来像一棵树。
+concept: HSI | 芯片内部的 8 MHz RC 振荡器，不用外接元件，但精度较差（约 ±1%）。上电时默认用它。
+concept: HSE | 外部高速晶振，最小系统板上是 8 MHz，精度高，串口、USB 等需要准确时钟的场合要用它。
+concept: PLL | 锁相环，把输入时钟倍频。8 MHz × 9 = 72 MHz。
+concept: SYSCLK | 系统时钟，CPU 和总线的时钟来源，F103 最高 72 MHz。
+concept: AHB / APB1 / APB2 | 芯片内部的三条总线。AHB 连内核、DMA、Flash；APB2 连 GPIO、USART1、ADC、TIM1，最高 72 MHz；APB1 连 USART2/3、I2C、TIM2～TIM4，最高 36 MHz。
+concept: SysTick | Cortex-M 内核自带的 24 位倒计数定时器。HAL 库把它设成每 1 ms 中断一次，HAL_Delay 和 HAL_GetTick 都靠它。
+think: 时钟源用哪个？ | 板上有 8 MHz 晶振就用 HSE，更准；没焊晶振的板子只能用 HSI。
+think: 系统时钟要多快？ | 一般直接跑满 72 MHz。要省电时可以降低，但所有外设的时钟都会跟着变。
+think: 我的外设挂在哪条总线上？时钟是多少？ | 查数据手册的框图或 CubeMX 时钟页。GPIO、USART1、ADC 在 APB2；TIM2～4、I2C、USART2/3 在 APB1。算定时器和波特率时要用对应的总线时钟。
+video: keysking | keysking的STM32教程 · 超清晰STM32时钟树动画讲解 | https://www.bilibili.com/video/BV1ph4y1e7Ey/ | 14:54 | 用动画讲时钟源、PLL 和各条总线。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第34讲 什么是时钟-认识时钟树(F1) | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=34 | 44:42 | 对照 F1 参考手册的时钟树图逐条讲解。
+video: 铁头山羊 | 铁头山羊stm32入门教程【新版】 · 8.1 [时钟]时钟树 | https://www.bilibili.com/video/BV11X4y1j7si/?p=38 | 28:46 | 讲时钟树结构，下一集是时钟树编程。
+pit: APB1 的分频填了 /1，CubeMX 会报红：APB1 最高 36 MHz，72 MHz 时必须 /2。
+pit: 算 TIM2 的计数频率时用了 36 MHz：APB1 分频不是 1 时，挂在 APB1 上的定时器时钟会自动 ×2，所以 TIM2 实际是 72 MHz。CubeMX 时钟页上的“APB1 Timer clocks”一栏就是它。
+pit: 板子上晶振不是 8 MHz（有的板子是 12 MHz），CubeMX 里 Input frequency 要改成实际值，否则所有时间都会算错。
+pit: ADC 时钟最高 14 MHz，72 MHz 时 ADC 预分频要选 /6（得到 12 MHz）。
+lab: 在实验台里换时钟源、倍频系数和分频系数，看各条总线的频率怎么变，哪一路超了上限会变红。
+quiz: HSE = 8 MHz，PLL ×9，AHB /1，APB1 /2。TIM2（挂在 APB1 上）的计数时钟是多少 MHz？ | 36 ;; 72 ;; 8 ;; 18 | 1 | PCLK1 = 72 ÷ 2 = 36 MHz。因为 APB1 分频不是 1，定时器时钟自动 ×2，回到 72 MHz。
+::body
+## 为什么需要一棵“树”
+51 的时钟很简单：晶振 11.0592 MHz，除以 12 就是机器周期，所有东西都用它。STM32 里有几十个外设，它们对时钟的要求各不相同：CPU 想越快越好，ADC 最高只能 14 MHz，USB 必须正好 48 MHz，APB1 上的外设最高 36 MHz。所以芯片里有一整套“倍频、分频、选择”的电路，把一个时钟源加工成好几路不同频率的时钟，分别送给不同的模块。这就是时钟树。
+
+## 主干：从 8 MHz 到 72 MHz
+沿着最常用的那条路走一遍：
+
+- 时钟源：板上的 8 MHz 晶振（HSE）。
+- PLL 倍频：8 MHz × 9 = 72 MHz。
+- 系统时钟 SYSCLK 选择 PLL 的输出：72 MHz。
+- AHB 预分频 /1：HCLK = 72 MHz，给内核、DMA、存储器用。
+- APB2 预分频 /1：PCLK2 = 72 MHz，给 GPIO、USART1、ADC、TIM1 用。
+- APB1 预分频 /2：PCLK1 = 36 MHz，给 USART2/3、I2C、TIM2～TIM4 用。
+
+在 CubeMX 的 Clock Configuration 页面里，把 PLL Source 选 HSE、PLLMul 选 ×9、System Clock Mux 选 PLLCLK，然后在 HCLK 一栏输入 72 回车，CubeMX 会自动把各级分频填成合适的值。
+
+## 定时器时钟的“×2”规则
+TIM2～TIM4 挂在 APB1 上，PCLK1 只有 36 MHz。但 STM32 有一条特别的规定：APB 的预分频系数不为 1 时，这条总线上的定时器时钟 = PCLK × 2。所以 TIM2 实际拿到的是 72 MHz。CubeMX 时钟页上单独列出了 APB1 Timer clocks（72 MHz），算定时器参数时以它为准。
+
+## 外设时钟开关
+时钟树的每个末梢都有一个开关（使能位）。为了省电，复位后几乎所有外设的开关都是关的。用一个外设之前，要先打开它的时钟，比如 `__HAL_RCC_GPIOC_CLK_ENABLE()`、`__HAL_RCC_USART1_CLK_ENABLE()`。CubeMX 生成的初始化函数里已经包含了这些语句。
+
+## SysTick：HAL 库的心跳
+SysTick 是 Cortex-M3 内核里自带的一个小定时器。`HAL_Init()` 把它设成每 1 ms 中断一次，中断里让一个全局计数变量加 1：
+
+- `HAL_GetTick()` 返回这个计数，也就是上电后的毫秒数；
+- `HAL_Delay(n)` 就是一直等，直到 HAL_GetTick 比开始时大了 n。
+
+所以 HAL_Delay 比 51 的空循环准确得多。但它同样会让 CPU 原地等待，期间主循环什么也做不了。
+
+@code clock_cfg
+
+=== code clock_cfg
+t: SystemClock_Config 里最关键的几行
+file: Core/Src/main.c（CubeMX 生成）
+kind: 读代码
+task:
+【要做的事】读懂 CubeMX 根据时钟页生成的 SystemClock_Config：找出“用 HSE、PLL ×9、APB1 /2”分别对应哪一句。
+【思路】它分两步：先用 RCC_OscInitTypeDef 配振荡器和 PLL，再用 RCC_ClkInitTypeDef 选系统时钟和各条总线的分频。最后一个参数 FLASH_LATENCY_2 表示 Flash 读取要等 2 个周期，72 MHz 时必须这样设。
+src:
+void SystemClock_Config(void)
+{
+  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;                  // 打开外部 8 MHz 晶振
+  RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;     // PLL 的输入来自 HSE
+  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL9;             // 8 MHz × 9 = 72 MHz
+  HAL_RCC_OscConfig(&RCC_OscInitStruct);
+
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK
+                              | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK; // 系统时钟 = PLL 输出
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;        // HCLK  = 72 MHz
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;         // PCLK1 = 36 MHz
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;         // PCLK2 = 72 MHz
+  HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2);
+}
+after:
+生成的代码里每个 HAL_RCC_xxxConfig 后面还有 `!= HAL_OK` 的错误检查，这里为了看清结构省略了。这个函数通常不需要手改，改时钟就回 CubeMX 改。
+
+=== lesson exti
+title: 中断：NVIC 与外部中断
+short: NVIC 与 EXTI
+unit: 1
+q: STM32 有几十个中断源，谁先谁后？按键的中断是怎么一路传到我的函数里的？
+aim: 理解 EXTI（外部中断控制器）把引脚的电平变化变成中断请求、NVIC 决定是否响应和先后顺序；分清抢占优先级和响应优先级；会在 CubeMX 里把按键设成下降沿触发的外部中断，并在 HAL 的回调函数 HAL_GPIO_EXTI_Callback 里处理。
+concept: NVIC | 嵌套向量中断控制器，Cortex-M 内核里管理所有中断的部件：开关每个中断、设定优先级、决定谁可以打断谁。
+concept: EXTI | 外部中断 / 事件控制器。它有 16 条线 EXTI0～EXTI15 对应引脚编号 0～15，检测上升沿或下降沿后向 NVIC 申请中断。
+concept: 抢占优先级 | 数值越小越优先。抢占优先级更高的中断，可以打断正在执行的低优先级中断（嵌套）。
+concept: 响应优先级 | 也叫子优先级。两个中断抢占优先级相同、又同时到达时，先处理响应优先级高的；但它不能打断正在执行的中断。
+concept: 中断向量表 | 存放每个中断服务函数地址的表。中断发生时，CPU 查表跳到对应的函数，比如 EXTI1 中断跳到 `EXTI1_IRQHandler`。
+concept: 回调函数 | HAL 库在中断处理函数里替你做完清标志等杂事后，调用的一个“留给用户实现”的函数，比如 `HAL_GPIO_EXTI_Callback`。我们只需要写这个函数。
+concept: __weak | 弱定义。HAL 库里的回调函数都用 `__weak` 定义了一个空的默认版本，我们在自己的文件里再写一个同名函数，编译器就会用我们的版本代替它。
+think: 引脚编号是几？对应哪条 EXTI 线？ | PB1 是 1 号引脚，接 EXTI1。同一时刻 PA1、PB1、PC1 只能有一个连到 EXTI1。
+think: 上升沿还是下降沿？ | 按键接地、上拉输入，按下时 1 → 0，用下降沿（Falling edge）。
+think: 优先级怎么排？ | 越紧急的数值越小。HAL 默认分组下 4 位全部用于抢占优先级（0～15），响应优先级固定为 0。
+think: 回调里能不能用 HAL_Delay？ | 尽量不要。HAL_Delay 依靠 SysTick 中断计时，如果当前中断的优先级比 SysTick 高或相同，SysTick 进不来，HAL_Delay 会永远等下去。
+video: 江协科技 | STM32入门教程-2023版 · [5-1] EXTI外部中断 | https://www.bilibili.com/video/BV1th411z7sn/?p=11 | 41:58 | 讲中断系统、NVIC、优先级分组和 EXTI 的结构框图。
+video: keysking | keysking的STM32教程 · 深入讲解STM32中断 | https://www.bilibili.com/video/BV1M24y1473t/ | 13:29 | 合集第 7 集，动画讲 EXTI 到 NVIC 的通路和优先级。
+video: 铁头山羊 | 铁头山羊stm32入门教程【新版】 · 6.2 [中断]中断优先级 | https://www.bilibili.com/video/BV11X4y1j7si/?p=34 | 20:26 | 抢占优先级和响应优先级的区别。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第61讲 中断的使用和HAL库中断回调处理机制 | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=61 | 18:53 | HAL 库从 IRQHandler 到回调函数的调用链。
+pit: CubeMX 里把引脚设成 GPIO_EXTI1 之后，还要到 NVIC 页面勾选 EXTI line1 interrupt 的 Enabled，否则中断不会进来。
+pit: 同一编号的引脚共用一条 EXTI 线：PA1 和 PB1 不能同时做外部中断。
+pit: EXTI5～9、EXTI10～15 各自共用一个中断函数，回调里要用 GPIO_Pin 参数判断是哪个引脚。
+pit: 回调函数名一个字母都不能错。写成 `HAL_GPIO_Exti_Callback` 编译不会报错，但 HAL 调用的仍是那个空的弱定义版本。
+lab: 在实验台里让主循环和两个中断同时存在，看高抢占优先级的中断怎样打断低优先级的中断。
+quiz: 中断 A 的抢占优先级为 1，中断 B 为 2。B 正在执行时 A 发生了，会怎样？ | A 等 B 执行完再执行 ;; A 立刻打断 B，A 执行完再回到 B ;; A 被丢弃 ;; 两个同时执行 | 1 | 数值越小优先级越高。A 的抢占优先级更高，可以打断（嵌套）正在执行的 B。
+::body
+## 从引脚到函数的一路
+在 51 里，外部中断只有固定的两个引脚，中断函数直接写 `interrupt 0`。STM32 几乎每个引脚都能做外部中断，路径更长一些：
+
+- 引脚 PB1 的电平从 1 变成 0；
+- EXTI 的第 1 号线检测到下降沿，把挂起标志置 1，向 NVIC 申请中断；
+- NVIC 检查：这个中断开了吗？优先级够不够高？够就让 CPU 暂停当前程序；
+- CPU 查中断向量表，跳到 `EXTI1_IRQHandler()`（在 stm32f1xx_it.c 里，CubeMX 生成）；
+- 它调用 `HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_1)`，HAL 库清掉挂起标志，再调用 `HAL_GPIO_EXTI_Callback(GPIO_PIN_1)`；
+- 我们写的回调函数被执行。
+
+我们只需要关心最后一步，前面的都由硬件和 CubeMX 生成的代码完成。
+
+## EXTI 线和引脚的对应
+EXTI 有 16 条线，第 n 条线对应编号为 n 的引脚：PA0、PB0、PC0 都可以连到 EXTI0，但同一时间只能选其中一个。这也是为什么两个同编号的引脚不能同时做外部中断。
+
+中断函数也不是每条线一个：EXTI0～EXTI4 各有自己的函数，EXTI5～9 共用 `EXTI9_5_IRQHandler`，EXTI10～15 共用 `EXTI15_10_IRQHandler`。不过用 HAL 回调时不用管这些——所有外部中断最后都会调用同一个 `HAL_GPIO_EXTI_Callback`，用参数 GPIO_Pin 区分是谁。
+
+## 优先级：谁能打断谁
+NVIC 给每个中断分配一个 4 位的优先级数值，可以按“优先级分组”拆成两部分：
+
+- 抢占优先级：决定能不能打断。抢占优先级数值更小的中断，可以打断正在执行的、数值更大的中断。
+- 响应优先级：抢占优先级相同时，决定同时到达时谁先执行，但不能打断别人。
+
+HAL 库默认使用 NVIC_PRIORITYGROUP_4：4 位全部给抢占优先级（0～15），没有响应优先级。初学阶段这样就够了：数字小的更紧急，紧急的可以打断不紧急的。
+
+## CubeMX 配置
+- 在芯片图上点 PB1，选 GPIO_EXTI1。
+- System Core → GPIO → PB1：GPIO mode 选 External Interrupt Mode with Falling edge trigger detection，Pull-up。
+- System Core → NVIC：勾选 EXTI line1 interrupt，抢占优先级填 1。
+- 生成代码。
+
+@code exti_cb
+
+## 回调为什么能“覆盖”
+在 stm32f1xx_hal_gpio.c 里，HAL 库已经写好了一个什么都不做的回调：
+
+```
+__weak void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) { UNUSED(GPIO_Pin); }
+```
+
+`__weak` 表示“如果别处有同名的函数，就用别处那个”。我们在 main.c 里写了同名函数，链接时 HAL 的空版本就被替换掉了。之后学定时器、串口、ADC 时，都是同样的套路：找到对应的 `HAL_xxx_Callback`，在自己的文件里实现它。
+
+=== code exti_cb
+t: 外部中断：按下 KEY1 翻转 LED
+file: Core/Src/main.c
+hw: KEY1：PB1（GPIO_EXTI1，下降沿，上拉）；LED：PC13
+task:
+【要做的事】主循环里让 LED 以外的事情照常运行（这里留空）；任何时刻按下 KEY1，LED 立刻翻转。
+【思路】CubeMX 把 PB1 配成下降沿触发的外部中断并打开 NVIC。我们只实现回调函数：判断是 KEY1 引起的，就翻转 LED。中断里只做这一件快事。
+src:
+/* USER CODE BEGIN 4 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  if (GPIO_Pin == KEY1_Pin)                         // 是 KEY1（PB1）触发的
+  {
+    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+  }
+}
+/* USER CODE END 4 */
+after:
+按键的机械抖动在外部中断里同样存在，一次按下可能进好几次中断。简单的处理是在回调里记下时间，和上一次相差不到 50 ms 的就忽略：`static uint32_t last; if (HAL_GetTick() - last < 50) return; last = HAL_GetTick();`。
+
+=== lesson tim
+title: 定时器：定时中断
+short: 定时中断
+unit: 1
+q: 72 MHz 的时钟，怎么变成每秒一次的中断？
+aim: 理解通用定时器的时基单元：预分频器 PSC、计数器 CNT、自动重装寄存器 ARR；会用公式“中断频率 = 定时器时钟 ÷ (PSC + 1) ÷ (ARR + 1)”算参数；在 CubeMX 里配置 TIM2 并开启更新中断，用 HAL_TIM_PeriodElapsedCallback 每秒翻转 LED。
+concept: 时基单元 | 定时器最核心的部分：预分频器把输入时钟变慢，计数器按变慢后的节拍计数，到了自动重装值就清零并产生“更新事件”。
+concept: PSC | 预分频器。定时器时钟每来 PSC + 1 个脉冲，计数器才加 1。填 7199 就是 7200 分频。
+concept: CNT | 计数器的当前值。向上计数模式下从 0 数到 ARR，再回到 0。
+concept: ARR | 自动重装值。CNT 数到 ARR 后的下一个节拍回到 0，同时产生更新事件。填 9999 表示一个周期数 10000 下。
+concept: 更新事件 | 计数器溢出（从 ARR 回到 0）的那一刻。打开更新中断后，每次更新事件都会进一次中断。
+concept: HAL_TIM_PeriodElapsedCallback | 定时器更新中断的 HAL 回调函数，所有定时器共用这一个，用 `htim->Instance == TIM2` 判断是哪个定时器。
+think: 定时器的输入时钟是多少？ | TIM2 在 APB1 上，按第 4 课的 ×2 规则是 72 MHz。
+think: 要多长时间进一次中断？ | 周期 = (PSC + 1) × (ARR + 1) ÷ 定时器时钟。1 秒 = 72 000 000 个时钟，可以拆成 7200 × 10000。
+think: PSC 和 ARR 怎么拆？ | 两者都不能超过 65535。一般先用 PSC 把时钟降到一个整数频率（比如 72 MHz ÷ 7200 = 10 kHz，每格 0.1 ms），再用 ARR 数出需要的格数。
+think: 启动了吗？ | CubeMX 只做初始化，不会启动定时器。必须自己调用 `HAL_TIM_Base_Start_IT(&htim2)`。
+video: 江协科技 | STM32入门教程-2023版 · [6-1] TIM定时中断 | https://www.bilibili.com/video/BV1th411z7sn/?p=13 | 49:37 | 讲定时器的分类、时基单元和时序图。
+video: 正点原子 | 手把手教你学STM32 HAL库开发全集 · 第90讲 编程实战：定时器中断实验 | https://www.bilibili.com/video/BV1bv4y1R7dp/?p=90 | 20:20 | HAL 库定时器中断的完整实验。
+video: 铁头山羊 | 铁头山羊stm32入门教程【新版】 · 9.1 [定时器]时基单元 | https://www.bilibili.com/video/BV11X4y1j7si/?p=40 | 28:22 | 讲 PSC、CNT、ARR 和影子寄存器。
+video: keysking | keysking的STM32教程（合集） · 16【定时器】基本定时功能 | https://www.bilibili.com/video/BV12v4y1y7uV/ | 合集第 16 集 | 打开后在右侧的合集列表里找“基本定时功能”这一集，动画讲计数和溢出。
+pit: 只调用了 `HAL_TIM_Base_Start(&htim2)`（没有 _IT），计数器在走，但不会进中断。
+pit: CubeMX 里 PSC 填成 7200、ARR 填成 10000：实际分频是填的值 + 1，结果比 1 秒稍慢。
+pit: NVIC 页面没有勾选 TIM2 global interrupt。
+pit: 多个定时器都开了中断，回调里没有判断 `htim->Instance`，结果每个定时器到点都会翻转 LED。
+lab: 在实验台里改 PSC 和 ARR，看计数器的锯齿波和中断频率怎么变；把 ARR 改小，看中断变密。
+quiz: TIM2 时钟 72 MHz，PSC = 71，ARR = 999。更新中断的频率是多少？ | 100 Hz ;; 1000 Hz ;; 10000 Hz ;; 72 Hz | 1 | 72 000 000 ÷ (71 + 1) ÷ (999 + 1) = 1000 Hz，也就是每 1 ms 一次。
+::body
+## 51 的定时器和 STM32 的定时器
+51 的定时器只有“从初值数到溢出”这一种玩法，每次溢出都要在中断里重装初值。STM32 的通用定时器（TIM2～TIM4）功能多得多：定时中断、PWM 输出、输入捕获、编码器接口……但它们都建立在同一个“时基单元”上，先把它弄懂。
+
+## 时基单元的三个寄存器
+- 预分频器 PSC：把定时器时钟变慢。时钟每来 PSC + 1 个脉冲，计数器才加 1。
+- 计数器 CNT：从 0 开始一格一格往上数。
+- 自动重装寄存器 ARR：CNT 数到 ARR 之后，下一格回到 0，同时产生一次“更新事件”。
+
+一个周期 CNT 数了 ARR + 1 格，每格花 PSC + 1 个时钟，所以：
+
+- 更新频率 = 定时器时钟 ÷ (PSC + 1) ÷ (ARR + 1)
+
+和 51 相比，ARR 会在硬件里自动重装，中断里不用再写初值。
+
+## 算出 1 秒
+TIM2 的时钟是 72 MHz，1 秒就是 72 000 000 个时钟。拆成两个都不超过 65536 的数相乘：
+
+- PSC + 1 = 7200 → 计数频率 = 72 MHz ÷ 7200 = 10 kHz，每格 0.1 ms
+- ARR + 1 = 10000 → 10000 格 × 0.1 ms = 1 s
+
+所以 CubeMX 里 Prescaler 填 7199，Counter Period 填 9999。
+
+## CubeMX 配置
+- Timers → TIM2：Clock Source 选 Internal Clock。
+- Parameter Settings：Prescaler = 7199，Counter Mode = Up，Counter Period = 9999。
+- NVIC Settings：勾选 TIM2 global interrupt。
+- 生成代码。CubeMX 会生成 `htim2` 这个“句柄”变量和 `MX_TIM2_Init()` 函数。
+
+@code tim_it
+
+## 句柄是什么
+HAL 库里每个外设都用一个结构体变量来代表，叫“句柄”（handle）：`TIM_HandleTypeDef htim2` 里记着它是哪个定时器（Instance = TIM2）、参数是多少、现在是什么状态。所有 HAL 函数的第一个参数都是句柄的地址 `&htim2`，表示“对这个外设做这件事”。回调函数的参数也是句柄，所以能用 `htim->Instance` 分辨是哪个定时器。
+
+下面是江协教程里同样功能的标准库写法，可以看到 CubeMX 帮我们省掉了多少初始化代码：
+
+@code tim_std
+
+=== code tim_it
+t: TIM2 每 1 秒中断一次，翻转 LED
+file: Core/Src/main.c
+hw: LED：PC13
+task:
+【要做的事】不用 HAL_Delay，让板载 LED 每 1 秒翻转一次；主循环保持为空。
+【思路】CubeMX：TIM2 内部时钟，PSC = 7199、ARR = 9999，打开 TIM2 中断。代码：初始化后启动定时器中断；在更新回调里判断是 TIM2，就翻转 LED。
+src:
+  /* USER CODE BEGIN 2 */
+  HAL_TIM_Base_Start_IT(&htim2);        // 启动 TIM2 并打开更新中断
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    // 主循环可以去做别的事
+    /* USER CODE END 3 */
+  }
+
+/* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM2)           // 是 TIM2 的更新事件
+  {
+    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+  }
+}
+/* USER CODE END 4 */
+
+=== code tim_std
+t: 标准库写法对照（江协教程风格）
+lang: C · 标准库
+task:
+用标准库实现 TIM2 每秒中断：开时钟、选内部时钟、配置时基单元、清标志、开中断、配置 NVIC、启动，再自己写中断函数并清除标志位。
+src:
+void Timer_Init(void)
+{
+    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;
+    NVIC_InitTypeDef NVIC_InitStructure;
+
+    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2, ENABLE);
+    TIM_InternalClockConfig(TIM2);
+
+    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;
+    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up;
+    TIM_TimeBaseInitStructure.TIM_Period = 10000 - 1;       // ARR
+    TIM_TimeBaseInitStructure.TIM_Prescaler = 7200 - 1;     // PSC
+    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;
+    TIM_TimeBaseInit(TIM2, &TIM_TimeBaseInitStructure);
+
+    TIM_ClearFlag(TIM2, TIM_FLAG_Update);
+    TIM_ITConfig(TIM2, TIM_IT_Update, ENABLE);
+
+    NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);
+    NVIC_InitStructure.NVIC_IRQChannel = TIM2_IRQn;
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 2;
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1;
+    NVIC_Init(&NVIC_InitStructure);
+
+    TIM_Cmd(TIM2, ENABLE);
+}
+
+void TIM2_IRQHandler(void)
+{
+    if (TIM_GetITStatus(TIM2, TIM_IT_Update) == SET)
+    {
+        GPIO_WriteBit(GPIOC, GPIO_Pin_13, (BitAction)!GPIO_ReadOutputDataBit(GPIOC, GPIO_Pin_13));
+        TIM_ClearITPendingBit(TIM2, TIM_IT_Update);         // 标准库要自己清标志
+    }
+}

@@ -1,0 +1,538 @@
+=== gloss
+CPU | 中央处理器，按顺序取出一条条指令并执行的部件。单片机里的 CPU 和存储器、外设做在同一块芯片上。
+Flash | 存放程序的存储器，断电不丢失，可以反复擦写。下载程序就是把程序写进 Flash。
+RAM | 存放变量的存储器，读写很快，但断电后内容全部丢失。
+I/O | Input/Output，输入/输出。I/O 引脚既可以输出高低电平，也可以读入外部电平。
+引脚 | 芯片伸出来的金属脚，程序通过它和外部电路连接。51 的 I/O 引脚写作 P2.0 这种“组号.位号”的形式。
+高电平 | 接近电源电压的电压，51 上约 5 V，程序里用 1 表示。
+低电平 | 接近 0 V 的电压，程序里用 0 表示。
+GND | 地，电路里电压的参考零点。所有电压都是相对于 GND 来说的。
+限流电阻 | 和 LED 串联的电阻，限制流过 LED 的电流，防止 LED 和单片机引脚因电流过大而损坏。
+LED | 发光二极管，电流从阳极流到阴极时发光，反向不导通。
+阳极 | 二极管电流流入的一端（正极）。
+阴极 | 二极管电流流出的一端（负极），LED 引脚较短、靠近外壳缺口的一端。
+原理图 | 用符号表示元件和连线关系的图纸。写程序前先从原理图上查器件接在哪个引脚。
+二进制 | 只用 0 和 1 表示数的方法，每一位的权重是 2 的幂：最右边是 1，往左依次是 2、4、8……
+REGX52.H | Keil C51 自带的头文件，定义了 P0～P3、TMOD、SCON 等寄存器名字和 P2_0 这类单个引脚的名字。
+头文件 | 以 .h 结尾的文件，用 #include 包含进来，里面通常是寄存器定义、函数声明和宏定义。
+sbit | Keil C51 特有的关键字，用来给寄存器的某一位起名字，例如 `sbit LED1 = P2^0;`。
+bit | Keil C51 特有的 1 位变量类型，只能存 0 或 1，放在 51 片内专门的位寻址区。
+code | Keil C51 的存储类型关键字，表示把这个常量数组放进 Flash，不占用 RAM。段码表、音符表都应该加 code。
+volatile | 告诉编译器“这个变量可能被中断等意外修改”，每次都要真正去读它，不能偷懒用旧值。
+static | 加在函数内部变量前，表示这个变量只初始化一次，函数退出后值仍然保留。
+主循环 | main 函数里的 while(1) 循环，单片机上电初始化后就一直在里面反复执行。
+for 循环 | `for (初值; 条件; 每次之后) {…}`：先执行初值，条件成立就执行循环体，然后执行“每次之后”，再判断条件。
+取反 | 逻辑取反 `!` 把 0 变 1、非 0 变 0；按位取反 `~` 把每一位都翻转。
+掩码 | 用来挑出或清除某几位的常数。`x & 0x80` 只保留第 7 位，`x & 0xE3` 清除第 2～4 位。
+ASCII | 字符的编码表：每个字符对应一个 0～127 的数，比如 'A' 是 65（0x41），'0' 是 48（0x30）。
+74HC245 | 8 路双向缓冲器，用来增强单片机引脚的驱动能力，本板用它驱动数码管的段码。
+74HC138 | 3 线-8 线译码器，用 3 根输入线选出 8 根输出线中的一根为低电平。
+视觉暂留 | 人眼看到的画面会保留几十毫秒，快速轮流点亮的灯看起来像同时亮着。
+刷新率 | 每秒把所有位扫描一遍的次数。8 位、每位 1 ms，一圈 8 ms，刷新率 125 Hz。
+TCON | 定时器控制寄存器，里面有 TR0、TF0、TR1、TF1（定时器启停、溢出标志）和 IT0、IE0、IT1、IE1（外部中断设置和标志）。
+IE | 中断允许寄存器，里面有总开关 EA 和各中断的开关 EX0、ET0、EX1、ET1、ES。
+IP | 中断优先级寄存器，把某个中断设为高优先级后，它可以打断正在执行的低优先级中断。
+EA | 中断总允许位，EA = 0 时所有中断都被禁止。
+ET0 | 定时器 0 中断允许位。
+EX0 | 外部中断 0 允许位。
+ES | 串口中断允许位。
+TR0 | 定时器 0 运行控制位，置 1 开始计数，清 0 停止。
+TF0 | 定时器 0 溢出标志，计数溢出时由硬件置 1；进入中断后由硬件自动清零。
+IT0 | 外部中断 0 触发方式选择：1 为下降沿触发，0 为低电平触发。
+中断编号 | 每个中断源固定的序号，决定了中断服务函数 `interrupt` 后面写几，也决定默认的优先顺序。
+压栈 | 把当前的返回地址等信息保存到一块叫“栈”的内存里，以便之后原样取回。中断响应时 CPU 自动压栈。
+栈 | 一块“后放进去的先拿出来”的内存区域，用来保存函数调用和中断的返回地址。
+上升沿 | 电平从 0 变成 1 的那一瞬间。
+频率 | 每秒重复的次数，单位赫兹（Hz）。周期 = 1 ÷ 频率。
+方波 | 只在高低两个电平之间来回切换的波形。
+自动重装 | 定时器模式 2 的特性：溢出后硬件自动把 TH 的值装回 TL，不需要软件重新赋初值。
+有源蜂鸣器 | 内部自带振荡电路，通电就以固定音调响，不能改变音调。
+TXD | 串口发送引脚，51 上是 P3.1。
+RXD | 串口接收引脚，51 上是 P3.0。
+CH340 | 一种 USB 转串口芯片，开发板用它把单片机的串口转换成电脑上的 COM 口，也用于下载程序。
+COM 口 | 电脑上的串口编号。插上开发板后在设备管理器里能看到 CH340 被分配成 COM 几。
+SCON | 串口控制寄存器，用来选择串口模式、允许接收，并包含 TI、RI 两个标志位。
+SMOD | PCON 寄存器里的波特率加倍位，SMOD = 1 时波特率翻倍。本单元保持 0。
+EEPROM | 电可擦除只读存储器，断电不丢数据，可以按字节改写，但每次写入需要几毫秒、寿命有限。
+SCL | I2C 的时钟线，由主机产生时钟。
+SDA | I2C 的数据线，主机和从机都可以控制它。
+上拉电阻 | 把信号线通过电阻接到电源，没有器件主动拉低时，这根线保持高电平。
+器件地址 | I2C 总线上每个从机的编号。AT24C02 是 7 位地址 1010 000，加上最低位的读写位组成 0xA0 或 0xA1。
+分频 | 把一个快的节拍降成慢的节拍。用计数变量数到 N 次再执行一次，就把频率降到 1/N。
+STC-ISP | 宏晶官方的下载软件，用来把 .hex 文件下载进 STC 单片机，还带有延时计算器、定时器计算器、波特率计算器等工具。
+Keil | Keil μVision，最常用的 51 和 ARM 单片机集成开发环境，用来写代码、编译、调试。
+.hex 文件 | 编译生成的可下载文件，用十六进制文本记录了程序机器码和要放的地址。
+冷启动 | STC 单片机的下载方式：点下载后给芯片断电再上电，芯片在上电复位的瞬间检查有没有下载命令。
+
+=== quiz
+intro | 编译成功后，要下载进 STC89C52 的是哪种文件？ | .c 源文件 ;; .h 头文件 ;; .hex 文件 ;; .uvproj 工程文件 | 2 | .c 和 .h 是给人看的源代码，Keil 编译后生成的 .hex 才是单片机能执行的机器码。
+intro | 12T 模式、晶振 11.0592 MHz 时，一个机器周期大约多少微秒？ | =1.085 | 0.01 | 微秒 | 12 ÷ 11.0592 MHz = 1.0851 微秒。
+intro | 单片机的 main 函数里为什么一定要有 while(1)？ | 为了让编译器不报错 ;; 防止 main 执行完后 CPU 跑进未知的内存 ;; 为了省电 ;; 为了让 LED 更亮 | 1 | 单片机没有操作系统，main 返回后无处可去，CPU 会继续往后执行不确定的内容。
+led | 要让 LED5～LED8 亮、LED1～LED4 灭（低电平亮，LED1 接 P2.0），P2 应写成？ | 0xF0 ;; 0x0F ;; 0xAA ;; 0x55 | 1 | LED5～LED8 对应 P2.4～P2.7，写 0；P2.0～P2.3 写 1：0000 1111 = 0x0F。
+led | 二进制 1010 0101 写成十六进制是？ | 0xA5 ;; 0x5A ;; 0x95 ;; 0xA6 | 0 | 左边一组 1010 = A，右边一组 0101 = 5。
+led | 执行 `P2 = 0xFF; P2_3 = 0;` 后，P2 的值是多少？ | 0xF7 ;; 0xFB ;; 0x08 ;; 0xEF | 0 | 第 3 位清零：1111 0111 = 0xF7。
+flow | `~(0x01 << 3)` 的低 8 位是多少？ | 0x08 ;; 0xF7 ;; 0xFB ;; 0x07 | 1 | 0x01 << 3 = 0000 1000，按位取反得 1111 0111 = 0xF7。
+flow | 流水灯想从 LED8 往 LED1 走，下面哪种写法正确（i 从 0 到 7）？ | P2 = ~(0x01 << i) ;; P2 = ~(0x80 >> i) ;; P2 = 0x80 >> i ;; P2 = ~(0x80 << i) | 1 | 0x80 是只有第 7 位为 1 的数，右移 i 位后从高位往低位走，取反后对应的灯亮。
+key | 按键按下后为什么要先延时约 20 ms 再判断？ | 等单片机复位完成 ;; 跳过机械触点的抖动 ;; 让 LED 有时间变亮 ;; 降低功耗 | 1 | 触点在按下和松开的 5～10 ms 内会弹跳，延时后再判断，看到的是稳定的电平。
+key | `while (P3_1 == 0);` 这一句的作用是？ | 等待按键按下 ;; 等待按键松开 ;; 让 P3.1 输出低电平 ;; 判断按键是否损坏 | 1 | 只要 P3.1 还是 0（还按着），就一直停在这里，直到松开才往下执行。
+seg | 共阴数码管显示数字 1，只需要点亮 b、c 两段，段码是？ | 0x06 ;; 0x3F ;; 0x60 ;; 0xF9 | 0 | 按 dp g f e d c b a 排列，只有 b、c 为 1：0000 0110 = 0x06。0xF9 是共阳数码管的写法。
+seg | 动态扫描时每位显示 1 ms，8 位扫一圈，刷新率是多少 Hz？ | =125 | 0 | Hz | 一圈 8 ms，1000 ÷ 8 = 125 次每秒。
+seg | 动态扫描出现“鬼影”的原因是？ | 晶振频率太低 ;; 换位选时 P0 上还留着上一位的段码 ;; 段码表写错 ;; 数码管坏了 | 1 | 位选先变了，段码还没换，上一位的数字会在新的一位上短暂亮一下。换位前先清段码可以消除。
+matrix | 头文件里的 `#ifndef __KEY_H__ / #define __KEY_H__ / #endif` 是为了？ | 让程序运行更快 ;; 防止头文件在同一个 .c 里被重复展开 ;; 定义按键引脚 ;; 让 Keil 自动添加文件 | 1 | 第一次包含时定义了这个名字，第二次包含时 #ifndef 不成立，内容被跳过。
+matrix | 4×4 矩阵键盘最少需要几根 I/O 线？ | =8 | 0 | 根 | 4 根行线 + 4 根列线。如果 16 个键各接一根线，需要 16 根。
+exti | 51 中定时器 0 的中断编号是？ | 0 ;; 1 ;; 2 ;; 3 | 1 | 外部中断 0 是 0，定时器 0 是 1，外部中断 1 是 2，定时器 1 是 3，串口是 4。
+exti | 中断服务函数执行完后，程序会？ | 从 main 的第一行重新开始 ;; 回到被打断的那条指令之后继续执行 ;; 停止运行 ;; 进入下一个中断 | 1 | 响应中断时 CPU 保存了返回地址，中断返回时取回它，主程序从被打断处继续。
+exti | 下面哪件事最不适合写在中断服务函数里？ | 把一个标志变量置 1 ;; 读取 SBUF 中收到的字节 ;; 调用 Delay(500) ;; 重装定时器初值 | 2 | 中断函数要尽快返回，长时间延时会让主程序和其他中断都被耽误。
+timer | 定时器模式 1 下，TH0 = 0xFC、TL0 = 0x66，再计多少个机器周期会溢出？ | =922 | 0 | 次 | 0xFC66 = 64614，65536 − 64614 = 922。
+timer | 已经用 `TMOD |= 0x20` 设置了定时器 1，现在要把定时器 0 设为模式 1，应该写？ | TMOD = 0x01; ;; TMOD &= 0xF0; TMOD |= 0x01; ;; TMOD |= 0x10; ;; TMOD &= 0x0F; | 1 | 只改低 4 位：先与 0xF0 清掉低 4 位（高 4 位保持），再或上 0x01。直接赋值 0x01 会把定时器 1 的设置清掉。
+timer | 用 1 ms 的定时中断实现 1 秒定时，中断里的计数变量至少应该用什么类型？ | bit ;; unsigned char ;; unsigned int ;; 必须用 long | 2 | 要数到 1000，unsigned char 最大 255 不够；unsigned int 最大 65535 足够。
+pwm | 占空比 75% 的 PWM，周期 20 ms，一个周期里有效电平持续多少毫秒？ | =15 | 0 | 毫秒 | 20 × 75% = 15 ms。
+pwm | 无源蜂鸣器要发出 1000 Hz 的声音，引脚应该每隔多少微秒翻转一次？ | =500 | 0 | 微秒 | 周期 1000 μs，半个周期翻转一次，就是 500 μs。
+pwm | 定时器模式 2 和模式 1 相比，最大的特点是？ | 16 位，定时更长 ;; 8 位自动重装，溢出后不用软件重装初值 ;; 可以计外部脉冲 ;; 不需要打开中断 | 1 | 模式 2 的 TL0 溢出后，硬件把 TH0 的值自动装回 TL0，适合频繁的短定时。
+uart | 9600 波特率下，传送一个字节（1 起始 + 8 数据 + 1 停止）大约需要多少毫秒？ | =1.04 | 0.02 | 毫秒 | 10 位 ÷ 9600 位每秒 ≈ 1.04 ms。
+uart | 晶振 11.0592 MHz、SMOD = 0、定时器 1 模式 2，要得到 9600 波特率，TH1 应为？ | 0xFD ;; 0xFA ;; 0xF4 ;; 0xE8 | 0 | 11059200 ÷ 12 ÷ 32 ÷ 9600 = 3，256 − 3 = 253 = 0xFD。0xFA 对应 4800。
+uart | 串口助手以“文本”方式发送字符 5，单片机 SBUF 里读到的值是？ | 5 ;; 0x05 ;; 0x35 ;; 0x55 | 2 | 文本方式发送的是字符的 ASCII 码，'5' = 0x35。要得到数字 5，可以用 `c - '0'`。
+i2c | AT24C02 的器件地址为 1010 000，读操作时主机发送的地址字节是？ | 0xA0 ;; 0xA1 ;; 0x50 ;; 0x51 | 1 | 7 位地址左移一位，最低位是读写位，读为 1：1010 0001 = 0xA1。
+i2c | I2C 传数据时，SDA 允许在什么时候改变？ | 任何时候 ;; SCL 为高电平时 ;; SCL 为低电平时 ;; 只能在起始条件之后的第一个时钟 | 2 | SCL 为高时 SDA 必须稳定，这时变化会被当成起始或停止条件。
+i2c | 往 AT24C02 写完一个字节后为什么要等约 5 ms？ | 等 I2C 总线冷却 ;; 芯片在停止条件后才开始内部写入，期间不响应 ;; 等串口发完 ;; 让单片机复位 | 1 | EEPROM 的内部写周期约 5 ms，这段时间里再发命令会被忽略。
+watch | 在“1 ms 节拍”结构里，数码管扫描放在哪里最合适？ | 主循环里，每位 Delay(1) ;; 定时器中断里，每次扫一位 ;; 按键函数里 ;; 串口中断里 | 1 | 放进定时器中断里每次只扫一位，无论主循环在做什么，数码管都按时刷新。
+watch | 每 20 ms 读一次按键，发现“上一次是 2、这一次是 0”，说明？ | 2 号键正被按住 ;; 2 号键刚刚松开，算一次按下 ;; 按键在抖动 ;; 没有按键 | 1 | 状态从“按着”变成“没按”，就是一次完整的按下和松开。
+
+=== task odd
+s: led
+t: 隔一个亮一个
+lv: 入门
+check: 上电后 LED1、LED3、LED5、LED7 亮，其余灭。
+::req
+让 8 颗 LED 中奇数号（LED1、3、5、7）亮、偶数号灭。只允许用一条 `P2 = …;` 语句完成。
+::hint
+写出 P2.7～P2.0 每一位应该是几：LED1 接 P2.0，要亮写 0……排出 8 位后每 4 位换成一个十六进制字符。
+::src
+#include <REGX52.H>
+
+void main(void)
+{
+    P2 = 0xAA;      // 1010 1010：P2.0、P2.2、P2.4、P2.6 为 0 → LED1、3、5、7 亮
+    while (1)
+    {
+    }
+}
+
+=== task pingpong
+s: flow
+t: 来回跑的流水灯
+lv: 入门
+check: 亮点从 LED1 走到 LED8，再从 LED8 走回 LED1，往复不停，两端不重复停顿。
+::req
+写一个“乒乓”流水灯：亮点从 LED1 依次走到 LED8，然后反向走回 LED1，一直往复。每一步 150 ms。
+::hint
+用一个变量 dir 记录方向；或者写两个 for 循环，第二个从 6 倒数到 1，这样两端的灯不会连亮两次。
+::src
+#include <REGX52.H>
+
+void Delay(unsigned int xms)
+{
+    unsigned char i, j;
+    while (xms--) { i = 2; j = 199; do { while (--j); } while (--i); }
+}
+
+void main(void)
+{
+    char i;
+    while (1)
+    {
+        for (i = 0; i <= 7; i++) { P2 = ~(0x01 << i); Delay(150); }
+        for (i = 6; i >= 1; i--) { P2 = ~(0x01 << i); Delay(150); }
+    }
+}
+
+=== task shift
+s: key
+t: 两个按键控制亮点左右移
+lv: 基础
+check: 上电 LED1 亮；按一次 K1 亮点右移一位（走到 LED8 后回到 LED1）；按一次 K2 左移一位。按住不放只移一位。
+::req
+用一个变量 pos（0～7）记住亮点位置。K1 让 pos 加 1，K2 让 pos 减 1，超出范围时绕回另一端。每次变化后刷新 P2。
+::hint
+pos 为 unsigned char 时，0 再减 1 会变成 255；可以写 `if (pos == 0) pos = 7; else pos--;`。
+::src
+#include <REGX52.H>
+
+void Delay(unsigned int xms)
+{
+    unsigned char i, j;
+    while (xms--) { i = 2; j = 199; do { while (--j); } while (--i); }
+}
+
+void main(void)
+{
+    unsigned char pos = 0;
+    P2 = ~(0x01 << pos);
+    while (1)
+    {
+        if (P3_1 == 0)
+        {
+            Delay(20); while (P3_1 == 0); Delay(20);
+            pos = (pos == 7) ? 0 : pos + 1;
+            P2 = ~(0x01 << pos);
+        }
+        if (P3_0 == 0)
+        {
+            Delay(20); while (P3_0 == 0); Delay(20);
+            pos = (pos == 0) ? 7 : pos - 1;
+            P2 = ~(0x01 << pos);
+        }
+    }
+}
+
+=== task counter99
+s: seg
+t: 数码管显示按键次数
+lv: 基础
+check: 最右边两位显示 00；每按一次 K1 加 1，到 99 后回到 00；显示稳定不闪，按键时数码管可以短暂熄灭。
+::req
+用最右边两位数码管显示一个 0～99 的计数，每按一次 K1 加 1。显示用动态扫描。
+::hint
+主循环里一直扫描两位（第 7 位显示十位，第 8 位显示个位）；检测到 K1 时消抖、等松手、计数加 1。等松手时数码管会灭，这是阻塞写法的限制，第 12 课会解决。
+::src
+#include <REGX52.H>
+
+unsigned char code SegTab[] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+
+void Delay(unsigned int xms)
+{
+    unsigned char i, j;
+    while (xms--) { i = 2; j = 199; do { while (--j); } while (--i); }
+}
+
+void Nixie(unsigned char pos, unsigned char num)
+{
+    P2 = (P2 & 0xE3) | ((8 - pos) << 2);
+    P0 = SegTab[num];
+    Delay(1);
+    P0 = 0x00;
+}
+
+void main(void)
+{
+    unsigned char n = 0;
+    while (1)
+    {
+        Nixie(7, n / 10);
+        Nixie(8, n % 10);
+        if (P3_1 == 0)
+        {
+            Delay(20); while (P3_1 == 0); Delay(20);
+            n++;
+            if (n > 99) n = 0;
+        }
+    }
+}
+
+=== task lock
+s: matrix
+t: 四位密码锁
+lv: 提高
+check: 输入 4 位数字后按 11 号键：密码是 2580 时 LED 全亮，否则 LED1 闪 3 下；按 12 号键清空输入。
+::req
+用矩阵键盘输入密码：1～9 号键代表数字 1～9，10 号键代表 0，11 号键确认，12 号键清除。最多输入 4 位，输入过程中数码管右边 4 位显示已输入的数字。
+::hint
+用 `unsigned int pwd` 保存输入，`count` 记录已输入几位：输入数字时 `pwd = pwd * 10 + d; count++;`。显示时用除法和取余拆出每一位。
+::src
+#include <REGX52.H>
+
+unsigned char code SegTab[] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+
+void Delay(unsigned int xms);
+unsigned char MatrixKey(void);          // 见第 6 课
+
+void Nixie(unsigned char pos, unsigned char num)
+{
+    P2 = (P2 & 0xE3) | ((8 - pos) << 2);
+    P0 = SegTab[num];
+    Delay(1);
+    P0 = 0x00;
+}
+
+void main(void)
+{
+    unsigned int pwd = 0;
+    unsigned char count = 0, k, i;
+    while (1)
+    {
+        k = MatrixKey();
+        if (k >= 1 && k <= 10 && count < 4)
+        {
+            pwd = pwd * 10 + (k % 10);  // 10 号键代表 0
+            count++;
+        }
+        if (k == 11)
+        {
+            if (count == 4 && pwd == 2580) P2 = 0x00;
+            else for (i = 0; i < 6; i++) { P2_0 = !P2_0; Delay(200); }
+            pwd = 0; count = 0;
+        }
+        if (k == 12) { pwd = 0; count = 0; P2 = 0xFF; }
+        Nixie(5, pwd / 1000 % 10);
+        Nixie(6, pwd / 100 % 10);
+        Nixie(7, pwd / 10 % 10);
+        Nixie(8, pwd % 10);
+    }
+}
+
+=== task exticount
+s: exti
+t: 用外部中断数按键次数
+lv: 基础
+check: 每按一次 K3，LED 显示的二进制数加 1；主循环里同时跑一个每 500 ms 翻转的 LED8，两者互不影响。
+::req
+K3（P3.2）配置为外部中断 0 下降沿触发。中断里只让一个计数变量加 1；主循环负责把计数值显示在 LED1～LED7（二进制），并让 LED8 每 500 ms 翻转一次。
+::hint
+计数变量加 volatile。显示时 LED8（P2.7）要保留，只改低 7 位：`P2 = (P2 & 0x80) | (~cnt & 0x7F);`。
+::src
+#include <REGX52.H>
+
+volatile unsigned char cnt = 0;
+
+void Delay(unsigned int xms);
+
+void main(void)
+{
+    unsigned char t = 0;
+    IT0 = 1; EX0 = 1; EA = 1;
+    while (1)
+    {
+        P2 = (P2 & 0x80) | (~cnt & 0x7F);
+        Delay(10);
+        if (++t >= 50) { t = 0; P2_7 = !P2_7; }
+    }
+}
+
+void Int0_ISR(void) interrupt 0
+{
+    cnt++;
+}
+
+=== task clock
+s: timer
+t: 定时器电子钟
+lv: 提高
+check: 数码管显示“时-分-秒”（如 12-00-00），每秒加一，走一分钟和手机时间对比误差小于 1 秒。
+::req
+用定时器 0 的 1 ms 中断计时：数 1000 次秒加 1，秒满 60 分加 1，分满 60 时加 1，时满 24 归零。主循环动态扫描 8 位数码管，第 3、6 位显示横杠。
+::hint
+时、分、秒在中断里改，在主循环里读，都要加 volatile。横杠的段码是 0x40（只亮 g 段）。
+::src
+#include <REGX52.H>
+
+unsigned char code SegTab[] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F, 0x40};
+volatile unsigned char Hour = 12, Min = 0, Sec = 0;
+
+void Delay(unsigned int xms);
+void Timer0_Init(void);                 // 1 ms，见第 8 课
+
+void Nixie(unsigned char pos, unsigned char num)
+{
+    P2 = (P2 & 0xE3) | ((8 - pos) << 2);
+    P0 = SegTab[num];
+    Delay(1);
+    P0 = 0x00;
+}
+
+void main(void)
+{
+    Timer0_Init();
+    while (1)
+    {
+        Nixie(1, Hour / 10); Nixie(2, Hour % 10); Nixie(3, 10);
+        Nixie(4, Min / 10);  Nixie(5, Min % 10);  Nixie(6, 10);
+        Nixie(7, Sec / 10);  Nixie(8, Sec % 10);
+    }
+}
+
+void Timer0_ISR(void) interrupt 1
+{
+    static unsigned int ms = 0;
+    TH0 = 0xFC; TL0 = 0x66;
+    if (++ms >= 1000)
+    {
+        ms = 0;
+        if (++Sec >= 60) { Sec = 0; if (++Min >= 60) { Min = 0; if (++Hour >= 24) Hour = 0; } }
+    }
+}
+
+=== task scale
+s: pwm
+t: 蜂鸣器弹奏 do re mi
+lv: 提高
+check: 上电后蜂鸣器依次发出 do、re、mi、fa、sol、la、si 七个音，每个约 0.3 秒，音调逐个升高。
+::req
+用定时器 0 模式 1 产生方波驱动 P2.5 上的无源蜂鸣器。准备一个数组存放 7 个音的定时器初值，主循环依次切换初值并停顿 300 ms。
+::hint
+中音 do～si 的频率约为 523、587、659、698、784、880、988 Hz。初值 = 65536 − (1 ÷ 频率 ÷ 2) ÷ 1.085 μs。例如 la（880 Hz）：半周期 568 μs ÷ 1.085 ≈ 524，初值 65012。
+::src
+#include <REGX52.H>
+
+// 中音 do re mi fa sol la si 的半周期初值 @11.0592MHz
+unsigned int code Tone[7] = {64655, 64751, 64837, 64876, 64948, 65012, 65070};
+volatile unsigned int Reload;
+
+void Delay(unsigned int xms);
+
+void main(void)
+{
+    unsigned char i;
+    TMOD &= 0xF0; TMOD |= 0x01;
+    ET0 = 1; EA = 1;
+    for (i = 0; i < 7; i++)
+    {
+        Reload = Tone[i];
+        TH0 = Reload / 256; TL0 = Reload % 256;
+        TR0 = 1;
+        Delay(300);
+    }
+    TR0 = 0;                    // 停止发声
+    while (1)
+    {
+    }
+}
+
+void Timer0_ISR(void) interrupt 1
+{
+    TH0 = Reload / 256;
+    TL0 = Reload % 256;
+    P2_5 = !P2_5;               // 每半个周期翻转一次
+}
+
+=== task echo
+s: uart
+t: 串口命令控制流水灯速度
+lv: 提高
+check: 电脑发送字符 f，流水灯变快（每步 100 ms）；发送 s，变慢（每步 500 ms）；发送其他字符时回复 "?"。
+::req
+主循环跑流水灯，每步的延时由变量 speed 决定。串口中断接收命令：'f' 把 speed 设为 100，'s' 设为 500，其他字符回送 '?'。
+::hint
+speed 在中断里改、在主循环里用，加 volatile。注意流水灯的 Delay 期间串口中断照样能进来，命令会在下一步生效。
+::src
+#include <REGX52.H>
+
+volatile unsigned int speed = 300;
+
+void Delay(unsigned int xms);
+void UART_Init(void);                   // 见第 10 课
+void UART_SendByte(unsigned char b);
+
+void main(void)
+{
+    unsigned char i;
+    UART_Init();
+    ES = 1; EA = 1;
+    while (1)
+    {
+        for (i = 0; i < 8; i++) { P2 = ~(0x01 << i); Delay(speed); }
+    }
+}
+
+void UART_ISR(void) interrupt 4
+{
+    unsigned char c;
+    if (RI)
+    {
+        RI = 0;
+        c = SBUF;
+        if (c == 'f') speed = 100;
+        else if (c == 's') speed = 500;
+        else UART_SendByte('?');
+    }
+}
+
+=== task savepos
+s: i2c
+t: 掉电保存的计数器
+lv: 提高
+check: 最右边两位数码管显示计数；按 K1 加 1、按 K2 减 1；断电再上电后显示断电前的数值。
+::req
+用数码管最右边两位显示一个 0～99 的计数。每次按键改变计数后，立刻把它写进 AT24C02 的地址 1；上电时先从地址 1 读出来（读到大于 99 的值时从 0 开始）。
+::hint
+本板 LED1、LED2 和 AT24C02 共用 P2.0、P2.1，所以这里不用 LED 显示，改用数码管：数码管选位时只改 P2.2～P2.4，不会碰到 I2C 的两根线。只在数值变化时写 EEPROM，不要每圈都写。
+::src
+#include <REGX52.H>
+
+unsigned char code SegTab[] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+
+void Delay(unsigned int xms);
+void AT24C02_WriteByte(unsigned char addr, unsigned char dat);   // 见第 11 课
+unsigned char AT24C02_ReadByte(unsigned char addr);
+
+void Nixie(unsigned char pos, unsigned char num)
+{
+    P2 = (P2 & 0xE3) | ((8 - pos) << 2);    // 只改第 2～4 位，P2.0/P2.1 保持不动
+    P0 = SegTab[num];
+    Delay(1);
+    P0 = 0x00;
+}
+
+void main(void)
+{
+    unsigned char n = AT24C02_ReadByte(1);
+    if (n > 99) n = 0;
+    while (1)
+    {
+        if (P3_1 == 0)
+        {
+            Delay(20); while (P3_1 == 0); Delay(20);
+            n = (n == 99) ? 0 : n + 1;
+            AT24C02_WriteByte(1, n); Delay(5);
+        }
+        if (P3_0 == 0)
+        {
+            Delay(20); while (P3_0 == 0); Delay(20);
+            n = (n == 0) ? 99 : n - 1;
+            AT24C02_WriteByte(1, n); Delay(5);
+        }
+        Nixie(7, n / 10);
+        Nixie(8, n % 10);
+    }
+}
+
+=== task lap
+s: watch
+t: 给秒表加“计次”功能
+lv: 挑战
+check: 运行中按 K3 记录一次当前时间（最多 3 组，存进 AT24C02 的地址 0～8）；按 K4 依次查看第 1、2、3 组记录，第 3 位显示组号；再按一次回到实时显示。
+::req
+在第 12 课秒表的基础上修改按键功能：K1 开始 / 暂停，K2 清零，K3 计次（保存当前时间到第 n 组，n 在 0～2 之间循环），K4 查看记录。查看记录时，数码管第 3 位（原来的横杠）显示正在查看第几组。
+::hint
+用一个变量 view 表示当前显示什么：0 表示实时时间，1～3 表示第几组记录。主循环根据 view 决定往显示缓冲区填哪组数据。每组 3 个字节，存放地址为 n × 3、n × 3 + 1、n × 3 + 2。本板 LED1、LED2 和 AT24C02 共用引脚，所以组号用数码管显示，不用 LED。
+::src
+// 只列出和第 12 课不同的主循环部分，其余函数保持不变
+void main(void)
+{
+    unsigned char k, n = 0, view = 0, m, s, c;
+    Timer0_Init();
+    while (1)
+    {
+        k = Key();
+        if (k == 1) Running = !Running;
+        if (k == 2) { Running = 0; Min = 0; Sec = 0; Cs = 0; n = 0; }
+        if (k == 3)
+        {
+            AT24C02_WriteByte(n * 3,     Min); Delay(5);
+            AT24C02_WriteByte(n * 3 + 1, Sec); Delay(5);
+            AT24C02_WriteByte(n * 3 + 2, Cs);  Delay(5);
+            n = (n + 1) % 3;
+        }
+        if (k == 4) view = (view + 1) % 4;
+        if (view == 0) { m = Min; s = Sec; c = Cs; }
+        else
+        {
+            m = AT24C02_ReadByte((view - 1) * 3);
+            s = AT24C02_ReadByte((view - 1) * 3 + 1);
+            c = AT24C02_ReadByte((view - 1) * 3 + 2);
+        }
+        NixieBuf[1] = m / 10; NixieBuf[2] = m % 10;
+        NixieBuf[3] = view ? view : 11;         // 查看记录时显示组号，否则显示横杠
+        NixieBuf[4] = s / 10; NixieBuf[5] = s % 10;
+        NixieBuf[7] = c / 10; NixieBuf[8] = c % 10;
+    }
+}

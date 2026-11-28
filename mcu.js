@@ -9,6 +9,11 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const U = window.MCU, DEMOS = window.MCU_DEMOS || [];
 if (!U) return;
 const L = U.lessons, CODE = U.code, GLOSS = U.gloss || {}, QUIZ = U.quiz || [], TASKS = U.tasks || [];
+/* 界面用词：单片机课程用默认值，编程语言 / 前端课程在内容文件的 meta 里用 word: 键 | 值 覆盖 */
+const W = Object.assign({ boardEn: 'BOARD', boardH: '本单元默认的板子', specsH: '芯片参数', pinsH: '本站例程用到的引脚', pinCols: '外设|引脚|说明',
+  labCall: '在实验台里单步执行这段程序，看引脚、寄存器和波形怎么变化。', tasksEn: 'HANDS-ON / 上板任务',
+  tasksP: '每个任务都写清了要求和验收标准。先自己写、下载到板子上看现象，做不出来再看提示，最后才看参考代码。做完自己打勾，记录保存在本机。',
+  taskDone: '我在板子上做出来了', hw: '接线' }, U.words || {});
 const GTERMS = Object.keys(GLOSS).filter(k => k.length >= 2).sort((a, b) => b.length - a.length);
 let TERM_CTX = null;
 const ic = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -25,7 +30,7 @@ let tt = 0; const toast = m => { const t = $('#toast'); t.textContent = m; t.cla
 function rich(t) {
   if (!t) return '';
   const wrapTerms = txt => { if (!TERM_CTX) return txt; const hold = []; for (const k of TERM_CTX.list) { if (TERM_CTX.seen.has(k)) continue; const at = txt.indexOf(k); if (at < 0) continue; TERM_CTX.seen.add(k); hold.push('<button type="button" class="term" data-term="' + k + '">' + k + '</button>'); txt = txt.slice(0, at) + '\u0001' + (hold.length - 1) + '\u0002' + txt.slice(at + k.length); } return txt.replace(/\u0001(\d+)\u0002/g, (m, n) => hold[+n]); };
-  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : wrapTerms(seg)).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
+  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : wrapTerms(seg).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
   const out = [];
   for (const blk of String(t).split(/(```[\s\S]*?```)/)) {
     if (blk.startsWith('```')) { out.push('<pre class="mini-code">' + esc(blk.replace(/^```\n?|\n?```$/g, '')) + '</pre>'); continue; }
@@ -37,7 +42,34 @@ function rich(t) {
   }
   return out.join('');
 }
-const KW = /\b(unsigned|signed|char|int|long|short|void|const|static|volatile|return|while|for|if|else|switch|case|default|break|continue|sbit|sfr|bit|code|xdata|idata|data|interrupt|using|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|struct|typedef|enum|sizeof|extern|define|include)\b/g;
+const KW = /\b(unsigned|signed|char|int|long|short|void|const|static|volatile|return|while|for|if|else|switch|case|default|break|continue|sbit|sfr|bit|code|xdata|idata|data|interrupt|using|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|struct|typedef|enum|sizeof|extern|define|include|do|goto|bool|true|false|NULL)\b/g;
+const KW_CPP = /\b(using|namespace|std|class|public|private|template|typename|auto|new|delete|nullptr|vector|string|map|set|pair|cin|cout|endl|bool|true|false)\b/g;
+const KW_PY = /\b(def|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|import|from|as|class|try|except|finally|raise|with|lambda|pass|break|continue|global|yield|print|range|len|self)\b/g;
+const KW_JS = /\b(const|let|var|function|return|if|else|for|while|of|in|new|class|this|async|await|try|catch|finally|throw|import|export|from|default|true|false|null|undefined|typeof|document|window|console)\b/g;
+/* 按语言高亮：注释、字符串、关键字。先把注释和字符串挖出来占位，免得关键字替换伤到它们 */
+function hl(src, lang) {
+  lang = String(lang || U.lang || 'C').toLowerCase();
+  const py = /python|py/.test(lang), html = /html/.test(lang) && !/js/.test(lang), css = /^css/.test(lang), js = /javascript|js|json/.test(lang) || (!py && !html && !css && /node/.test(lang)), cpp = /c\+\+|cpp/.test(lang);
+  if (/^c\b|keil|c51|hal|arm/.test(lang) && !cpp && !py && !js) return hlC(src);
+  const hold = [], put = (cls, t) => '\u0000' + (hold.push('<' + (cls === 'cm' ? 'em' : 'b') + ' class="' + cls + '">' + t + '</' + (cls === 'cm' ? 'em' : 'b') + '>') - 1) + '\u0000';
+  let t = esc(src);
+  if (html) {
+    t = t.replace(/&lt;!--[\s\S]*?--&gt;/g, m => put('cm', m))
+      .replace(/(&quot;[^&\n]*?&quot;|&#39;[^&\n]*?&#39;)/g, m => put('st', m))
+      .replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, (m, a, b) => a + put('kw', b))
+      .replace(/\s([a-zA-Z-:@]+)(=)/g, (m, a, b) => ' ' + put('fn', a) + b);
+  } else if (css) {
+    t = t.replace(/\/\*[\s\S]*?\*\//g, m => put('cm', m)).replace(/([a-z-]+)(\s*:)(?![^{]*\{)/g, (m, a, b) => put('fn', a) + b).replace(/(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|fr|s|ms)\b)/g, m => put('st', m));
+  } else {
+    const com = py ? /#.*$/gm : /\/\/.*$|\/\*[\s\S]*?\*\//gm;
+    t = t.replace(/(&quot;(?:[^&\n]|&(?!quot;))*?&quot;|&#39;(?:[^&\n]|&(?!#39;))*?&#39;|`[^`]*`)/g, m => put('st', m));
+    t = t.replace(com, m => put('cm', m));
+    if (!py) t = t.replace(/^(\s*)(#\s*\w+.*)$/gm, (m, a, b) => a + put('pp', b));
+    t = t.replace(py ? KW_PY : js ? KW_JS : KW, m => put('kw', m));
+    if (cpp) t = t.replace(KW_CPP, m => put('kw', m));
+  }
+  return t.replace(/\u0000(\d+)\u0000/g, (m, k) => hold[+k]).replace(/\u0000(\d+)\u0000/g, (m, k) => hold[+k]);
+}
 function hlC(src) {
   return esc(src).split('\n').map(line => {
     const i = line.indexOf('//'); let code = i >= 0 ? line.slice(0, i) : line; const com = i >= 0 ? line.slice(i) : '';
@@ -48,9 +80,9 @@ function hlC(src) {
 }
 function codeBlock(key) {
   const c = CODE[key]; if (!c) return '';
-  const head = '<div class="task-box"><p class="ip-label">' + (c.kind || '任务') + '</p><b>' + esc(c.t) + '</b>' + rich(c.task) + (c.hw ? '<p class="hw"><span>接线</span>' + esc(c.hw) + '</p>' : '') + '</div>';
-  const box = '<div class="codebox"><div class="code-head"><span>' + esc(c.lang || U.lang) + (c.file ? ' · ' + esc(c.file) : '') + '</span><button class="copy" data-copy="' + key + '">复制</button></div><pre class="code">' + hlC(c.src) + '</pre></div>';
-  const alt = c.alt && CODE[c.alt] ? '<details class="alt-code"><summary>' + esc(CODE[c.alt].t) + '</summary>' + (CODE[c.alt].task ? rich(CODE[c.alt].task) : '') + '<div class="codebox"><div class="code-head"><span>' + esc(CODE[c.alt].lang || '') + '</span><button class="copy" data-copy="' + c.alt + '">复制</button></div><pre class="code">' + hlC(CODE[c.alt].src) + '</pre></div></details>' : '';
+  const head = '<div class="task-box"><p class="ip-label">' + (c.kind || '任务') + '</p><b>' + esc(c.t) + '</b>' + rich(c.task) + (c.hw ? '<p class="hw"><span>' + esc(W.hw) + '</span>' + esc(c.hw) + '</p>' : '') + '</div>';
+  const box = '<div class="codebox"><div class="code-head"><span>' + esc(c.lang || U.lang) + (c.file ? ' · ' + esc(c.file) : '') + '</span><button class="copy" data-copy="' + key + '">复制</button></div><pre class="code">' + hl(c.src, c.lang) + '</pre></div>';
+  const alt = c.alt && CODE[c.alt] ? '<details class="alt-code"><summary>' + esc(CODE[c.alt].t) + '</summary>' + (CODE[c.alt].task ? rich(CODE[c.alt].task) : '') + '<div class="codebox"><div class="code-head"><span>' + esc(CODE[c.alt].lang || '') + '</span><button class="copy" data-copy="' + c.alt + '">复制</button></div><pre class="code">' + hl(CODE[c.alt].src, CODE[c.alt].lang) + '</pre></div></details>' : '';
   return head + box + (c.after ? '<div class="after-code">' + rich(c.after) + '</div>' : '') + alt;
 }
 
@@ -87,10 +119,10 @@ function renderRoute() {
   $('#route-grid').innerHTML = U.units.map((u, k) => '<section class="route-unit c-' + u.color + '"><header><span>单元 0' + (k + 1) + '</span><h3>' + esc(u.name) + '</h3></header><ol>' + L.map((s, i) => ({ s, i })).filter(x => x.s.unit === k).map(({ s, i }) => '<li><button data-go="' + i + '"><span>' + tag(i) + ' ' + esc(s.title) + '</span><small>' + (rec.done.includes(i) ? '已完成 ✓' : '已开放 →') + '</small></button></li>').join('') + '</ol></section>').join('');
 }
 function renderBoard() {
-  const B = U.board; if (!B) return;
-  $('#board').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">BOARD / 本单元默认的板子</p><h2>' + esc(B.title) + '</h2>' + rich(B.intro) + '</div></div>' +
-    '<div class="board-grid"><div class="board-specs"><h3>芯片参数</h3><dl>' + B.specs.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></div>' +
-    '<div class="board-pins"><h3>本站例程用到的引脚</h3><div class="map-scroll"><table class="range-table"><tr><th>外设</th><th>引脚</th><th>说明</th></tr>' + B.pins.map(r => '<tr><td>' + esc(r[0]) + '</td><td><code>' + esc(r[1]) + '</code></td><td>' + esc(r[2]) + '</td></tr>').join('') + '</table></div><p class="subtle">' + esc(B.note) + '</p></div></div>';
+  const B = U.board; if (!B) return; const PC = W.pinCols.split('|');
+  $('#board').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">' + esc(W.boardEn) + ' / ' + esc(W.boardH) + '</p><h2>' + esc(B.title) + '</h2>' + rich(B.intro) + '</div></div>' +
+    '<div class="board-grid"><div class="board-specs"><h3>' + esc(W.specsH) + '</h3><dl>' + B.specs.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></div>' +
+    '<div class="board-pins' + (/^(c51|stm32)$/.test(U.id) ? '' : ' pin-cards') + '"><h3>' + esc(W.pinsH) + '</h3><div class="map-scroll"><table class="range-table"><tr>' + PC.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>' + B.pins.map(r => '<tr><td data-l="' + esc(PC[0] || '') + '">' + esc(r[0]) + '</td><td data-l="' + esc(PC[1] || '') + '"><code>' + esc(r[1]) + '</code></td><td data-l="' + esc(PC[2] || '') + '">' + esc(r[2]) + '</td></tr>').join('') + '</table></div><p class="subtle">' + esc(B.note) + '</p></div></div>';
 }
 
 /* ---------- 学习 ---------- */
@@ -112,8 +144,8 @@ function lesson(i, scroll = true) {
     '<div class="lesson-meta"><span>本课目标</span><p>' + esc(s.aim) + '</p><span>本课核心概念</span><dl class="concepts">' + s.concepts.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + ic(v) + '</dd></div>').join('') + '</dl></div>' +
     thinkBox + '<div class="guide-body">' + body + '</div>' + glossBox +
     '<div class="pitfalls"><h3>常见坑</h3><ul>' + s.pit.map(p => '<li>' + rich(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>' +
-    (labs.length ? '<div class="lab-call"><p><strong>动手</strong>　' + esc(s.lab || '在实验台里单步执行这段程序，看引脚、寄存器和波形怎么变化。') + '</p><div class="row">' + labs.map((d, k) => '<button data-lab="' + d.id + '"' + (k ? '' : ' class="primary"') + '>' + esc(d.tab) + (k ? '' : ' <span>↗</span>') + '</button>').join('') + '</div></div>' : '') +
-    '<div class="res-grid one"><section><h3>配套视频 <small>已打开核对标题、作者与集数；讲法不同可以对照着看</small></h3>' + (s.videos || []).map(v => '<a class="res" href="' + v.u + '" target="_blank" rel="noopener"><b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + (v.d ? ' · ' + esc(v.d) : '') + '</small><span>' + esc(v.n) + '</span></a>').join('') + '</section></div>' +
+    (labs.length ? '<div class="lab-call"><p><strong>动手</strong>　' + esc(s.lab || W.labCall) + '</p><div class="row">' + labs.map((d, k) => '<button data-lab="' + d.id + '"' + (k ? '' : ' class="primary"') + '>' + esc(d.tab) + (k ? '' : ' <span>↗</span>') + '</button>').join('') + '</div></div>' : '') +
+    ((s.videos || []).length ? '<div class="res-grid one"><section><h3>配套视频 <small>已打开核对标题、作者与集数；讲法不同可以对照着看</small></h3>' + (s.videos || []).map(v => '<a class="res" href="' + v.u + '" target="_blank" rel="noopener"><b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + (v.d ? ' · ' + esc(v.d) : '') + '</small><span>' + esc(v.n) + '</span></a>').join('') + '</section></div>' : '') +
     '<div class="stage-practice"><h3>检验一下</h3><fieldset class="mini-question"><legend>' + esc(s.quiz.q) + '</legend>' + s.quiz.o.map((o, n) => '<label><input type="radio" name="sq" value="' + n + '"' + (done && n === s.quiz.a ? ' checked' : '') + '> ' + esc(o) + '</label>').join('') + '</fieldset><button id="verify">确认</button><p id="sfb" role="status">' + (done ? '本课已完成 ✓' : '') + '</p></div>' +
     '<div class="lesson-foot">' + (i > 0 ? '<button data-lesson="' + (i - 1) + '">← ' + label(i - 1) + '</button>' : '<button disabled>← 上一课</button>') + (i < L.length - 1 ? '<button class="primary" data-lesson="' + (i + 1) + '">' + label(i + 1) + ' <span>→</span></button>' : '<button class="primary" data-view="practice">去练习 <span>→</span></button>') + '</div>';
   if (scroll) $('#lesson').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -176,7 +208,7 @@ function renderLab() {
   const f = frames[fi], c = demo.cfg;
   const cnt = {}, seq = []; for (let k = 0; k <= fi; k++) { const Ln = frames[k].line; if (Ln === undefined || Ln === null || Ln < 0) continue; cnt[Ln] = (cnt[Ln] || 0) + 1; if (seq[seq.length - 1] !== Ln) seq.push(Ln); }
   $('#code-title').textContent = demo.title;
-  $('#lab-code').innerHTML = demo.code(c).map((ln, k) => '<span class="cl' + (k === f.line ? ' cur' : '') + (cnt[k] ? ' ran' : '') + '"><b class="g" title="这一行已经执行了 ' + (cnt[k] || 0) + ' 次">' + (cnt[k] ? '×' + cnt[k] : '') + '</b><i class="ln">' + (k + 1) + '</i>' + hlC(ln) + '</span>').join('');
+  $('#lab-code').innerHTML = demo.code(c).map((ln, k) => '<span class="cl' + (k === f.line ? ' cur' : '') + (cnt[k] ? ' ran' : '') + '"><b class="g" title="这一行已经执行了 ' + (cnt[k] || 0) + ' 次">' + (cnt[k] ? '×' + cnt[k] : '') + '</b><i class="ln">' + (k + 1) + '</i>' + hl(ln, demo.lang) + '</span>').join('');
   const tail = seq.slice(-9);
   $('#code-trace').innerHTML = tail.length ? '<b>执行路线</b>' + (seq.length > tail.length ? '<span class="tr-more">…</span>' : '') + tail.map((Ln, q) => { const pv = q ? tail[q - 1] : (seq.length > tail.length ? seq[seq.length - tail.length - 1] : null); const j = pv === null ? '' : Ln < pv ? '<span class="tr-j back" title="跳回前面">↺</span>' : Ln > pv + 1 ? '<span class="tr-j fwd" title="跳过了中间几行">↷</span>' : '<span class="tr-j">→</span>'; return j + '<span class="tr-l' + (q === tail.length - 1 ? ' now' : '') + '">' + (Ln + 1) + '</span>'; }).join('') : '<b>执行路线</b><span class="tr-more">还没开始</span>';
   const VD = demo.doc || {};
@@ -208,8 +240,8 @@ function renderPractice() {
   $('#mcu-filter').innerHTML = '<button data-filter="-1" class="' + (filter === -1 ? 'active' : '') + '">全部</button>' + (wrong ? '<button data-filter="w" class="' + (filter === 'w' ? 'active' : '') + '">只看答错</button>' : '') + L.map((s, i) => QUIZ.some(q => q.s === i) ? '<button data-filter="' + i + '" class="' + (filter === i ? 'active' : '') + '">' + tag(i) + ' ' + esc(s.short || s.title) + '</button>' : '').join('');
   $('#mcu-quiz').innerHTML = QUIZ.map((q, k) => ({ q, k })).filter(({ q, k }) => filter === -1 || (filter === 'w' ? rec.ans[k] === false : q.s === filter)).map(({ q, k }) => '<form class="drill-card algo-q' + (rec.ans[k] === true ? ' ok' : rec.ans[k] === false ? ' bad' : '') + '" data-k="' + k + '"><p class="question-topic">' + label(q.s) + ' · ' + esc(L[q.s].title) + '</p><fieldset><legend>' + (k + 1) + '. ' + esc(q.q) + '</legend>' + (q.num ? '<input type="number" step="any" name="v" required aria-label="答案">' + (q.unit ? ' <span class="unit">' + esc(q.unit) + '</span>' : '') : q.o.map((o, n) => '<label><input type="radio" name="v" value="' + n + '" required> ' + esc(o) + '</label>').join('')) + '</fieldset><button type="submit">核对</button><div class="drill-result" role="status"></div></form>').join('') || '<p class="empty">没有符合条件的题目。</p>';
   const ts = TASKS.filter(t => filter === -1 || filter === 'w' || t.s === filter);
-  $('#mcu-tasks').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">HANDS-ON / 上板任务</p><h2>动手任务 <small>' + TASKS.length + ' 个</small></h2><p>每个任务都写清了要求和验收标准。先自己写、下载到板子上看现象，做不出来再看提示，最后才看参考代码。做完自己打勾，记录保存在本机。</p></div></div>' +
-    ts.map(t => '<details class="pcard task-card' + (rec.tasks.includes(t.id) ? ' done' : '') + '"><summary><span class="oj">' + tag(t.s) + '</span><b>' + esc(t.t) + '</b><em>' + esc(t.lv) + '</em></summary><div class="pbody"><div class="pst">' + rich(t.req) + '<dl><dt>验收</dt><dd>' + esc(t.check) + '</dd></dl></div>' + (t.hint ? '<details class="hint"><summary>提示（先自己想）</summary>' + rich(t.hint) + '</details>' : '') + '<details class="hint"><summary>参考代码（做完再看）</summary><div class="codebox"><div class="code-head"><span>' + esc(U.lang) + '</span><button class="copy" data-copy="' + t.id + '">复制</button></div><pre class="code">' + hlC(t.src) + '</pre></div></details><label class="inline task-done"><input type="checkbox" data-task="' + t.id + '"' + (rec.tasks.includes(t.id) ? ' checked' : '') + '> 我在板子上做出来了</label></div></details>').join('');
+  $('#mcu-tasks').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">' + esc(W.tasksEn) + '</p><h2>动手任务 <small>' + TASKS.length + ' 个</small></h2><p>' + esc(W.tasksP) + '</p></div></div>' +
+    ts.map(t => '<details class="pcard task-card' + (rec.tasks.includes(t.id) ? ' done' : '') + '"><summary><span class="oj">' + tag(t.s) + '</span><b>' + esc(t.t) + '</b><em>' + esc(t.lv) + '</em></summary><div class="pbody"><div class="pst">' + rich(t.req) + '<dl><dt>验收</dt><dd>' + esc(t.check) + '</dd></dl></div>' + (t.hint ? '<details class="hint"><summary>提示（先自己想）</summary>' + rich(t.hint) + '</details>' : '') + '<details class="hint"><summary>参考代码（做完再看）</summary><div class="codebox"><div class="code-head"><span>' + esc(t.lang || U.lang) + '</span><button class="copy" data-copy="' + t.id + '">复制</button></div><pre class="code">' + hl(t.src, t.lang) + '</pre></div></details><label class="inline task-done"><input type="checkbox" data-task="' + t.id + '"' + (rec.tasks.includes(t.id) ? ' checked' : '') + '> ' + esc(W.taskDone) + '</label></div></details>').join('');
 }
 $('#practice').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { filter = b.dataset.filter === 'w' ? 'w' : +b.dataset.filter; renderPractice(); } });
 $('#practice').addEventListener('change', e => { const t = e.target.dataset.task; if (!t) return; rec.tasks = rec.tasks.filter(x => x !== t); if (e.target.checked) rec.tasks.push(t); save(); e.target.closest('.task-card').classList.toggle('done', e.target.checked); const s = $('#mcu-summary div:last-child b'); if (s) s.textContent = rec.tasks.length + ' / ' + TASKS.length; });
@@ -223,6 +255,7 @@ $('#practice').addEventListener('submit', e => {
 /* ---------- 启动 ---------- */
 renderBoard(); if (window.MCU_HERO) MCU_HERO($('#hero-box'), $('#hero-cap'), () => cur === 'route'); renderLabNav(); renderConfig(); renderLabProb(); resetLab(); meter();
 lesson((L.findIndex((s, i) => !rec.done.includes(i)) + L.length) % L.length, false);
-go(location.hash.slice(1) || 'route', false);
+{ const dl = location.hash.match(/^#learn-(\d+)$/); /* 站内深链：clang.html#learn-11 直接打开第 12 课 */
+  if (dl && L[+dl[1]]) { lesson(+dl[1], false); go('learn', false); history.replaceState(null, '', '#learn'); } else go(location.hash.slice(1) || 'route', false); }
 window.IKTmcu = { go, lesson, openDemo, frames: () => frames };
 })();

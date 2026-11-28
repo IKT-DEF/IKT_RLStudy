@@ -82,6 +82,7 @@
     picker();
     var out = $('#route-out'), M = S.MAJORS[major];
     document.body.classList.toggle('route-on', !!M);
+    if (M) document.body.setAttribute('data-major', major); else document.body.removeAttribute('data-major');
     [].forEach.call(document.querySelectorAll('.dv, .mn'), function (el) { el.classList.remove('hl'); });
     if (!M) { out.innerHTML = '<p class="ro-empty">还没有选专业。选一个，这里会列出建议的学习顺序。</p>'; return; }
     var used = {};

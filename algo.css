@@ -416,3 +416,5 @@ button.term:focus-visible{outline:2px solid #b08d3c;outline-offset:1px}
 .fig-cap .key{display:inline-block;width:14px;height:10px;border-radius:2px;margin:0 4px 0 2px;vertical-align:-1px}
 .fig-cap .k-from{background:#fbe1d6;border:1.5px solid #c5462c}.fig-cap .k-keep{background:#dbe9ea;border:1.5px solid #4e7f86}.fig-cap .k-pend{background:#f1efe6;border:1.5px dashed #29292560}
 .fig-cap span.key+*{margin-right:6px}
+
+.route-tip{margin:10px 0 0;padding:9px 12px;font-size:13px;line-height:1.7;background:#f4ecd3;border-left:3px solid #cdb660}.route-tip a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}

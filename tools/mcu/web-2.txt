@@ -1,0 +1,346 @@
+=== lesson webfetch
+title: fetch、异步与 JSON
+short: 异步与数据
+unit: 3
+q: 网页怎么在不刷新的情况下从服务器拿数据？为什么代码要写 await？
+aim: 理解同步和异步的区别；会用 fetch + async/await 请求 JSON 数据；会处理加载中、失败和空数据三种状态；知道跨域（CORS）是什么；明白 API Key 为什么不能写在前端代码里。
+concept: 异步 | 网络请求要等一段时间。JS 不会停下来干等，而是先去做别的事，数据到了再回来处理，页面因此不会卡住。
+concept: Promise | 代表“将来会有结果”的对象。结果可能成功（resolve），也可能失败（reject）。
+concept: async / await | 让异步代码写起来像同步代码：在 async 函数里，`await` 会等 Promise 有结果后再继续往下执行。
+concept: JSON | 文本格式的数据，和 JS 的对象、数组写法几乎一样。`res.json()` 把响应解析成 JS 对象。
+concept: CORS | 跨域资源共享。浏览器默认不允许网页读取别的域名返回的数据，除非对方服务器明确允许。
+think: 请求失败了，页面会显示什么？ | 每个请求都要考虑三种状态：加载中、成功、失败。失败时给用户看得懂的提示，而不是一片空白。
+think: 这个接口需要密钥吗？ | 需要密钥的接口不能直接在前端调用——前端代码任何人都能看到。要么用不需要密钥的公开接口，要么自己写一个后端来转发请求。
+pit: 忘了写 await：拿到的是 Promise 对象而不是数据，打印出来是 `Promise { <pending> }`。
+pit: 直接双击打开 HTML 文件时 fetch 本地 JSON 失败：file:// 协议下浏览器会拦截请求。用 VS Code 的 Live Server 或 `python -m http.server` 开一个本地服务器。
+pit: 以为 fetch 遇到 404 会进 catch：fetch 只有网络错误才会 reject，404、500 都算“成功收到响应”。要自己检查 `res.ok`。
+pit: 把 API Key 写进前端 JS：打开开发者工具就能看到，被盗用后产生的费用由你承担。
+lab: 在实验台里看 await 前后代码的执行顺序：哪些行先打印，数据什么时候到。
+quiz: fetch 请求的接口返回了 404，下面哪种说法正确？ | fetch 会抛出异常，进入 catch ;; fetch 正常返回，res.ok 为 false ;; 浏览器会自动重试 ;; res.json() 一定会成功 | 1 | fetch 只在网络层面失败时才 reject；HTTP 错误状态码需要通过 res.ok 或 res.status 自己判断。
+::body
+## 加载课程列表
+下面的例子从同一目录下的 `courses.json` 读取课程列表并显示。需要用本地服务器打开（VS Code 里右键 HTML 文件，选择 “Open with Live Server”）。
+
+@code wfetch
+
+## 执行顺序
+`await` 只会暂停当前这个 async 函数，不会冻结整个页面。实验台的“异步时间线”演示了这一点：await 之后的代码要等数据回来才执行，而函数外面的代码会先运行。
+
+## 公开接口与 API Key
+很多开放数据接口不需要密钥，可以直接在前端调用（比如一些天气、汇率、开放学术数据的接口，使用前看清它的使用条款和调用频率限制）。
+
+需要 API Key 的服务（包括大模型 API）绝对不要把 Key 写进前端代码或者上传到 GitHub。正确的做法是写一个后端：前端请求你的后端，后端带着 Key 去请求第三方服务。科学考察科「AI 做项目」指南里有这种结构的说明。
+
+=== code wfetch
+t: 读取 JSON 并渲染列表
+file: courses.html
+lang: HTML
+kind: 示例
+task:
+从 courses.json 读取数据，显示“加载中…”；成功后渲染成列表；请求失败时显示错误提示。在同一个文件夹里新建 courses.json，内容为：`[{"name":"C 语言","lessons":12},{"name":"Python","lessons":12},{"name":"前端开发","lessons":12}]`
+after:
+`try / catch` 同时兜住了网络错误、`res.ok` 为 false 时主动抛出的错误，以及 JSON 格式不对导致的解析错误。
+
+把 courses.json 改名或者写错一个逗号，刷新页面，就能看到错误状态。
+src:
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>课程列表</title>
+  <style>
+    body { max-width: 480px; margin: 40px auto; padding: 0 16px; font-family: system-ui, sans-serif; }
+    .error { color: #b3261e; }
+  </style>
+</head>
+<body>
+  <h1>课程列表</h1>
+  <p id="status">加载中…</p>
+  <ul id="list"></ul>
+
+  <script>
+    const status = document.querySelector("#status");
+    const list = document.querySelector("#list");
+
+    async function load() {
+      try {
+        const res = await fetch("courses.json");
+        if (!res.ok) throw new Error("服务器返回 " + res.status);
+        const courses = await res.json();
+        if (courses.length === 0) {
+          status.textContent = "暂时没有课程";
+          return;
+        }
+        for (const c of courses) {
+          const li = document.createElement("li");
+          li.textContent = `${c.name}（${c.lessons} 课）`;
+          list.append(li);
+        }
+        status.textContent = `共 ${courses.length} 门课程`;
+      } catch (err) {
+        status.textContent = "加载失败：" + err.message;
+        status.className = "error";
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
+
+=== lesson webstore
+title: 本地存储与小项目
+short: 本地存储
+unit: 3
+q: 刷新页面后，怎么让用户写的内容不丢失？
+aim: 会用 localStorage 保存和读取数据；会用 JSON.stringify / JSON.parse 存取对象和数组；理解“状态 → 渲染”的写法；能做一个可以保存、删除、导出的便签小项目；了解本地存储的局限。
+concept: localStorage | 浏览器给每个网站提供的一小块本地存储空间（通常约 5MB），关闭浏览器后数据仍然保留。
+concept: 只能存字符串 | localStorage 的值必须是字符串。存数组和对象要先 JSON.stringify，读取后再 JSON.parse。
+concept: 状态 | 程序当前的数据，比如便签数组。页面显示的内容应该完全由状态决定。
+concept: 渲染函数 | 根据状态重新生成页面内容的函数。每次状态改变：修改状态 → 保存 → 调用渲染函数。
+concept: 同源 | 协议、域名、端口都相同才算同一个网站。不同网站的 localStorage 互相看不到。
+think: 页面上显示的内容和数据一致吗？ | 不要一会儿改数组、一会儿直接改 DOM。统一“改状态 → 重新渲染”，就不会出现两边对不上的问题。
+think: 这些数据适合放在本地吗？ | 换个浏览器、清除浏览器数据，localStorage 就没了；也不能在多台设备之间同步。重要的数据要提供导出，或者存到服务器。
+pit: 直接 `localStorage.setItem("notes", notes)`：数组被转成了 "a,b,c" 这样的字符串，读回来就不是数组了。
+pit: 读取时 JSON.parse 出错：第一次打开时还没有数据，getItem 返回 null。用 `JSON.parse(... ) ?? []` 给默认值，并用 try 包起来。
+pit: 在 localStorage 里存密码、令牌等敏感信息：页面上的任何脚本都能读到它。
+lab: 在实验台里添加便签、刷新页面、再清除站点数据，看内存里的状态和 localStorage 里的字符串分别怎么变化。
+quiz: 刷新页面后，下面哪种数据还在？ | 普通 JS 变量里的数组 ;; localStorage 里保存的字符串 ;; 没有保存的输入框内容 ;; 控制台里打印过的内容 | 1 | 刷新会重新运行所有脚本，内存里的变量都会重置；localStorage 保存在浏览器里，刷新后仍然存在。
+::body
+## 一个可以保存的便签
+@code wnotes
+
+## 状态 → 渲染
+这个小项目的结构值得记住，它也是 React、Vue 等前端框架的核心思想：
+1. 用一个变量保存所有数据（状态）。
+2. 写一个 render() 函数，根据状态生成页面。
+3. 用户操作时只修改状态，然后保存、调用 render()。
+
+## 导出
+本地数据随时可能被清除。示例里的“导出”按钮把便签保存成一个 .json 文件下载下来，这是给用户的“保险”。
+
+=== code wnotes
+t: 便签：保存、删除、导出
+file: notes.html
+lang: HTML
+kind: 示例
+task:
+输入便签内容后点“保存”，便签显示在下方并写入 localStorage；刷新页面后便签仍在；每条便签可以删除；“导出”把所有便签下载为 notes.json。
+after:
+`load()` 用 try 包住 JSON.parse：数据被损坏或者第一次打开时，都回退到空数组，页面不会因此出错。
+
+导出用到了 Blob 和一个临时的 `<a download>` 链接：先把字符串包装成文件对象，再模拟点击下载。
+src:
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>便签</title>
+  <style>
+    body { max-width: 480px; margin: 32px auto; padding: 0 16px; font-family: system-ui, sans-serif; }
+    textarea { width: 100%; height: 70px; box-sizing: border-box; }
+    .note { display: flex; justify-content: space-between; gap: 8px; padding: 10px; margin-top: 8px; background: #fff7d6; border-radius: 6px; }
+    .note p { margin: 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>便签</h1>
+  <textarea id="text" placeholder="写点什么"></textarea>
+  <button id="save">保存</button>
+  <button id="export">导出</button>
+  <div id="notes"></div>
+
+  <script>
+    const KEY = "ikt-notes";
+    const box = document.querySelector("#notes");
+    const text = document.querySelector("#text");
+
+    function load() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY)) ?? [];
+      } catch {
+        return [];
+      }
+    }
+    let notes = load();                       // 状态
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(notes));
+    }
+
+    function render() {
+      box.replaceChildren();
+      notes.forEach((n, i) => {
+        const div = document.createElement("div");
+        div.className = "note";
+        const p = document.createElement("p");
+        p.textContent = n.text;
+        const del = document.createElement("button");
+        del.textContent = "删除";
+        del.addEventListener("click", () => {
+          notes.splice(i, 1);
+          save();
+          render();
+        });
+        div.append(p, del);
+        box.append(div);
+      });
+    }
+
+    document.querySelector("#save").addEventListener("click", () => {
+      const t = text.value.trim();
+      if (!t) return;
+      notes.unshift({ text: t, time: Date.now() });
+      text.value = "";
+      save();
+      render();
+    });
+
+    document.querySelector("#export").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(notes, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "notes.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    render();
+  </script>
+</body>
+</html>
+
+=== lesson webship
+title: 工具链、框架与上线
+short: 工具与上线
+unit: 3
+q: 真实的前端项目是怎么组织的？写好的网站怎么让别人访问到？
+aim: 了解 npm、Vite、前端框架各自解决什么问题；会用 Git 管理代码；会把静态网站部署到 GitHub Pages 等免费托管平台；知道接下来可以往哪些方向深入；了解用 AI 辅助做网站时应该怎样分工。
+concept: Node.js 与 npm | Node.js 让 JS 能在电脑上直接运行；npm 是它的包管理器，用来安装别人写好的库和工具。
+concept: Vite | 前端开发服务器和打包工具：保存代码后页面立即更新，发布前把代码压缩、合并成少量文件。
+concept: 前端框架 | React、Vue 等。用“组件”组织页面，状态改变时自动更新界面（就是上一课“状态 → 渲染”的自动化版本）。
+concept: Git | 版本管理工具：记录每次修改，可以回退、可以多人协作。GitHub 是托管 Git 仓库的网站。
+concept: 静态托管 | 只包含 HTML、CSS、JS、图片的网站，可以免费放在 GitHub Pages 等平台上，得到一个公开网址。
+think: 我的项目需要框架吗？ | 几个页面、交互不多的网站，原生 HTML/CSS/JS 就够了，比如你正在看的这个学习站。页面多、状态复杂、多人协作时，框架的优势才明显。
+think: 网站需要后端吗？ | 只展示内容、数据存在浏览器里：不需要，静态托管即可。需要登录、多人共享数据、调用带密钥的 API：需要后端。
+pit: 把 node_modules 文件夹传到 GitHub：体积巨大且没有必要。写进 .gitignore，别人用 `npm install` 重新安装。
+pit: 把 .env、API Key、密码提交进 Git 仓库：即使后来删掉，历史记录里依然存在。提交前检查 `git status`，敏感文件写进 .gitignore。
+pit: 部署后页面空白：常见原因是资源路径写成了绝对路径（以 / 开头），而网站部署在子目录下。用相对路径，或者按托管平台的说明配置 base。
+lab: 在实验台里看一次 git add → commit → push → 自动部署的流程，每一步改变了什么。
+quiz: 下面哪个文件最不应该提交到公开的 Git 仓库？ | index.html ;; package.json ;; 存放 API Key 的 .env 文件 ;; README.md | 2 | .env 通常保存密钥和密码，应写进 .gitignore。即使删除，Git 历史里仍然能找到。
+::body
+## 从零到上线
+@code wdeploy
+
+## 工具链在解决什么问题
+- **npm**：别人写好的库（图表、日期处理、UI 组件）一条命令就能装上，版本记录在 package.json 里。
+- **Vite**：开发时改了代码页面立即更新；发布前把代码打包压缩到 dist 目录，加载更快。
+- **框架**：页面一复杂，手动“改状态 → 重新渲染”就容易出错，React / Vue 让这件事自动完成。建议先把这门课的原生写法练熟，再学框架——框架只是帮你做了你已经理解的事情。
+
+## 用 AI 做网站
+AI 很擅长生成网页代码，但学完这门课你才能判断它写得对不对。比较稳妥的分工是：你来决定页面有哪些功能和结构，让 AI 写具体的代码；每次只改一个功能，改完在浏览器里检查、提交 Git；看不懂的代码让它解释，而不是直接复制。具体方法见科学考察科「AI 做项目」指南。
+
+## 接下来学什么
+- **想做好看的界面**：CSS 动画、设计基础、无障碍（Accessibility）。
+- **想做完整产品**：一个前端框架 + 一门后端（Python 的 Flask / FastAPI，或者 Node.js）+ 数据库。
+- **想做硬件控制面板**：ESP32 网页服务器 + WebSocket，配合工程科的单片机课程。
+- **网安方向**：HTTP 协议细节、Cookie 与会话、同源策略、常见 Web 漏洞的原理与防御，只在授权环境中练习。
+
+=== code wdeploy
+t: Git 与 GitHub Pages 部署
+file: deploy.sh
+lang: Shell
+kind: 示例
+task:
+把一个静态网站（包含 index.html 的文件夹）上传到 GitHub，并通过 GitHub Pages 发布。需要先安装 Git、注册 GitHub 账号，并在 GitHub 网站上新建一个空仓库。下面的命令在项目文件夹里的终端中逐条执行。
+after:
+推送完成后，在 GitHub 仓库的 Settings → Pages 里，把 Source 设为从 main 分支部署，稍等片刻就会得到一个 `https://用户名.github.io/仓库名/` 的网址。平台的界面可能会调整，以官方文档为准。
+
+公开仓库里的所有文件任何人都能看到。提交前用 `git status` 检查，确认没有密钥、密码和个人信息。
+src:
+# 第一次：初始化仓库并提交
+git init
+echo "node_modules/" >> .gitignore
+echo ".env" >> .gitignore
+git add .
+git status                      # 检查将要提交哪些文件
+git commit -m "first version"
+
+# 关联 GitHub 上新建的空仓库并推送（把地址换成你自己的）
+git branch -M main
+git remote add origin https://github.com/你的用户名/my-site.git
+git push -u origin main
+
+# 以后每次修改
+git add .
+git commit -m "说明这次改了什么"
+git push
+
+# 可选：用 Vite 创建一个新项目（需要先安装 Node.js）
+npm create vite@latest my-app
+cd my-app
+npm install
+npm run dev                     # 本地开发服务器
+npm run build                   # 打包到 dist 目录
+
+=== gloss
+HTML | 超文本标记语言，用标签描述网页的结构和内容。
+CSS | 层叠样式表，描述网页元素的外观和布局。
+JavaScript | 浏览器里运行的编程语言，负责网页的交互和数据处理。
+DOM | 文档对象模型：浏览器把 HTML 解析成的元素树，JS 通过它读取和修改页面。
+标签 | 用尖括号包起来的标记，比如 p 段落、a 链接、img 图片。
+属性 | 写在开始标签里的附加信息，比如 href、src、alt、class。
+语义化 | 用含义合适的标签描述内容，比如 nav 表示导航、article 表示文章。
+选择器 | CSS 中用来选中元素的写法，比如 .card、#top、nav a。
+优先级 | 多条 CSS 规则冲突时决定谁生效的权重：ID 高于类，类高于标签。
+盒模型 | 元素由内容、内边距（padding）、边框（border）、外边距（margin）组成。
+Flex | 一维弹性布局，适合沿一行或一列排列元素。
+Grid | 二维网格布局，可以同时控制行和列。
+fr | Grid 布局中按比例分配剩余空间的单位。
+媒体查询 | 根据屏幕宽度等条件让一部分 CSS 生效的写法，以 @media 开头。
+viewport | 视口：浏览器中显示网页的区域。手机页面需要 viewport 的 meta 标签。
+rem | 相对于根元素字号的长度单位。
+事件 | 用户或浏览器发生的动作，比如 click、input、submit、load。
+事件冒泡 | 事件从被触发的元素开始，依次向外传给父元素的过程。
+事件委托 | 在父元素上统一监听子元素的事件，通过 e.target 判断具体是谁。
+XSS | 跨站脚本攻击：网页把不可信的内容当作代码执行。显示用户输入时用 textContent 可以避免。
+异步 | 不等待耗时操作完成就继续执行后面的代码，结果到了再处理。
+Promise | 表示“将来会有结果”的对象，可以用 await 等待它的结果。
+JSON | 一种文本数据格式，写法与 JS 的对象和数组几乎相同。
+API | 应用程序接口。在网页开发中常指可以用 HTTP 请求获取数据的网址。
+CORS | 跨域资源共享：浏览器限制网页读取其他域名数据的安全机制。
+localStorage | 浏览器提供的本地键值存储，关闭浏览器后数据仍保留。
+npm | Node.js 的包管理器，用来安装前端库和工具。
+Vite | 前端开发服务器和打包工具。
+Git | 版本管理工具，记录代码的每次修改。
+GitHub Pages | GitHub 提供的免费静态网站托管服务。
+静态网站 | 只由 HTML、CSS、JS、图片等文件组成、不需要服务器端程序的网站。
+API Key | 调用第三方服务时用来识别身份和计费的密钥，不能写在前端代码中。
+
+=== quiz
+webintro | 网页上的 JavaScript 报错，最先去哪里看？ | 元素面板 ;; 控制台（Console） ;; 网络面板 ;; 页面源代码 | 1 | 报错会以红色显示在控制台里，点击右侧的文件名和行号可以跳到出错的代码。
+webintro | 中文显示成乱码，最可能的原因是？ | 浏览器版本太旧 ;; 文件不是 UTF-8 编码或缺少 meta charset ;; CSS 写错了 ;; 没有联网 | 1 | 用 UTF-8 保存文件，并在 head 里写 meta charset="utf-8"。
+webhtml | img 标签的 alt 属性有什么用？ | 设置图片大小 ;; 图片无法显示时的替代文字，也供读屏软件朗读 ;; 设置图片链接 ;; 没有作用 | 1 | alt 描述图片内容；纯装饰性图片写 alt="" 让读屏软件跳过。
+webhtml | 一个按钮应该用哪个标签？ | div ;; span ;; button ;; a | 2 | button 天生支持键盘操作和读屏软件；跳转到其他页面才用 a。
+webcss | 元素 width: 200px、padding: 20px、border: 5px，默认 content-box 下占多宽？ | 200px ;; 220px ;; 250px ;; 245px | 2 | 200 + 20 × 2 + 5 × 2 = 250px。设为 border-box 后才是 200px。
+webcss | 两条规则都是类选择器、权重相同，谁生效？ | 写在前面的 ;; 写在后面的 ;; 名字短的 ;; 随机 | 1 | 权重相同时，后出现的规则覆盖先出现的。
+webflex | flex-direction: column 时，要让子元素水平居中，用？ | justify-content: center ;; align-items: center ;; text-align: center ;; margin: auto 0 | 1 | 主轴变成竖直方向后，水平方向是交叉轴，由 align-items 控制。
+webflex | 两个子元素分别设置 flex: 2 和 flex: 1，剩余空间怎么分？ | 平分 ;; 按 2:1 分 ;; 全给第一个 ;; 按内容长度分 | 1 | flex-grow 按比例分配剩余空间。
+webgrid | repeat(auto-fill, minmax(150px, 1fr)) 的效果是？ | 固定 150px 一列 ;; 每列至少 150px，能放几列放几列，并平分多余空间 ;; 只放一列 ;; 列宽随机 | 1 | 浏览器根据容器宽度自动计算列数，不需要媒体查询。
+webgrid | 让一个格子横跨所有列，可以写？ | grid-column: 1 / -1 ;; grid-row: span 2 ;; width: 100% ;; flex: 1 | 0 | -1 表示最后一条网格线，1 / -1 就是从第一条到最后一条。
+webresp | 手机上整个网页被缩得很小，最可能缺了什么？ | viewport 的 meta 标签 ;; charset ;; title ;; favicon | 0 | 没有 viewport 设置，手机会按约 980px 宽度渲染再整体缩小。
+webresp | 防止图片在窄屏上撑破容器，常用？ | width: 1000px ;; max-width: 100%; height: auto ;; display: none ;; position: absolute | 1 | 图片最宽不超过容器，高度按比例自动计算。
+webjs | "3" + 4 的结果是？ | 7 ;; "34" ;; 报错 ;; NaN | 1 | 字符串和数字相加时，数字会被转成字符串再拼接。
+webjs | 下面哪个方法会修改原数组？ | map ;; filter ;; sort ;; slice | 2 | sort 原地排序并返回原数组；map、filter、slice 都返回新数组。
+webdom | 页面加载时 querySelector 返回了 null，常见原因是？ | 选择器写错，或者脚本在元素出现之前就运行了 ;; 浏览器不支持 ;; CSS 没写 ;; 网络断了 | 0 | 检查选择器拼写；把 script 放在 body 末尾或加 defer。
+webdom | 点击 li 里的按钮，ul 上的 click 监听器也被触发了，这是因为？ | 浏览器 bug ;; 事件冒泡 ;; 重复绑定 ;; 默认行为 | 1 | 事件会从目标元素一路冒泡到祖先元素，这也是事件委托的基础。
+webform | 表单提交后页面刷新、数据丢失，应该在 submit 监听器里调用？ | e.stopPropagation() ;; e.preventDefault() ;; return true ;; location.reload() | 1 | preventDefault 阻止表单的默认提交行为（跳转或刷新）。
+webform | new FormData(form) 读不到某个输入框的值，最可能是因为？ | 输入框没有 name 属性 ;; 输入框没有 id ;; 没写 label ;; 没写 placeholder | 0 | FormData 按 name 收集值，没有 name 的控件会被忽略。
+webfetch | 在 async 函数里忘了写 await，const data = fetch(url) 得到的是？ | 解析好的数据 ;; 一个 Promise 对象 ;; undefined ;; 字符串 | 1 | fetch 立即返回一个 Promise，要 await 才能拿到结果。
+webfetch | 想在网页里调用一个需要 API Key 的大模型接口，正确的做法是？ | 把 Key 写在 JS 里 ;; 把 Key 写在 HTML 注释里 ;; 由自己的后端保存 Key 并转发请求 ;; 把 Key 放进 localStorage | 2 | 前端的一切内容都会下发到用户浏览器，Key 必须留在服务器端。
+webstore | localStorage.setItem("a", [1, 2]) 之后 getItem("a") 得到？ | [1, 2] ;; "1,2" ;; null ;; 报错 | 1 | 值会被转成字符串；存数组和对象要用 JSON.stringify。
+webstore | 下面哪种情况 localStorage 的数据会丢失？ | 刷新页面 ;; 关闭浏览器再打开 ;; 用户清除了该网站的浏览数据 ;; 断网 | 2 | localStorage 能跨刷新和重启保存，但清除浏览数据或换浏览器、换设备就没有了。
+webship | node_modules 文件夹应该怎么处理？ | 提交到 Git ;; 写进 .gitignore，别人用 npm install 安装 ;; 压缩后提交 ;; 手动复制给同学 | 1 | 依赖由 package.json 记录，node_modules 可以随时重新安装。
+webship | 部署到 GitHub Pages 的网站，适合下面哪种需求？ | 需要用户登录、多人共享数据 ;; 展示作品集、课程笔记等静态内容 ;; 保存 API Key 并转发请求 ;; 运行数据库 | 1 | GitHub Pages 只托管静态文件，没有服务器端程序。

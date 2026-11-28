@@ -247,7 +247,7 @@ function meter() {
 /* ---------- 路线图 ---------- */
 function renderRoute() {
   meter();
-  $('#route-grid').innerHTML = UNIT_ORDER.map(k => UNITS[k]).map((u, k) => '<section class="route-unit c-' + u.color + (u.color === 'ink' ? ' syn' : '') + '"><header><span>单元 0' + k + (u.color === 'ink' ? ' · 先修' : '') + '</span><h3>' + u.name + '</h3></header><ol>' + u.stages.map(([t, i]) => !STAGES[i] ? '<li class="soon"><span>' + t + '</span><small>建设中</small></li>' : '<li><button data-go-stage="' + i + '"><span>' + t + '</span><small>' + (rec.done.includes(i) ? '已完成 ✓' : '已开放 →') + '</small></button></li>').join('') + '</ol></section>').join('');
+  $('#route-grid').innerHTML = UNIT_ORDER.map(k => UNITS[k]).map((u, k) => '<section class="route-unit c-' + u.color + (u.color === 'ink' ? ' syn' : '') + '"><header><span>单元 0' + k + (u.color === 'ink' ? ' · 先修' : '') + '</span><h3>' + u.name + '</h3></header><ol>' + u.stages.map(([t, i]) => !STAGES[i] ? '<li class="soon"><span>' + t + '</span><small>建设中</small></li>' : '<li><button data-go-stage="' + i + '"><span>' + t + '</span><small>' + (rec.done.includes(i) ? '已完成 ✓' : '已开放 →') + '</small></button></li>').join('') + '</ol>' + (u.color === 'ink' ? '<p class="route-tip">学过本站「C 语言」课？前面的 C 语法可以快速过一遍，C++ 部分先看 <a href="clang.html#learn-11">C 语言第 12 课：从 C 到 C++</a>，再回来做这里的练习。</p>' : '') + '</section>').join('');
 }
 // 首屏小动画：一次二分查找的过程
 (function heroDemo() {

@@ -57,7 +57,9 @@
   };
 
   /* ================= 画面 ================= */
-  var SECN = (function () { var m = location.pathname.match(/(algo|c51|stm32|pcb)(?:\.html)?\/?$/); return !m ? '总辖构件科' : m[1] === 'algo' ? '结构科' : '工程科'; })();
+  var SECN = (function () {
+    if (/guide(?:\.html)?\/?$/.test(location.pathname)) { var g = (location.search.match(/[?&]g=([a-z0-9]+)/) || [])[1] || 'hr'; return /^ai/.test(g) ? '科学考察科' : g === 'law' ? '防卫科' : g === 'hr' ? '人力资源考察科' : '商务科'; }
+    var m = location.pathname.match(/(algo|c51|stm32|pcb|clang|python|web|linalg)(?:\.html)?\/?$/); return !m ? '总辖构件科' : /algo|clang|python/.test(m[1]) ? '结构科' : m[1] === 'linalg' ? '源石技艺应用科' : '工程科'; })();
   var uid = 0;
   var chars = function (t, cls) { var i = 0; return t.split('').map(function (ch) { return '<span class="ch' + (cls ? ' ' + cls : '') + '" style="--i:' + (i++) + '">' + (ch === ' ' ? ' ' : ch) + '</span>'; }).join(''); };
   function logo(label, prep) {

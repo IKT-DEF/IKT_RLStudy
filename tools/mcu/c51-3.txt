@@ -1,0 +1,503 @@
+=== lesson uart
+title: 串口通信
+short: 串口
+unit: 3
+q: 单片机和电脑之间只有两根线，一个字节是怎么一位一位传过去的？
+aim: 理解异步串口通信的帧格式（起始位、8 个数据位、停止位）和波特率；会用定时器 1 产生 9600 波特率、配置 SCON；写出发送一个字节、发送字符串和用中断接收的程序，实现“电脑发命令，单片机控灯”。
+concept: 串口 | 一根线发、一根线收，数据一位接一位地传。51 的串口在 P3.1（TXD，发送）和 P3.0（RXD，接收）。
+concept: 异步通信 | 收发双方没有共用的时钟线，只靠事先约定好的速度（波特率）来对齐每一位。
+concept: 波特率 | 每秒传多少位。9600 波特率表示每位持续 1 ÷ 9600 ≈ 104 微秒。双方必须设成一样。
+concept: 帧 | 传一个字节的完整格式：1 个起始位（0）+ 8 个数据位（低位在前）+ 1 个停止位（1），一共 10 位。
+concept: SBUF | 串口数据缓冲寄存器。往里写一个字节就开始发送；收到一个字节后从里面读出来。
+concept: TI / RI | 发送完成标志 / 接收完成标志。发完一个字节硬件把 TI 置 1，收到一个字节把 RI 置 1，都要软件清零。
+concept: 串口助手 | 电脑上的软件，用来打开 COM 口、按指定波特率收发数据，可以按文本或十六进制显示。
+think: 双方的波特率、数据位、停止位约定好了吗？ | 最常用的是 9600、8 个数据位、无校验、1 个停止位，常写作 9600 8N1。
+think: 晶振能不能分出这个波特率？ | 11.0592 MHz 用定时器 1 模式 2、初值 0xFD，正好得到 9600。
+think: 发送要不要等？ | 写 SBUF 后要等 TI 变成 1（这个字节发完）再写下一个，否则会把上一个字节冲掉。
+think: 接收用轮询还是中断？ | 不知道电脑什么时候发，用中断：收到一个字节就进中断读出来。
+video: 江协科技 | 51单片机入门教程-2020版 · [8-1] 串口通信 | https://www.bilibili.com/video/BV1Mb411e7re/?p=19 | 55:10 | 讲串口原理、帧格式、SCON、波特率计算。
+video: 江协科技 | 51单片机入门教程-2020版 · [8-2] 串口向电脑发送数据&电脑通过串口控制LED | https://www.bilibili.com/video/BV1Mb411e7re/?p=20 | 57:47 | 发送和中断接收的完整例程。
+pit: 串口助手显示乱码：多半是波特率不一致，或者晶振其实是 12 MHz 却按 11.0592 MHz 算了初值。
+pit: 发十六进制和发文本是两回事：在串口助手里以文本发送字符 1，单片机收到的是它的 ASCII 码 0x31，不是数字 1。
+pit: 下载程序也要用这个串口，串口助手占着 COM 口时 STC-ISP 下载会失败，先在串口助手里关闭串口。
+pit: TMOD 设置串口时用 `TMOD &= 0x0F; TMOD |= 0x20;`，不要把定时器 0 的设置冲掉。
+lab: 在实验台里输入一个字符，单步看它在 TXD 线上变成了哪 10 个位；调整波特率看每一位的时间怎么变。
+quiz: 串口以 9600 8N1 格式发送字符 'A'（ASCII 码 0x41），TXD 线上按时间顺序依次出现的 10 个位是？ | 0 1000 0010 1 ;; 0 0100 0001 1 ;; 1 1000 0010 0 ;; 0100 0001 | 0 | 先发起始位 0，再从低位到高位发 0x41（0100 0001 → 低位在前是 1000 0010），最后发停止位 1。
+::body
+## 一根线怎么传一个字节
+单片机和电脑之间的串口只有三根线：TXD（发送）、RXD（接收）、GND（地）。单片机的 TXD 接电脑的 RXD，电脑的 TXD 接单片机的 RXD。开发板上的 CH340 芯片负责把这两根线转换成 USB，电脑上就多出一个 COM 口。
+
+一根线同一时刻只能有一个电平，所以一个字节的 8 位只能排着队，一位接一位地发出去。规定是这样的：
+
+- 平时线上保持高电平（空闲）。
+- 先发 1 位低电平，叫起始位，告诉对方“我要开始发了”。
+- 接着发 8 个数据位，先发最低位（第 0 位），最后发最高位（第 7 位）。
+- 最后发 1 位高电平，叫停止位，表示这个字节结束。
+
+一共 10 位，叫一帧。接收方看到线从 1 变成 0（起始位的下降沿），就开始按约定的时间间隔一位一位地读。
+
+## 波特率：约好每一位多长
+双方没有共用的时钟线，全靠“每一位持续多长时间”这个约定来对齐，这个速度叫波特率。9600 波特率表示每秒 9600 位，每一位持续约 104 微秒，一帧 10 位约 1.04 毫秒，每秒最多传约 960 个字节。
+
+51 的串口用定时器 1 来产生波特率。定时器 1 设成模式 2（8 位自动重装），在 SMOD = 0 时：
+
+- 波特率 = 晶振频率 ÷ 12 ÷ 32 ÷ (256 − TH1)
+- 11 059 200 ÷ 12 ÷ 32 ÷ (256 − 253) = 9600
+
+所以 TH1 = TL1 = 253 = 0xFD。这就是第 1 课说 11.0592 MHz “能整除”的由来。
+
+## 配置串口：SCON 寄存器
+- `SCON = 0x50`：0101 0000，选择模式 1（8 位数据、波特率由定时器 1 决定），并把 REN 置 1 允许接收。
+- 定时器 1：`TMOD` 高 4 位设成 0010（模式 2），TH1、TL1 = 0xFD，TR1 = 1 启动。定时器 1 只用来产生波特率，不用打开它的中断。
+
+@code uart_send
+
+## 用中断接收：电脑发命令，单片机控灯
+电脑什么时候发数据，单片机不知道，所以接收用中断：打开 ES（串口中断允许）和 EA，收到一个字节后 RI 被置 1 并进入 4 号中断。中断里读出 SBUF、清掉 RI，就拿到了这个字节。
+
+注意：发送完成（TI = 1）也会进同一个串口中断，所以中断函数里要先判断是 RI 还是 TI。
+
+@code uart_recv
+
+## 用串口当“调试窗口”
+单片机没有屏幕，程序跑错了很难看到变量的值。串口是最便宜的调试工具：在关键位置把变量的值发给电脑，用串口助手看。下一课的 AT24C02 实验，就可以把读出来的数据发到电脑上确认。
+
+=== code uart_send
+t: 串口初始化与发送：上电发一句话
+file: main.c
+hw: P3.1（TXD）、P3.0（RXD）经板载 CH340 接电脑 USB
+task:
+【要做的事】上电后，单片机通过串口向电脑发送字符串 "Hello 51!"，然后每秒发送一个从 0 开始递增的计数值（以文本形式显示）。电脑上用串口助手 9600 8N1 接收。
+【思路】初始化：SCON = 0x50，定时器 1 模式 2、初值 0xFD。发一个字节：写 SBUF，等 TI = 1，清 TI。发字符串：逐个字符发送，直到遇到结尾的 '\0'。数字转文本：把十位、个位分别加上 '0'。
+src:
+#include <REGX52.H>
+
+void Delay(unsigned int xms);
+
+void UART_Init(void)                // 9600 波特率 @11.0592MHz
+{
+    SCON = 0x50;                    // 模式 1，允许接收
+    PCON &= 0x7F;                   // SMOD = 0，波特率不加倍
+    TMOD &= 0x0F;
+    TMOD |= 0x20;                   // 定时器 1：模式 2，8 位自动重装
+    TH1 = 0xFD;                     // 256 - 3 = 253
+    TL1 = 0xFD;
+    ET1 = 0;                        // 定时器 1 只产生波特率，不要它的中断
+    TR1 = 1;
+}
+
+void UART_SendByte(unsigned char b)
+{
+    SBUF = b;                       // 写进去就开始发送
+    while (TI == 0);                // 等这一帧（约 1 ms）发完
+    TI = 0;                         // 软件清零
+}
+
+void UART_SendString(char *s)
+{
+    while (*s) UART_SendByte(*s++); // 一直发到字符串结尾的 '\0'
+}
+
+void main(void)
+{
+    unsigned char n = 0;
+    UART_Init();
+    UART_SendString("Hello 51!\r\n");      // \r\n：回车换行
+    while (1)
+    {
+        UART_SendByte('0' + n / 10 % 10);  // 十位：数字 3 → 字符 '3'（0x33）
+        UART_SendByte('0' + n % 10);       // 个位
+        UART_SendString("\r\n");
+        n++;
+        Delay(1000);
+    }
+}
+after:
+字符 '0' 的 ASCII 码是 0x30，'1' 是 0x31……所以“数字 + '0'”就把 0～9 变成了对应的字符。串口助手按文本显示时，看到的就是数字本身。
+
+=== code uart_recv
+t: 中断接收：电脑发数字，点亮对应 LED
+file: main.c
+task:
+【要做的事】电脑用串口助手以文本方式发送一个字符 '1'～'8'，单片机点亮对应的 LED（只亮这一颗），并把收到的字符原样发回电脑。
+【思路】UART_Init 后再打开 ES 和 EA。串口中断里：判断 RI → 清 RI → 读 SBUF；如果是 '1'～'8'，算出编号 n = 字符 − '1'，P2 = ~(0x01 << n)；最后把字符发回去。
+src:
+#include <REGX52.H>
+
+void UART_Init(void);
+void UART_SendByte(unsigned char b);
+
+void main(void)
+{
+    UART_Init();
+    ES = 1;                         // 允许串口中断
+    EA = 1;
+    while (1)
+    {
+    }
+}
+
+void UART_ISR(void) interrupt 4     // 串口中断编号是 4
+{
+    unsigned char c;
+    if (RI)                         // 是“收到数据”引起的中断
+    {
+        RI = 0;
+        c = SBUF;
+        if (c >= '1' && c <= '8')
+        {
+            P2 = ~(0x01 << (c - '1'));
+        }
+        UART_SendByte(c);           // 回送，方便在电脑上确认
+    }
+}
+after:
+在中断里调用 UART_SendByte 会等约 1 ms，这里为了演示简单这么写了。数据量大时应该在中断里把收到的字节存进一个数组（缓冲区），主循环再慢慢处理。
+
+=== lesson i2c
+title: I2C 总线与 AT24C02
+short: I2C 存储
+unit: 3
+q: 断电以后，怎么让单片机“记住”上次的设置？
+aim: 理解 I2C 总线只用两根线（SCL 时钟、SDA 数据）连接多个器件的原理；看懂起始、停止、应答的时序；用普通 I/O 口模拟 I2C，写出 AT24C02 的写一个字节和读一个字节，实现掉电保存。
+concept: I2C | 一种两线制的同步串行总线：SCL 是时钟线，SDA 是数据线。一条总线上可以挂多个器件，每个器件有自己的地址。
+concept: 同步通信 | 有专门的时钟线，接收方在时钟的固定时刻读数据，不需要像串口那样事先约定速度。
+concept: 主机 / 从机 | 产生时钟、发起通信的一方是主机（单片机）；被访问的一方是从机（AT24C02）。
+concept: 起始条件 | SCL 为高时，SDA 从高变低。所有通信都从它开始。
+concept: 停止条件 | SCL 为高时，SDA 从低变高。表示通信结束、释放总线。
+concept: 应答（ACK） | 每传完 8 位，接收方在第 9 个时钟把 SDA 拉低表示“收到了”；保持高电平表示非应答（NACK）。
+concept: AT24C02 | 一块 256 字节的 EEPROM 存储芯片，断电后数据不丢，可以擦写约 100 万次。I2C 地址 1010 000，写时发 0xA0，读时发 0xA1。
+think: 现在是谁在控制 SDA？ | 发数据时主机控制；等应答、读数据时主机要把 SDA 释放（写 1），让从机来拉。
+think: 数据在什么时候可以变、什么时候必须稳定？ | SCL 为低时可以改变 SDA；SCL 为高时 SDA 必须保持不变，否则会被当成起始或停止条件。
+think: 写完要不要等？ | AT24C02 收到停止条件后才真正写入，需要约 5 毫秒，这段时间里它不响应，连续写要等。
+video: 江协科技 | 51单片机入门教程-2020版 · [12-1] AT24C02(I2C总线) | https://www.bilibili.com/video/BV1Mb411e7re/?p=27 | 01:23:48 | 详细讲 I2C 时序和 AT24C02 的读写格式。
+video: 江协科技 | 51单片机入门教程-2020版 · [12-2] AT24C02数据存储&秒表(定时器扫描按键数码管) | https://www.bilibili.com/video/BV1Mb411e7re/?p=28 | 01:27:16 | 数据存储实验，后半段的秒表就是第 12 课的综合项目。
+pit: 连续写两个字节时，中间没有等 5 ms，第二个字节写不进去。
+pit: 读一个字节最后要发“非应答”（SDA = 1），告诉 AT24C02 不用再发了；发成应答会导致总线卡住。
+pit: AT24C02 的 A2、A1、A0 三个地址引脚在本板上都接地，所以地址是 1010 000；如果接法不同，0xA0 也要跟着改。
+pit: 同一个地址反复写会磨损。EEPROM 约 100 万次寿命，不要在主循环里每圈都写。
+pit: 本板 LED1、LED2 和 AT24C02 共用 P2.0、P2.1。读写 AT24C02 时 LED1、LED2 会闪；通信过程中不要用 `P2 = …` 整组赋值，否则会打乱 SCL、SDA 的时序。
+lab: 在实验台里一位一位地看“往地址 0x00 写 0x5A”时，SCL 和 SDA 两根线怎么变化，哪几个时钟是 AT24C02 在应答。
+quiz: I2C 总线上，SCL 为高电平期间 SDA 从低电平变成高电平，表示什么？ | 起始条件 ;; 停止条件 ;; 数据位 1 ;; 应答 | 1 | SCL 高时 SDA 不允许变化；一旦变化就是特殊信号：高变低是起始，低变高是停止。
+::body
+## 串口之外的另一种通信
+串口是“异步”的：双方各自按约定的速度收发。I2C 是“同步”的：多了一根时钟线 SCL，由主机产生时钟，数据线 SDA 上的每一位都跟着时钟走，接收方在时钟为高时读取。好处是速度不用事先约定，而且一条总线可以挂很多个器件，靠地址区分。
+
+开发板上的 AT24C02 是一块 256 字节的 EEPROM，断电后数据不会丢。把设置、计数值存进去，下次上电还能读回来。它的 SCL 接 P2.1，SDA 接 P2.0。
+
+## I2C 的几个基本动作
+- 空闲：SCL 和 SDA 都是高电平（两根线都有上拉电阻）。
+- 起始条件：SCL 为高时，SDA 从高拉低。
+- 发送一位：先在 SCL 为低时把 SDA 设成要发的值，然后把 SCL 拉高（对方此时读取），再拉低。每个字节先发最高位。
+- 应答：发完 8 位后，主机释放 SDA（写 1），再给一个时钟。从机如果收到了，会把 SDA 拉低，主机在 SCL 为高时读到 0 就是应答。
+- 停止条件：SCL 为高时，SDA 从低拉高。
+
+规则只有一条：SCL 为高时 SDA 不能变；变了就是起始或停止。
+
+## 用 I/O 口模拟 I2C
+STC89C52 没有 I2C 硬件，但这些动作都只是“把某根线设成 0 或 1”，用两个普通 I/O 口按顺序拨动就能实现，叫“软件模拟 I2C”。12T 模式下每条指令约 1 微秒，速度天然低于 AT24C02 允许的上限，不用额外加延时。
+
+@code i2c_soft
+
+## AT24C02 的读写格式
+写一个字节（往地址 addr 写入 data）：
+
+- 起始 → 发 0xA0（器件地址 + 写）→ 等应答 → 发 addr → 等应答 → 发 data → 等应答 → 停止。
+- 停止后芯片开始真正写入，约 5 ms 内不要再访问它。
+
+读一个字节（从地址 addr 读出）：
+
+- 起始 → 发 0xA0 → 应答 → 发 addr → 应答（这一段是告诉芯片“我要读哪个地址”）
+- 再次起始 → 发 0xA1（器件地址 + 读）→ 应答 → 接收 8 位 → 主机发非应答 → 停止。
+
+@code at24c02
+
+=== code i2c_soft
+t: 软件模拟 I2C 的 6 个基本函数
+file: I2C.c
+kind: 模块
+hw: SCL 接 P2.1，SDA 接 P2.0（板上已有上拉电阻）
+task:
+【要做的事】用 P2.1、P2.0 两个普通引脚，写出 I2C 的 6 个基本动作：起始、停止、发送一个字节、接收一个字节、发送应答、接收应答。
+【思路】每个函数都遵守“SCL 低时改 SDA，SCL 高时对方读”的规则。每个函数结束时让 SCL 停在低电平（停止除外），方便下一个动作接着改 SDA。
+src:
+#include <REGX52.H>
+
+sbit I2C_SCL = P2^1;
+sbit I2C_SDA = P2^0;
+
+void I2C_Start(void)                // SCL 高时，SDA 由高变低
+{
+    I2C_SDA = 1;
+    I2C_SCL = 1;
+    I2C_SDA = 0;
+    I2C_SCL = 0;
+}
+
+void I2C_Stop(void)                 // SCL 高时，SDA 由低变高
+{
+    I2C_SDA = 0;
+    I2C_SCL = 1;
+    I2C_SDA = 1;
+}
+
+void I2C_SendByte(unsigned char b)  // 高位先发
+{
+    unsigned char i;
+    for (i = 0; i < 8; i++)
+    {
+        I2C_SDA = (b & (0x80 >> i)) ? 1 : 0;    // SCL 低：放好这一位
+        I2C_SCL = 1;                            // SCL 高：对方读取
+        I2C_SCL = 0;
+    }
+}
+
+unsigned char I2C_ReceiveAck(void)  // 返回 0 = 应答，1 = 非应答
+{
+    unsigned char ack;
+    I2C_SDA = 1;                    // 释放 SDA，让从机来控制
+    I2C_SCL = 1;
+    ack = I2C_SDA;
+    I2C_SCL = 0;
+    return ack;
+}
+
+unsigned char I2C_ReceiveByte(void)
+{
+    unsigned char i, b = 0;
+    I2C_SDA = 1;                    // 释放 SDA
+    for (i = 0; i < 8; i++)
+    {
+        I2C_SCL = 1;
+        if (I2C_SDA) b |= (0x80 >> i);
+        I2C_SCL = 0;
+    }
+    return b;
+}
+
+void I2C_SendAck(unsigned char ack) // 0 = 应答，1 = 非应答
+{
+    I2C_SDA = ack;
+    I2C_SCL = 1;
+    I2C_SCL = 0;
+}
+
+=== code at24c02
+t: AT24C02 写一个字节 / 读一个字节，实现上电计数
+file: main.c
+task:
+【要做的事】每次上电，从 AT24C02 的地址 0 读出“已开机次数”，加 1 后写回去，并把这个次数用 8 颗 LED 以二进制显示。断电再上电，次数会接着往上加。
+【思路】按上面的格式写出 AT24C02_WriteByte 和 AT24C02_ReadByte；main 里读 → 加 1 → 写 → 显示。写完后等 5 ms。
+src:
+#include <REGX52.H>
+
+#define AT24C02_ADDR 0xA0           // 1010 000 + 写(0)
+
+void I2C_Start(void);
+void I2C_Stop(void);
+void I2C_SendByte(unsigned char b);
+unsigned char I2C_ReceiveByte(void);
+void I2C_SendAck(unsigned char ack);
+unsigned char I2C_ReceiveAck(void);
+void Delay(unsigned int xms);
+
+void AT24C02_WriteByte(unsigned char addr, unsigned char dat)
+{
+    I2C_Start();
+    I2C_SendByte(AT24C02_ADDR);     // 器件地址 + 写
+    I2C_ReceiveAck();
+    I2C_SendByte(addr);             // 要写的存储地址
+    I2C_ReceiveAck();
+    I2C_SendByte(dat);              // 数据
+    I2C_ReceiveAck();
+    I2C_Stop();                     // 停止后芯片才开始写，约 5 ms
+}
+
+unsigned char AT24C02_ReadByte(unsigned char addr)
+{
+    unsigned char dat;
+    I2C_Start();
+    I2C_SendByte(AT24C02_ADDR);     // 先“写”地址，告诉它读哪里
+    I2C_ReceiveAck();
+    I2C_SendByte(addr);
+    I2C_ReceiveAck();
+    I2C_Start();                    // 重复起始
+    I2C_SendByte(AT24C02_ADDR | 0x01);  // 器件地址 + 读 = 0xA1
+    I2C_ReceiveAck();
+    dat = I2C_ReceiveByte();
+    I2C_SendAck(1);                 // 只读一个字节：发非应答
+    I2C_Stop();
+    return dat;
+}
+
+void main(void)
+{
+    unsigned char boots;
+    boots = AT24C02_ReadByte(0);    // 读出上次保存的次数
+    boots++;
+    AT24C02_WriteByte(0, boots);    // 写回去
+    Delay(5);                       // 等它写完
+    P2 = ~boots;                    // LED 显示二进制
+    while (1)
+    {
+    }
+}
+after:
+全新的 AT24C02 里每个字节默认是 0xFF，第一次上电读到 255，加 1 后变成 0。可以先写一个“清零程序”把地址 0 写成 0，再下载正式程序。
+
+=== lesson watch
+title: 综合项目：可存档的秒表
+short: 综合项目
+unit: 3
+q: 数码管要不停扫描、按键要随时响应、秒表要准时走，怎么让它们在一块单片机上同时进行？
+aim: 学会用“定时器中断做节拍、各模块按周期轮流执行”的程序结构；把数码管扫描、按键检测都改写成不阻塞的版本放进中断；综合定时器、数码管、按键和 AT24C02，做一个能开始、暂停、清零、保存和读取的秒表。
+concept: 阻塞 | 程序停在某处等待（Delay、while 等松手），期间别的事都做不了。
+concept: 非阻塞 | 每次被调用只做一小步就立刻返回，靠“下次再来”接着做，不在函数里等待。
+concept: 时间片 | 用一个 1 ms 的定时器中断当节拍，不同的任务按不同的周期执行：每 2 ms 扫一位数码管、每 20 ms 看一次按键、每 10 ms 秒表加一。
+concept: 显示缓冲区 | 一个数组，存“每一位数码管应该显示什么”。主程序只改数组，扫描函数只读数组，两边互不干扰。
+concept: 状态变量 | 记录系统当前处于什么状态（运行 / 暂停）的变量，按键根据状态决定做什么。
+think: 哪些事情是“一直要做的”？ | 数码管扫描、按键检测、秒表计时，它们都要准时、反复地做，交给定时器中断。
+think: 哪些事情是“偶尔做一次的”？ | 按下按键后的处理（开始、清零、保存），在主循环里做。
+think: 中断里每次做多少？ | 每次只扫一位数码管、只读一次按键状态，几微秒就结束。
+think: 按键怎么做到不阻塞地消抖？ | 每 20 ms 读一次按键状态，和上一次比较：上一次按着、这一次松开，就说明“按了一次”。20 ms 的间隔本身就跳过了抖动。
+video: 江协科技 | 51单片机入门教程-2020版 · [12-2] AT24C02数据存储&秒表(定时器扫描按键数码管) | https://www.bilibili.com/video/BV1Mb411e7re/?p=28 | 01:27:16 | 用定时器扫描按键和数码管做秒表，结构和本课相同，可以对照。
+pit: 显示缓冲区在中断里被读、在主循环里被改，变量要加 `volatile`。
+pit: 主循环里还在调用 Delay(1000) 这类长延时，按键就会“反应慢半拍”。用了时间片结构后，主循环里尽量不要有长延时。
+pit: 保存到 AT24C02 的写操作需要约 5 ms，写 3 个字节就是 15 ms，只能在按键处理时做，不能放进中断。
+lab: 在实验台里看 1 ms 中断怎样把时间切成小片，数码管、按键、秒表各自在第几个节拍上执行。
+quiz: 定时器每 1 ms 中断一次。要让按键检测每 20 ms 执行一次，中断里应该怎么写？ | 每次中断都调用一次 Key_Loop ;; 用计数变量数到 20 再调用 Key_Loop 并清零 ;; 在 Key_Loop 里 Delay(20) ;; 把定时器改成 20 ms 中断一次 | 1 | 中断仍然 1 ms 一次（数码管扫描需要），按键只是“每 20 次中断里执行一次”，用一个计数变量来分频。把定时器改成 20 ms 会让数码管闪烁。
+::body
+## 前面的写法为什么不够用
+如果把前几课的程序直接拼在一起：主循环里扫数码管（每位 Delay(1)），再调用 Key()（等松手时卡在 while 里），再 Delay(10) 让秒表加一……你会看到：按住按键时数码管全灭；秒表走得比真实时间慢，因为扫描和按键也在花时间。
+
+问题出在“阻塞”：每个函数都在里面等，等的时候别人什么都做不了。
+
+## 换一种结构：定时器当节拍器
+把定时器 0 设成每 1 ms 中断一次，当成整个系统的节拍。中断里不做重活，只按“各自的周期”调用几个很短的函数：
+
+- 每 2 ms 调用一次 `Nixie_Loop()`：只扫一位数码管，下一次扫下一位。8 位一圈 16 ms，不会闪。
+- 每 20 ms 调用一次 `Key_Loop()`：读一次按键状态，和上一次比较，判断有没有“按下并松开”。
+- 每 10 ms 调用一次 `Watch_Loop()`：如果秒表在运行，百分之一秒加 1，满 100 进位到秒，满 60 进位到分。
+
+主循环只做一件事：看有没有新的按键，有就处理（开始 / 暂停、清零、保存、读取），然后把秒表的值填进显示缓冲区。
+
+## 非阻塞的数码管扫描
+每次调用只扫一位：先消影，再选位、送段码，然后把位置加 1 留给下一次。要显示什么，从显示缓冲区 `NixieBuf` 里取。
+
+## 非阻塞的按键检测
+每 20 ms 读一次 4 个按键的当前状态（没按 0，按了 1～4）：
+
+- 上一次是 0、这一次也是 0：没按。
+- 上一次是某个键、这一次是 0：刚刚松手，记下“这个键被按了一次”。
+- 20 ms 的间隔比抖动时间长，两次读取不会同时落在抖动里，所以不需要额外的 Delay 消抖。
+
+主循环调用 `Key()` 取走这次的键值，取完清零。
+
+@code watch_main
+
+## 这种结构能用到哪里
+“1 ms 节拍 + 各模块定周期执行 + 主循环处理事件”是单片机程序最常用的骨架之一。它就是很多小型操作系统的雏形：以后学 STM32 和 FreeRTOS 时，你会看到同样的思想——把时间切成片，每件事都只占一小片，谁也不长时间霸占 CPU。
+
+=== code watch_main
+t: 秒表主程序（定时器扫描数码管和按键）
+file: main.c
+hw: 数码管 P0 + P2.2～P2.4；K1～K4 接 P3.1、P3.0、P3.2、P3.3；AT24C02 接 P2.1/P2.0
+task:
+【要做的事】数码管显示“分-秒-百分秒”（如 01-23-45）。K1：开始 / 暂停；K2：清零；K3：把当前时间存进 AT24C02；K4：读出保存的时间显示出来。按住按键时数码管不能灭，秒表计时不能受影响。
+【思路】定时器 0 每 1 ms 中断，用三个计数变量分别每 2 ms、20 ms、10 ms 调用扫描、按键、秒表三个函数。主循环取按键值处理，并把分、秒、百分秒拆成 6 个数字填进显示缓冲区（第 3、6 位显示横杠）。
+src:
+#include <REGX52.H>
+
+unsigned char code SegTab[] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D,
+                               0x7D, 0x07, 0x7F, 0x6F, 0x00, 0x40};  // 10 = 不亮，11 = 横杠
+volatile unsigned char NixieBuf[9] = {0, 0, 0, 11, 0, 0, 11, 0, 0};    // [1]～[8] 对应 8 位
+volatile unsigned char KeyNum = 0;
+volatile unsigned char Min = 0, Sec = 0, Cs = 0;   // 分、秒、百分秒
+volatile unsigned char Running = 0;               // 0 暂停，1 运行
+
+void Timer0_Init(void);                 // 1 ms，见第 8 课
+void AT24C02_WriteByte(unsigned char addr, unsigned char dat);
+unsigned char AT24C02_ReadByte(unsigned char addr);
+void Delay(unsigned int xms);
+
+void Nixie_Loop(void)                   // 每次只扫一位
+{
+    static unsigned char pos = 1;
+    P0 = 0x00;                                      // 消影
+    P2 = (P2 & 0xE3) | ((8 - pos) << 2);            // 选位
+    P0 = SegTab[NixieBuf[pos]];                     // 送段码
+    pos++;
+    if (pos > 8) pos = 1;
+}
+
+unsigned char Key_State(void)
+{
+    if (P3_1 == 0) return 1;
+    if (P3_0 == 0) return 2;
+    if (P3_2 == 0) return 3;
+    if (P3_3 == 0) return 4;
+    return 0;
+}
+
+void Key_Loop(void)                     // 每 20 ms 一次
+{
+    static unsigned char last = 0, now = 0;
+    last = now;
+    now = Key_State();
+    if (last != 0 && now == 0) KeyNum = last;       // 刚松手：记下键值
+}
+
+unsigned char Key(void)                 // 主循环取键值，取完清零
+{
+    unsigned char k = KeyNum;
+    KeyNum = 0;
+    return k;
+}
+
+void Watch_Loop(void)                   // 每 10 ms 一次
+{
+    if (!Running) return;
+    Cs++;
+    if (Cs >= 100) { Cs = 0; Sec++; }
+    if (Sec >= 60) { Sec = 0; Min++; }
+    if (Min >= 60) { Min = 0; }
+}
+
+void main(void)
+{
+    unsigned char k;
+    Timer0_Init();
+    while (1)
+    {
+        k = Key();
+        if (k == 1) Running = !Running;                         // 开始 / 暂停
+        if (k == 2) { Running = 0; Min = 0; Sec = 0; Cs = 0; }  // 清零
+        if (k == 3)                                             // 保存
+        {
+            AT24C02_WriteByte(0, Min); Delay(5);
+            AT24C02_WriteByte(1, Sec); Delay(5);
+            AT24C02_WriteByte(2, Cs);  Delay(5);
+        }
+        if (k == 4)                                             // 读取
+        {
+            Running = 0;
+            Min = AT24C02_ReadByte(0);
+            Sec = AT24C02_ReadByte(1);
+            Cs  = AT24C02_ReadByte(2);
+        }
+        NixieBuf[1] = Min / 10; NixieBuf[2] = Min % 10;
+        NixieBuf[4] = Sec / 10; NixieBuf[5] = Sec % 10;
+        NixieBuf[7] = Cs / 10;  NixieBuf[8] = Cs % 10;
+    }
+}
+
+void Timer0_ISR(void) interrupt 1
+{
+    static unsigned char t2 = 0, t10 = 0, t20 = 0;
+    TH0 = 0xFC; TL0 = 0x66;             // 重装 1 ms 初值
+    if (++t2 >= 2)   { t2 = 0;  Nixie_Loop(); }
+    if (++t10 >= 10) { t10 = 0; Watch_Loop(); }
+    if (++t20 >= 20) { t20 = 0; Key_Loop(); }
+}
+after:
+Timer0_Init、AT24C02 和 I2C 的函数直接用前几课写好的模块，添加到工程里即可。可以看到，“模块化 + 时间片”让每个函数都很短，main 里读起来就像在描述秒表的功能，而不是一堆延时和等待。

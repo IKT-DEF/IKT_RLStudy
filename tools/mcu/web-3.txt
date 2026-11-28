@@ -1,0 +1,413 @@
+=== task t1
+s: webhtml
+t: 课程表页面
+lv: 入门
+lang: HTML
+check: 用浏览器打开能看到带标题的表格；表头用 th；页面有 h1、nav、main、footer
+::req
+用语义化 HTML 写一个“我的课程表”页面：顶部 h1 和导航，主体是一个周一到周五、上午下午两行的表格（带 caption 和表头），底部页脚。暂时不写 CSS。
+::hint
+表格结构：table → caption → thead（一行 th）→ tbody（每行第一个格子也可以用 th scope="row"）。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的课程表</title>
+</head>
+<body>
+  <header>
+    <h1>我的课程表</h1>
+    <nav><a href="#table">课程表</a> <a href="#note">备注</a></nav>
+  </header>
+  <main>
+    <table id="table">
+      <caption>第一学期</caption>
+      <thead>
+        <tr><th scope="col">时间</th><th scope="col">周一</th><th scope="col">周二</th><th scope="col">周三</th><th scope="col">周四</th><th scope="col">周五</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">上午</th><td>高数</td><td>C 语言</td><td>英语</td><td>高数</td><td>物理</td></tr>
+        <tr><th scope="row">下午</th><td>实验</td><td>体育</td><td>C 语言</td><td>自习</td><td>社团</td></tr>
+      </tbody>
+    </table>
+    <p id="note">单周周五下午有实验课。</p>
+  </main>
+  <footer><p>最后更新：第 3 周</p></footer>
+</body>
+</html>
+
+=== task t2
+s: webcss
+t: 三种按钮
+lv: 入门
+lang: HTML
+check: 三个按钮共用 .btn 的基础样式；.btn.primary 和 .btn.danger 的颜色不同；鼠标悬停时颜色变深
+::req
+写一个 .btn 基础按钮样式（内边距、圆角、无边框、手形光标），再写 .primary（主要操作）和 .danger（危险操作）两种变体，以及悬停效果。
+::hint
+变体只写“不一样的部分”：`.btn.primary { background: ...; color: #fff; }`。悬停用 `:hover` 伪类。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>按钮</title>
+  <style>
+    .btn { padding: 8px 18px; border: 0; border-radius: 6px; background: #e4e0d6; cursor: pointer; font-size: 15px; }
+    .btn:hover { background: #d3cdbf; }
+    .btn.primary { background: #2f6f5e; color: #fff; }
+    .btn.primary:hover { background: #245647; }
+    .btn.danger { background: #c0392b; color: #fff; }
+    .btn.danger:hover { background: #962d22; }
+  </style>
+</head>
+<body>
+  <button class="btn">取消</button>
+  <button class="btn primary">保存</button>
+  <button class="btn danger">删除</button>
+</body>
+</html>
+
+=== task t3
+s: webflex
+t: 居中的登录框
+lv: 入门
+lang: HTML
+check: 无论窗口多大，登录框都在页面正中间；窗口很窄时登录框不超出屏幕
+::req
+做一个在页面中水平、垂直都居中的登录框（只做外观，不需要真的登录）。登录框宽 320px，窄屏时不超过屏幕宽度的 90%。
+::hint
+body 设 `min-height: 100vh; display: flex; justify-content: center; align-items: center;`；登录框宽度用 `width: min(320px, 90%)`。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; background: #eee9df; font-family: system-ui, sans-serif; }
+    .login { width: min(320px, 90%); padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .1); }
+    .login input { display: block; width: 100%; padding: 8px; margin: 8px 0 14px; }
+    .login button { width: 100%; padding: 10px; }
+  </style>
+</head>
+<body>
+  <form class="login">
+    <h1>登录</h1>
+    <label for="u">用户名</label>
+    <input id="u" name="u">
+    <label for="p">密码</label>
+    <input id="p" name="p" type="password">
+    <button>登录</button>
+  </form>
+</body>
+</html>
+
+=== task t4
+s: webgrid
+t: 仪表盘布局
+lv: 基础
+lang: HTML
+check: 宽屏时左侧栏 200px、右边三列卡片，顶栏和页脚横跨整行；宽度小于 700px 时变成单列
+::req
+用 Grid 搭一个仪表盘：顶栏、左侧菜单、内容区（内含 6 张卡片，宽屏 3 列）、页脚。窄屏（小于 700px）时侧栏移到顶栏下面，卡片变成单列。
+::hint
+外层用 grid-template-areas 写出区域名，媒体查询里只改 areas 和列定义即可。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>仪表盘</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    .page {
+      display: grid; min-height: 100vh; gap: 12px; padding: 12px;
+      grid-template-columns: 1fr;
+      grid-template-areas: "top" "side" "main" "foot";
+    }
+    header { grid-area: top; } aside { grid-area: side; } main { grid-area: main; } footer { grid-area: foot; }
+    header, aside, footer { padding: 12px; background: #dfe8e3; border-radius: 8px; }
+    .cards { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    .cards div { height: 90px; border-radius: 8px; background: #f3e3c3; }
+    @media (min-width: 700px) {
+      .page { grid-template-columns: 200px 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: "top top" "side main" "foot foot"; }
+      .cards { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>顶栏</header>
+    <aside>菜单</aside>
+    <main class="cards"><div></div><div></div><div></div><div></div><div></div><div></div></main>
+    <footer>页脚</footer>
+  </div>
+</body>
+</html>
+
+=== task t5
+s: webjs
+t: 统计词频（Node.js）
+lv: 基础
+lang: JavaScript
+check: `node task.js` 输出 `the 3`、`and 2`、`bat 1`（cat、hat、bat 都是 1 次，按字母顺序 bat 最前）
+::req
+写一个函数 topWords(text, k)：把文本转成小写、按空白切分，统计每个单词出现的次数，返回出现次数最多的 k 个单词（次数相同时按单词字母顺序）。用 "the cat and the hat and THE bat" 和 k = 3 测试。
+::hint
+用对象或 Map 计数；`Object.entries(cnt)` 得到 [单词, 次数] 数组，再用 sort 的比较函数先比次数、再比字母（`a[0].localeCompare(b[0])`）。
+::src
+function topWords(text, k) {
+  const cnt = {};
+  for (const w of text.toLowerCase().split(/\s+/).filter(Boolean)) {
+    cnt[w] = (cnt[w] ?? 0) + 1;
+  }
+  return Object.entries(cnt)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, k);
+}
+
+for (const [w, n] of topWords("the cat and the hat and THE bat", 3)) {
+  console.log(w, n);
+}
+
+=== task t6
+s: webdom
+t: 计数器与主题切换
+lv: 基础
+lang: HTML
+check: 点“+1”“−1”数字变化且不小于 0；点“重置”归零；点“深色模式”整个页面切换配色，再点一次切回
+::req
+页面上有一个数字和“+1”“−1”“重置”三个按钮，数字不能小于 0；另有一个按钮切换深色模式。深色模式通过给 body 切换类名实现。
+::hint
+用一个变量 n 保存状态，写 render() 把 n 显示出来；深色模式用 `document.body.classList.toggle("dark")`，颜色写在 CSS 的 `body.dark` 里。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>计数器</title>
+  <style>
+    body { font-family: system-ui, sans-serif; text-align: center; padding-top: 60px; background: #faf8f3; color: #222; transition: background .3s, color .3s; }
+    body.dark { background: #1c2124; color: #e8e6e1; }
+    #n { font-size: 64px; margin: 16px; }
+    button { margin: 4px; padding: 6px 14px; }
+  </style>
+</head>
+<body>
+  <div id="n">0</div>
+  <button id="dec">−1</button>
+  <button id="inc">+1</button>
+  <button id="reset">重置</button>
+  <p><button id="theme">深色模式</button></p>
+  <script>
+    let n = 0;
+    const out = document.querySelector("#n");
+    const render = () => { out.textContent = n; };
+    document.querySelector("#inc").addEventListener("click", () => { n++; render(); });
+    document.querySelector("#dec").addEventListener("click", () => { n = Math.max(0, n - 1); render(); });
+    document.querySelector("#reset").addEventListener("click", () => { n = 0; render(); });
+    document.querySelector("#theme").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+    });
+  </script>
+</body>
+</html>
+
+=== task t7
+s: webform
+t: 实时字数统计
+lv: 基础
+lang: HTML
+check: 在文本框输入时，下方实时显示“已输入 x / 200 字”；超过 180 字时提示变成红色；最多只能输入 200 字
+::req
+做一个留言框：textarea 最多 200 字，下方实时显示已输入的字数；接近上限（超过 180 字）时，提示文字变红。
+::hint
+限制长度用 maxlength 属性；监听 input 事件，读 `textarea.value.length`；变红用 classList.toggle("warn", 条件)。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>留言</title>
+  <style>
+    body { max-width: 420px; margin: 40px auto; font-family: system-ui, sans-serif; }
+    textarea { width: 100%; height: 120px; box-sizing: border-box; }
+    .warn { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <label for="msg">留言</label>
+  <textarea id="msg" maxlength="200"></textarea>
+  <p id="tip">已输入 0 / 200 字</p>
+  <script>
+    const msg = document.querySelector("#msg");
+    const tip = document.querySelector("#tip");
+    msg.addEventListener("input", () => {
+      const n = msg.value.length;
+      tip.textContent = `已输入 ${n} / 200 字`;
+      tip.classList.toggle("warn", n > 180);
+    });
+  </script>
+</body>
+</html>
+
+=== task t8
+s: webfetch
+t: 带搜索的课程列表
+lv: 进阶
+lang: HTML
+check: 用本地服务器打开；加载后显示全部课程；在搜索框输入“语言”只剩名字包含“语言”的课程；没有匹配时显示“没有找到”
+::req
+在示例 courses.html 的基础上加一个搜索框：数据只请求一次，保存在数组里；每次输入时按名字过滤并重新渲染列表。没有匹配项时显示“没有找到”。
+::hint
+把数据存进变量 all；写 render(list) 渲染任意数组；input 事件里调用 `render(all.filter(c => c.name.includes(关键字)))`。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>课程搜索</title>
+</head>
+<body>
+  <input id="q" placeholder="搜索课程">
+  <p id="status">加载中…</p>
+  <ul id="list"></ul>
+  <script>
+    const q = document.querySelector("#q");
+    const status = document.querySelector("#status");
+    const list = document.querySelector("#list");
+    let all = [];
+
+    function render(items) {
+      list.replaceChildren();
+      for (const c of items) {
+        const li = document.createElement("li");
+        li.textContent = `${c.name}（${c.lessons} 课）`;
+        list.append(li);
+      }
+      status.textContent = items.length ? `共 ${items.length} 门` : "没有找到";
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("courses.json");
+        if (!res.ok) throw new Error("服务器返回 " + res.status);
+        all = await res.json();
+        render(all);
+      } catch (err) {
+        status.textContent = "加载失败：" + err.message;
+      }
+    }
+
+    q.addEventListener("input", () => {
+      const key = q.value.trim();
+      render(all.filter(c => c.name.includes(key)));
+    });
+
+    init();
+  </script>
+</body>
+</html>
+
+=== task t9
+s: webstore
+t: 会记住的待办清单
+lv: 进阶
+lang: HTML
+check: 添加几项并勾选一项已完成，刷新页面后清单和完成状态都还在
+::req
+把第 8 课的待办清单改成“状态 → 渲染”的写法：用数组 todos 保存 { text, done }，每次修改后存入 localStorage 并重新渲染；刷新页面后数据不丢失。
+::hint
+状态：`let todos = load();`；每个操作都是“改 todos → save() → render()”。render 里用事件委托或者在创建元素时绑定监听器都可以。
+::src
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>待办（本地保存）</title>
+  <style>
+    li.done span { text-decoration: line-through; color: #999; }
+    li span { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <form id="f"><input id="t" autocomplete="off"> <button>添加</button></form>
+  <ul id="list"></ul>
+  <script>
+    const KEY = "ikt-todos";
+    const list = document.querySelector("#list");
+    const input = document.querySelector("#t");
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(KEY)) ?? []; }
+      catch { return []; }
+    }
+    let todos = load();
+    const save = () => localStorage.setItem(KEY, JSON.stringify(todos));
+
+    function render() {
+      list.replaceChildren();
+      todos.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.className = t.done ? "done" : "";
+        li.dataset.i = i;
+        const span = document.createElement("span");
+        span.textContent = t.text;
+        const del = document.createElement("button");
+        del.textContent = "删除";
+        del.className = "del";
+        li.append(span, " ", del);
+        list.append(li);
+      });
+    }
+
+    document.querySelector("#f").addEventListener("submit", e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      todos.push({ text, done: false });
+      input.value = "";
+      save(); render();
+    });
+
+    list.addEventListener("click", e => {
+      const li = e.target.closest("li");
+      if (!li) return;
+      const i = Number(li.dataset.i);
+      if (e.target.classList.contains("del")) todos.splice(i, 1);
+      else todos[i].done = !todos[i].done;
+      save(); render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
+
+=== task t10
+s: webship
+t: 发布个人主页
+lv: 综合
+lang: Shell
+check: 得到一个可以用手机访问的 https 网址；仓库里没有密钥、密码等敏感文件；页面在手机上没有横向滚动条
+::req
+综合前面所学，做一个个人主页（简介、技能、作品列表、联系方式中的公开部分），要求语义化、移动优先、在手机上显示正常；用 Git 管理并发布到 GitHub Pages。注意不要在公开页面上放手机号、学号、住址等个人信息。
+::hint
+先在本地用浏览器的设备模式检查手机效果，再按第 12 课的命令推送；推送前用 git status 检查文件列表。
+::src
+# 在项目文件夹中
+git init
+git add index.html style.css
+git status
+git commit -m "个人主页第一版"
+git branch -M main
+git remote add origin https://github.com/你的用户名/你的用户名.github.io.git
+git push -u origin main
+# 仓库名为“用户名.github.io”时，网址就是 https://用户名.github.io/

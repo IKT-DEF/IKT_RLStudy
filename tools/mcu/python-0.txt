@@ -1,0 +1,166 @@
+=== meta
+name: Python
+tag: PY / 01
+lang: Python
+unit: 起步：语法与流程 | teal
+unit: 组织数据与代码 | mustard
+unit: 实用技能 | rust
+unit: 生态与应用 | ink
+word: boardEn | SETUP
+word: boardH | 本课程的学习环境
+word: specsH | 你需要准备的
+word: pinsH | 可选的编程环境
+word: pinCols | 环境|适合谁|说明
+word: labCall | 在实验台里单步执行这段程序，看名字、对象和数据怎么一步步变化。
+word: tasksEn | HANDS-ON / 编程任务
+word: tasksP | 每个任务都写清了要求、示例和验收标准。先自己写、运行，做不出来再看提示，最后才看参考代码。做完自己打勾，记录保存在本机。
+word: taskDone | 我写出来并运行通过了
+word: hw | 运行
+
+=== board
+title: 一台电脑 + Python 3
+note: 本课程的代码在 Python 3.11 及以上版本测试过。用到第三方库（requests、beautifulsoup4、matplotlib）的地方会单独说明怎么安装。
+spec: 版本 | Python 3（3.10 及以上都可以；Python 2 已经停止维护，不要再学）
+spec: 安装 | 从官网 python.org 下载安装包；Windows 安装时勾选 Add Python to PATH
+spec: 编辑器 | VS Code + Python 扩展，或者 PyCharm 社区版
+spec: 包管理 | pip，配合虚拟环境 venv 使用（第 10 课讲）
+spec: 学习方式 | 先在交互模式里试一试 → 实验台单步看变化 → 写成 .py 文件运行 → 做任务
+pin: VS Code + Python 扩展 | 已经在用 VS Code 写 C 的同学 | 一个编辑器写所有语言，轻量、插件多
+pin: PyCharm 社区版 | 想要开箱即用的 Python 专用环境 | 自动管理虚拟环境，代码提示和调试功能强
+pin: Jupyter Notebook | 做数据分析、数学建模 | 一段一段运行、马上看到结果和图表，适合探索数据
+pin: 在线环境 | 临时没有电脑环境 | 浏览器里直接运行，适合练习语法
+::intro
+Python 是三个专业都用得上的第二门语言：自动化同学用它写上位机、处理传感器数据；计科同学用它做数据分析、机器学习、写工具；网安同学用它写攻防脚本、处理编码和加密、做 CTF 题。
+
+学过 C 语言的同学会觉得 Python 很“宽松”：不用声明类型、不用分号、列表和字典随手就能用。这门课会特别指出它和 C 不一样的地方，尤其是“变量是名字、指向对象”这个关键差别。第 11 课专门讲网络请求和爬虫，以及爬虫必须守住的法律和道德边界。
+
+=== lesson pyintro
+title: 认识 Python · 第一个程序
+short: 认识 Python
+unit: 0
+q: Python 和 C 有什么不同？写完代码为什么不用编译就能运行？
+aim: 装好 Python 和编辑器，分别在交互模式和 .py 文件里运行程序；理解“解释执行”和缩进的作用；能读懂 Python 报错信息的最后一行。
+concept: 解释器 | 逐行读取并执行 Python 代码的程序。写完直接运行，不需要像 C 那样先编译成 .exe。
+concept: 交互模式 | 在终端输入 python 进入，看到 >>> 提示符后，输入一行执行一行，适合试验小片段。
+concept: 缩进 | Python 用缩进（通常 4 个空格）表示代码块，代替 C 的花括号。缩进不对就是语法错误。
+concept: print | 输出函数。print("a", 1, 2.5) 会用空格隔开各项，并在末尾自动换行。
+concept: 注释 | # 后面的内容是注释，解释器会忽略。
+think: 这段代码属于哪个代码块？ | 看缩进。同一层缩进就是同一个块，冒号 `:` 后面的下一行要多缩进一层。
+think: 报错了先看哪里？ | Python 的报错（Traceback）从上往下是调用路径，最后一行是错误类型和原因，先看最后一行。
+think: 这个功能 Python 有没有现成的？ | Python 的标准库很大，计数、排序、日期、随机数、文件处理大多有现成函数，先查再写。
+pit: 混用 Tab 和空格缩进：看起来对齐，运行时报 IndentationError。编辑器里设置“Tab 转成 4 个空格”。
+pit: 文件名和标准库重名：把自己的文件命名为 random.py、string.py，会导致 import 时导入的是你的文件。
+pit: 在交互模式里粘贴整段多层缩进的代码容易出错，长代码写成 .py 文件运行。
+pit: 装了多个 Python 版本，pip 装的库和运行用的不是同一个 Python。用 `python -m pip install ...` 可以避免。
+quiz: Python 用什么来表示 if、for 后面的代码块？ | 花括号 { } ;; 缩进 ;; begin / end ;; 分号 | 1 | Python 用缩进划分代码块，冒号后的下一行要多缩进一层。
+::body
+## Python 和 C 的三个最大区别
+- **不用编译**：写好的 .py 文件直接交给解释器运行。代价是运行速度一般比 C 慢，但写起来快得多。
+- **不用声明类型**：`x = 3` 就行，x 是什么类型由它指向的对象决定。
+- **用缩进代替花括号**：缩进是语法的一部分，不是为了好看。
+
+## 第一个程序
+@code pyhello
+
+## 看懂报错
+Python 出错时会打印 Traceback。最后一行最重要，比如 `NameError: name 'pirnt' is not defined`：名字 pirnt 没有定义——拼错了。上面几行告诉你错误发生在哪个文件、哪一行。
+
+=== code pyhello
+t: 你好，Python
+file: hello.py
+kind: 示例
+task:
+输出两行文字，再读入名字和年级，输出一句欢迎语。
+
+运行示例：输入 `小明` 和 `1`，输出 `欢迎你，小明！你是 1 年级的同学。`
+after:
+`input()` 读到的永远是字符串。这里只是原样拼接输出，所以不需要转换；如果要拿去计算，得先 `int(...)`（下一课）。
+
+`f"...{name}..."` 是 f-string：花括号里的表达式会被替换成它的值，比 C 的 printf 格式串直观得多。
+src:
+print("Hello, Python!")
+print("这是我的第一个 Python 程序。")
+
+name = input("你的名字：")      # input 返回字符串
+grade = input("你的年级：")
+print(f"欢迎你，{name}！你是 {grade} 年级的同学。")
+
+=== lesson pyvars
+title: 变量、类型与输入输出
+short: 变量与类型
+unit: 0
+q: 为什么说 Python 的变量是“贴在对象上的标签”？
+aim: 会用 int、float、str、bool 和类型转换；理解 Python 变量是指向对象的名字，不是装值的盒子；会用 input 读入并转换、用 f-string 格式化输出；知道 Python 整数没有溢出。
+concept: 对象 | Python 里的数据都是对象：3、"abc"、[1, 2] 都是。每个对象有类型和值。
+concept: 变量（名字） | 一个指向对象的名字。a = 3 是让名字 a 指向对象 3；b = a 是让 b 也指向同一个对象。
+concept: 不可变对象 | int、float、str、tuple 的值不能被修改。a = a + 1 是让 a 指向一个新对象 4，而不是把 3 改成 4。
+concept: 类型转换 | int("12") 把字符串转成整数，str(12) 把整数转成字符串，float("3.5") 转成小数。
+concept: 大整数 | Python 的 int 可以任意大，不会像 C 那样溢出，只是越大越慢。
+think: 这个值从哪里来，是字符串还是数？ | `input()` 得到的永远是字符串，要计算先转换：`int(input())`。
+think: 一行输入里有几个数？ | `a, b = map(int, input().split())` 可以一次读入一行里用空格分开的多个整数。
+think: 两个名字是不是指向同一个对象？ | 对 int、str 无所谓；对列表、字典这种可变对象就很重要（第 4 课）。
+pit: `input()` 读到的数字直接相加：`"3" + "5"` 得到 `"35"`，不是 8。
+pit: 用 `/` 做整数除法：Python 3 里 `7 / 2` 是 3.5，整除要用 `//`。
+pit: 浮点数比较：`0.1 + 0.2 == 0.3` 是 False，和 C 一样，比较小数用 `abs(x - y) < 1e-9` 或 `math.isclose`。
+pit: 把变量命名为 `list`、`str`、`input`：覆盖了内置函数，后面再用就会出错。
+lab: 在实验台里看 a = 3、b = a、a = a + 1 时，名字和对象之间的箭头怎么变化。
+quiz: 执行 a = 3; b = a; a = a + 1 之后，b 的值是多少？ | 3 ;; 4 ;; 不确定 ;; 报错 | 0 | b = a 让 b 指向对象 3；a = a + 1 让 a 指向新对象 4，b 仍然指向 3。int 是不可变对象，3 本身没有被修改。
+::body
+## 名字和对象
+在 C 里，`int a = 3;` 是一个叫 a 的盒子里放着 3。在 Python 里，`a = 3` 更像是：内存里有一个对象 3，给它贴上一个标签 a。`b = a` 是再贴一个标签 b 到同一个对象上。
+
+对数字和字符串，这个区别平时感觉不到，因为它们不可变：`a = a + 1` 会创建新对象 4，把标签 a 挪过去，b 还贴在 3 上。下一节讲列表时，这个区别就非常重要了。
+
+## 输入、转换与输出
+@code pycalc
+
+## 常用的数学运算
+- `//` 整除（向下取整），`%` 取余，`**` 乘方：`2 ** 10` 是 1024。
+- `abs()`、`round()`、`max()`、`min()` 是内置函数。
+- 更多数学函数在 `math` 模块里：`import math` 后用 `math.sqrt(2)`、`math.pi`。
+
+=== code pycalc
+t: 读一行里的两个数，做各种运算
+file: calc.py
+kind: 示例
+task:
+在一行里读入两个整数，输出它们的和、差、积、商、整除、余数，以及 a 的 b 次方。
+
+运行示例：输入 `7 2`，输出 `9 5 14 3.5 3 1 49`
+after:
+`input().split()` 把一行按空格切成字符串列表，`map(int, ...)` 把每个都转成整数。这是做题时最常用的读入写法。
+
+试试输入 `2 100`：`2 ** 100` 是一个 31 位的整数，Python 能精确算出来，C 的 long long 早就溢出了。
+src:
+a, b = map(int, input().split())    # 一行读两个整数
+print(a + b, a - b, a * b, a / b, a // b, a % b, a ** b)
+
+=== lesson pyflow
+title: 条件与循环
+short: 条件与循环
+unit: 0
+q: Python 的 for 和 C 的 for 有什么不一样？
+aim: 会写 if / elif / else；会用 for 遍历 range 和序列，用 while 写条件循环；会用 break、continue 和 for-else；能把 C 里的循环写法改成 Python 风格。
+concept: elif | else if 的缩写，用法和 C 的 else if 一样。
+concept: range | range(start, stop, step) 生成从 start 开始、不含 stop 的整数序列。range(5) 是 0、1、2、3、4。
+concept: for 遍历 | Python 的 for 是“对序列里的每一个元素做……”，for x in [3, 1, 4] 依次取出每个元素。
+concept: 布尔运算 | Python 用英文单词 and、or、not，而不是 C 里的 &&、两条竖线、!。
+concept: for-else | 循环正常结束（没有被 break）时，会执行 else 部分。适合写“找了一圈没找到”。
+think: 需要下标吗？ | 只要元素：`for x in lst`；下标和元素都要：`for i, x in enumerate(lst)`。
+think: 区间的右端点要不要包含？ | range 不包含 stop：1 到 n 要写 `range(1, n + 1)`。
+think: 能不能用一句内置函数代替整个循环？ | 求和 `sum()`、最大 `max()`、计数 `lst.count()`，往往比手写循环更清楚。
+pit: 忘了冒号：`if x > 0` 后面必须有 `:`。
+pit: `range(1, n)` 少了 n：右端点不包含。
+pit: 在 for 循环里修改正在遍历的列表（删除元素），会跳过元素或出错。
+pit: 用 `while True` 却没有 break 的出口，变成死循环。
+lab: 在实验台里改 range 的三个参数，看 i 依次取哪些值；再看 for-else 在“找到 / 没找到”时分别怎么走。
+quiz: list(range(2, 10, 3)) 的结果是？ | [2, 5, 8] ;; [2, 5, 8, 11] ;; [2, 3, 4, 5, 6, 7, 8, 9] ;; [3, 6, 9] | 0 | 从 2 开始，每次加 3，到 10 之前停止：2、5、8。
+::body
+## if / elif / else
+和 C 一样按顺序检查，第一个成立的分支执行。条件可以连写：`if 60 <= s < 70:`，这在 C 里不行，Python 里完全合法。
+
+## for：遍历一个序列
+@code pyprime
+
+## while 和 break
+次数事先不知道时用 while，比如“反复读入，直到输入 0”。`while True:` 加上内部的 `break` 是很常见的写法。

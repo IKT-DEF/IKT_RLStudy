@@ -1,0 +1,436 @@
+=== gloss
+ARM | 一家设计处理器内核的英国公司。它不生产芯片，而是把内核设计授权给 ST、NXP 等厂商。
+寄存器 | 芯片里有固定地址、有特定作用的 32 位存储单元。改寄存器的某一位，就改变了外设的某个行为。
+时钟 | 驱动数字电路一步一步工作的方波信号。外设没有时钟就完全不工作。
+句柄 | HAL 库里代表一个外设的结构体变量，如 htim2、huart1、hadc1，记录这个外设的参数和状态。HAL 函数的第一个参数就是它的地址。
+回调 | 由库在某个事件发生时调用、由用户实现内容的函数。HAL 的中断处理最后都会调用某个 HAL_xxx_Callback。
+弱定义 | 用 __weak 修饰的函数。如果别处定义了同名函数，链接器就用别处的版本，弱定义的版本被忽略。
+USER CODE | CubeMX 生成的代码里用注释标出的用户区。重新生成代码时，这些区域里的内容会被保留。
+SWD | 串行调试接口，只用 SWDIO 和 SWCLK 两根信号线就能下载程序和单步调试。
+BOOT0 | 启动模式选择引脚。BOOT0 = 0 时从 Flash 启动（正常运行），= 1 时从系统存储器启动（可以用串口下载）。
+3.3 V | STM32 的工作电压和 I/O 电平。高电平约 3.3 V，不能直接接 5 V 信号（除非引脚标注了 5 V 容忍）。
+推挽 | 输出级上下两个开关管轮流导通，高低电平都能输出较大电流。
+开漏 | 输出级只有下拉的开关管，输出 1 时引脚悬空，需要外部上拉电阻。
+高阻态 | 引脚和内部电路几乎断开的状态，既不输出高也不输出低，电平由外部电路决定。
+上拉电阻 | 把信号线通过电阻接到电源，没有器件主动拉低时，这根线保持高电平。
+复用功能 | 引脚不当普通 GPIO 用，而是交给某个外设（USART、TIM、I2C……）直接驱动。
+GPIO_PIN_13 | HAL 里表示 13 号引脚的宏，值是 0x2000（第 13 位为 1），不是数字 13。
+SysTick | Cortex-M 内核自带的 24 位系统定时器，HAL 库用它产生 1 ms 的时间基准。
+HAL_Delay | 基于 SysTick 的毫秒延时函数，延时期间 CPU 一直在等。
+HAL_GetTick | 返回上电以来的毫秒数，用来写不阻塞的定时逻辑。
+PLL | 锁相环，把输入时钟倍频成更高的频率。
+HSE | 外部高速时钟，通常是板上的 8 MHz 晶振。
+HSI | 内部高速时钟，芯片内部的 8 MHz RC 振荡器。
+APB1 | 低速外设总线，F103 上最高 36 MHz，挂着 TIM2～4、USART2/3、I2C 等。
+APB2 | 高速外设总线，最高 72 MHz，挂着 GPIO、USART1、ADC、TIM1 等。
+预分频 | 把时钟频率除以一个整数，得到更低的频率。
+NVIC | 嵌套向量中断控制器，管理所有中断的开关和优先级。
+EXTI | 外部中断控制器，把引脚的边沿变化转换成中断请求。
+中断向量表 | 存放每个中断服务函数入口地址的表，在启动文件 startup_stm32f103xb.s 里。
+IRQHandler | 中断服务函数的命名后缀，如 TIM2_IRQHandler、USART1_IRQHandler，名字固定，由启动文件规定。
+抢占优先级 | 决定一个中断能否打断另一个正在执行的中断，数值越小越优先。
+响应优先级 | 抢占优先级相同时决定排队顺序，不能打断别人。
+挂起 | 中断请求已经产生、但还没被处理的状态，对应的挂起标志位为 1。
+下降沿 | 电平从 1 变到 0 的瞬间。
+上升沿 | 电平从 0 变到 1 的瞬间。
+volatile | 告诉编译器这个变量可能被中断等意外修改，每次都要真正去内存里读它。
+PSC | 定时器预分频器，计数器每 PSC + 1 个时钟加 1。
+ARR | 自动重装寄存器，计数器数到 ARR 后回到 0 并产生更新事件。
+CNT | 定时器计数器的当前值。
+CCR | 捕获/比较寄存器，PWM 模式下决定高电平持续多少格。
+更新事件 | 定时器计数器溢出（回到 0）的时刻，可以产生中断、触发 ADC 或 DMA。
+占空比 | 一个周期里有效电平所占的比例。
+PWM | 脉冲宽度调制：频率固定，改变高电平所占比例来控制平均效果。
+舵机 | 根据输入脉冲宽度转到对应角度的电机，常用 50 Hz、0.5～2.5 ms 的控制信号。
+波特率 | 串口每秒传输的位数，收发双方必须一致。
+TX | 串口发送线。
+RX | 串口接收线。
+USB 转 TTL | 把电脑 USB 转换成单片机电平串口的模块，常见芯片有 CH340、CP2102。
+sprintf | 把数据按格式写进字符数组的 C 函数，常用来把数字变成要发送的文本。
+strlen | 求字符串长度（不含结尾的 '\0'）的 C 函数。
+ADC | 模数转换器，把模拟电压转换成数字。
+DAC | 数模转换器，把数字转换成模拟电压。逐次逼近型 ADC 内部就有一个 DAC。
+分辨率 | ADC 能区分的最小电压变化，12 位、3.3 V 时约 0.8 mV。
+采样时间 | ADC 内部电容对输入电压充电的时间，越长越准、越慢。
+扫描模式 | ADC 依次转换规则组里排好的多个通道。
+连续转换 | ADC 一轮转换完成后自动开始下一轮。
+DMA | 直接存储器访问，不经过 CPU 在外设和内存之间搬运数据。
+循环模式 | DMA 搬完设定的个数后自动回到开头继续搬。
+半字 | 16 位（2 个字节）。字是 32 位，字节是 8 位。
+空闲中断 | 串口接收线在一个字节的时间里没有新数据时产生的中断，用来判断一包数据结束。
+I2C | 两线制同步串行总线：SCL 时钟线和 SDA 数据线，可以挂多个从机。
+SCL | I2C 时钟线，由主机产生。
+SDA | I2C 数据线，主机和从机都可以驱动。
+应答 | I2C 每传完 8 位后，接收方在第 9 个时钟把 SDA 拉低，表示收到。
+7 位地址 | I2C 从机的地址，发送时左移一位再拼上读写位组成一个字节。
+AHT20 | I2C 接口的温湿度传感器，地址 0x38。
+状态机 | 用变量记录系统当前状态，根据“当前状态 + 发生的事件”决定下一个状态的程序结构。
+回差 | 开启和关闭使用不同的阈值，避免在阈值附近反复切换。
+标志位 | 一个只表示“某件事发生了没有”的变量，中断里置 1，主循环里检查并清零。
+
+=== quiz
+s32intro | STM32F103C8T6 的 Flash 和 SRAM 分别是多大？ | 8 KB，512 B ;; 64 KB，20 KB ;; 512 KB，64 KB ;; 64 KB，64 KB | 1 | C8 表示 64 KB Flash，F103 这一档配 20 KB SRAM。
+s32intro | CubeMX 里 SYS → Debug 应该选什么，才能保证以后还能用 ST-Link 下载？ | No Debug ;; Serial Wire ;; JTAG (5 pins) ;; Trace Asynchronous Sw | 1 | 选 Serial Wire 后 PA13、PA14 保留给 SWD 下载调试。选 No Debug 时这两个脚变成普通 I/O，下次就连不上了。
+s32intro | HAL 库和标准库相比，下面哪个说法正确？ | HAL 库只支持 F1 系列 ;; HAL 库由 ST 持续维护，配合 CubeMX 使用，支持几乎所有 STM32 系列 ;; 标准库是 ST 现在主推的库 ;; 两者的函数名完全相同 | 1 | 标准库只支持 F1、F4 等老系列且已停止更新；HAL 库是现在的主流，换系列代码改动小。
+gpio_out | 驱动 I2C 总线这类“多个器件共用一根线”的场合，GPIO 应该用什么输出模式？ | 推挽输出 ;; 开漏输出 + 上拉 ;; 浮空输入 ;; 模拟输入 | 1 | 开漏只会主动拉低，不会主动输出高电平，多个器件并在一起不会短路；高电平由上拉电阻提供。
+gpio_out | 要让 PC13 输出低电平，往 GPIOC->BSRR 的第几位写 1？ | 13 ;; 16 ;; 29 ;; 31 | 2 | BSRR 高 16 位用于复位（拉低），第 13 号引脚对应第 13 + 16 = 29 位。
+gpio_out | GPIO_PIN_13 这个宏的数值是多少？ | 13 ;; 0x000D ;; 0x2000 ;; 0x0013 | 2 | HAL 用“第几位为 1”表示引脚，1 << 13 = 0x2000。这样可以用 | 同时表示多个引脚。
+gpio_in | 按键一端接引脚、一端接 3.3 V，引脚应该配置成？ | 上拉输入 ;; 下拉输入 ;; 浮空输入 ;; 开漏输出 | 1 | 下拉让引脚平时为 0，按下接 3.3 V 读到 1。上拉的话按不按都是 1。
+gpio_in | `if (HAL_GetTick() - last >= 20)` 这种写法的作用是？ | 延时 20 ms ;; 判断距离上次是否已经过了 20 ms，不阻塞 ;; 让 SysTick 每 20 ms 中断一次 ;; 消除按键抖动的唯一方法 | 1 | HAL_GetTick 返回当前毫秒数，和上次记录的时间相减就是经过的时间。没到就直接往下走，主循环不会被卡住。
+clock | HSE = 8 MHz，要得到 72 MHz 的系统时钟，PLL 倍频系数是？ | ×6 ;; ×8 ;; ×9 ;; ×12 | 2 | 8 × 9 = 72。
+clock | APB1 总线的最高频率是多少 MHz？ | =36 | 0 | MHz | F103 的 APB1 最高 36 MHz，所以系统时钟 72 MHz 时 APB1 要 2 分频。
+clock | 系统时钟 72 MHz 时，ADC 预分频最合适的选择是？ | /2（36 MHz） ;; /4（18 MHz） ;; /6（12 MHz） ;; /8（9 MHz） | 2 | ADC 时钟最高 14 MHz，/6 得到 12 MHz 是不超过上限的最快选择。/8 也可以用但更慢。
+exti | PA3 和 PB3 能否同时配置成外部中断？ | 能，EXTI 有 16 条线 ;; 不能，它们都要用 EXTI3 ;; 能，但优先级必须不同 ;; 只有 PA 口能做外部中断 | 1 | 编号为 n 的引脚都连到 EXTI n，同一条线同一时刻只能选一个端口。
+exti | HAL 库中所有 GPIO 外部中断最终都会调用哪个回调函数？ | EXTI0_IRQHandler ;; HAL_GPIO_EXTI_IRQHandler ;; HAL_GPIO_EXTI_Callback ;; HAL_NVIC_EnableIRQ | 2 | IRQHandler 由启动文件规定、CubeMX 生成；HAL_GPIO_EXTI_IRQHandler 负责清标志；最后调用留给用户实现的 HAL_GPIO_EXTI_Callback。
+exti | 在外部中断回调里调用 HAL_Delay(100)，可能出现什么问题？ | 没有任何问题 ;; 如果 SysTick 的优先级不比这个中断高，HAL_Delay 会永远等下去 ;; 编译报错 ;; 中断会被执行两次 | 1 | HAL_Delay 靠 SysTick 中断计时。如果 SysTick 无法打断当前中断，计数不会增加，程序卡死。
+tim | TIM2 时钟 72 MHz，PSC = 7199，ARR = 9999，更新中断的周期是多少秒？ | =1 | 0 | 秒 | 72 000 000 ÷ 7200 ÷ 10000 = 1 Hz，周期 1 秒。
+tim | 想让 TIM2 每 10 ms 中断一次（时钟 72 MHz，PSC = 7199），ARR 应为？ | =99 | 0 | | 计数频率 72 MHz ÷ 7200 = 10 kHz，每格 0.1 ms；10 ms 需要 100 格，ARR = 100 − 1 = 99。
+tim | CubeMX 配好 TIM2 中断后，代码里还必须调用哪个函数，中断才会开始发生？ | HAL_TIM_Base_Init ;; HAL_TIM_Base_Start ;; HAL_TIM_Base_Start_IT ;; HAL_NVIC_EnableIRQ | 2 | Init 由 CubeMX 生成并调用；Start 只启动计数不开中断；Start_IT 启动计数并打开更新中断。
+pwm | PSC = 71、ARR = 999 时 PWM 频率是 1 kHz。要占空比 25%，CCR 应为？ | =250 | 0 | | 一个周期 1000 格，25% 就是 250 格。
+pwm | 同一个定时器的 4 个 PWM 通道，下面哪项一定相同？ | 占空比 ;; 频率 ;; 输出引脚 ;; 极性 | 1 | 4 个通道共用一个计数器和 ARR，所以频率相同；CCR 各自独立，占空比可以不同。
+pwm | SG90 舵机要求 50 Hz 的 PWM。TIM2 时钟 72 MHz、PSC = 71 时，ARR 应为？ | =19999 | 0 | | 每格 1 μs，20 ms 需要 20000 格，ARR = 19999。
+uart | 9600 和 115200 两种波特率下，传送同样 100 个字节，后者大约快多少倍？ | =12 | 0 | 倍 | 115200 ÷ 9600 = 12。
+uart | 单片机 PA9（TX）应该接 USB 转 TTL 模块的哪个引脚？ | TX ;; RX ;; VCC ;; 不用接 | 1 | 一方发送的线要接到另一方的接收端，TX 和 RX 交叉连接，另外还要共地。
+uart | `char *msg = "hi";` 发送时长度应该用？ | sizeof(msg) ;; strlen(msg) ;; 1 ;; sizeof(*msg) | 1 | msg 是指针，sizeof 得到的是指针本身的大小（4）；strlen 得到字符串的长度 2。
+adc | 12 位 ADC 的最大读数是？ | 255 ;; 1023 ;; 4095 ;; 65535 | 2 | 12 位能表示 0～2¹² − 1 = 4095。
+adc | 参考电压 3.3 V 的 12 位 ADC 读到 3000，对应约多少毫伏？ | =2418 | 2 | mV | 3000 × 3300 ÷ 4095 ≈ 2417.6 mV。
+adc | 逐次逼近型 ADC 得到 12 位结果，需要比较几次？ | =12 | 0 | 次 | 每次确定一位，从最高位到最低位，共 12 次。这和在 4096 个数里二分查找一样。
+dma | ADC 扫描 4 个通道、DMA 循环写入 uint16_t buf[4]，DMA 传输数量应设为？ | 1 ;; 4 ;; 8 ;; 16 | 1 | 每个通道一个半字，一轮 4 个，循环模式下搬完 4 个就回到开头。
+dma | 用 DMA 搬运 ADC 数据时，“外设地址自增”应该怎样设置？ | 打开，否则只能读到第一个通道 ;; 关闭，ADC 的结果永远在同一个数据寄存器里 ;; 打开和关闭都一样 ;; 取决于采样时间 | 1 | 多个通道的结果都依次出现在 ADC 的同一个数据寄存器（DR）里，外设地址不能动；内存地址要自增。
+dma | HAL_UARTEx_ReceiveToIdle_DMA 在什么时候调用接收事件回调？ | 每收到一个字节 ;; 收到一包后线上空闲（或缓冲区满、过半） ;; 每 1 ms ;; 只在缓冲区满时 | 1 | 空闲中断表示一包结束；缓冲区满和半满也会触发，半满那次可以关掉。
+i2c | 一个 I2C 传感器的 7 位地址是 0x3C，HAL 函数的地址参数应填？ | 0x3C ;; 0x78 ;; 0x1E ;; 0x79 | 1 | 0x3C << 1 = 0x78。这正是常见 OLED 屏的地址。
+i2c | HAL_I2C_Master_Transmit 返回 HAL_ERROR，最不可能的原因是？ | 地址没有左移 ;; SDA、SCL 没有上拉 ;; 传感器没接电源 ;; 波特率设置错误 | 3 | I2C 没有“波特率”这个参数（只有时钟速度，而且双方自动同步）。前三项都会导致从机不应答。
+station | 为什么不在 TIM2 的 1 秒中断回调里直接读取 AHT20？ | 中断里不能调用函数 ;; AHT20_Read 里要等 80 ms，会让中断执行过久甚至卡死 ;; TIM2 中断太慢 ;; I2C 不能在中断里初始化 | 1 | 中断应该尽快返回。费时的采集放在主循环里，中断只置标志。
+station | 主循环和中断回调共用的标志变量 tick 为什么要加 volatile？ | 让它占用更少内存 ;; 防止编译器把它优化成只读一次的旧值 ;; 让中断优先级更高 ;; volatile 是 HAL 库要求的 | 1 | 编译器看到主循环里没人修改 tick，可能把它缓存在寄存器里不再读内存；volatile 强制每次都真实读取。
+
+=== task blink3
+s: gpio_out
+t: 心跳灯：快闪两下、停一会儿
+lv: 入门
+check: 板载 LED 以“亮 100 ms、灭 100 ms、亮 100 ms、灭 700 ms”的节奏循环，像心跳。
+::req
+只用 HAL_GPIO_WritePin 和 HAL_Delay，让板载 LED（PC13）按心跳节奏闪烁，一个周期 1 秒。
+::hint
+一个周期里有两次亮、两次灭，按时间顺序写出 4 组“写引脚 + 延时”即可。注意 PC13 是低电平亮。
+::src
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET); HAL_Delay(100);   // 亮
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);   HAL_Delay(100);   // 灭
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET); HAL_Delay(100);   // 亮
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);   HAL_Delay(700);   // 灭
+    /* USER CODE END 3 */
+  }
+
+=== task twokeys
+s: gpio_in
+t: 两个按键调节闪烁速度
+lv: 基础
+check: LED 默认每 500 ms 翻转；按 KEY1 变快（间隔减 100 ms，最快 100 ms），按 KEY2 变慢（加 100 ms，最慢 1000 ms）；按键时 LED 的闪烁不会停顿。
+::req
+用 HAL_GetTick 写出不阻塞的程序：LED 按 interval 翻转，KEY1（PB1）、KEY2（PB11）每 20 ms 检测一次，“松手”时调整 interval。
+::hint
+需要三个“上次时间”：LED 一个、按键一个；两个按键各自记录上一次的状态。
+::src
+  /* USER CODE BEGIN 2 */
+  uint32_t ledLast = 0, keyLast = 0, interval = 500;
+  GPIO_PinState p1 = GPIO_PIN_SET, p2 = GPIO_PIN_SET, n1, n2;
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    if (HAL_GetTick() - ledLast >= interval)
+    {
+      ledLast = HAL_GetTick();
+      HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+    }
+    if (HAL_GetTick() - keyLast >= 20)
+    {
+      keyLast = HAL_GetTick();
+      n1 = HAL_GPIO_ReadPin(KEY1_GPIO_Port, KEY1_Pin);
+      n2 = HAL_GPIO_ReadPin(KEY2_GPIO_Port, KEY2_Pin);
+      if (p1 == GPIO_PIN_RESET && n1 == GPIO_PIN_SET && interval > 100)  interval -= 100;
+      if (p2 == GPIO_PIN_RESET && n2 == GPIO_PIN_SET && interval < 1000) interval += 100;
+      p1 = n1; p2 = n2;
+    }
+    /* USER CODE END 3 */
+  }
+
+=== task hsi
+s: clock
+t: 换成内部时钟 HSI，看看会怎样
+lv: 基础
+check: 能说出改用 HSI 后 SYSCLK 的最高值，并观察到 LED 闪烁（HAL_Delay(500)）的快慢没有变化。
+::req
+复制第 2 课的闪灯工程，在 CubeMX 的时钟页里把 PLL Source 改成 HSI/2，尽量把系统时钟配到最高，重新生成并下载。记录 SYSCLK 是多少、LED 的闪烁有没有变快或变慢，并解释原因。
+::hint
+HSI 进入 PLL 前要先 2 分频（4 MHz），PLL 最多 ×16。HAL_Delay 的 1 ms 是 HAL 根据当前系统时钟自动计算 SysTick 重装值得到的。
+::src
+// 这个任务主要在 CubeMX 里完成，代码与第 2 课相同。
+// 结论：HSI/2 = 4 MHz，PLL ×16 = 64 MHz，F103 用 HSI 时最高只能到 64 MHz。
+// LED 闪烁快慢不变：HAL_Init / SystemClock_Config 会按新的 HCLK 重新设置 SysTick，
+// 所以 HAL_Delay(500) 仍然是 500 ms（只是 HSI 的精度不如晶振，长时间计时会有约 1% 的误差）。
+
+=== task extcount
+s: exti
+t: 两个外部中断：计数与清零
+lv: 基础
+check: 每按一次 KEY1，串口打印的计数加 1；按 KEY2 计数清零；主循环每秒打印一次当前计数。
+::req
+KEY1（PB1）和 KEY2（PB11）都配置成下降沿外部中断。回调里根据 GPIO_Pin 区分：KEY1 让 count 加 1，KEY2 让 count 清零。主循环每秒通过串口打印 count。加上 50 ms 的软件防抖。
+::hint
+PB1 用 EXTI1，PB11 用 EXTI15_10，两个中断都要在 NVIC 页面打开。count 要加 volatile。
+::src
+/* USER CODE BEGIN PV */
+volatile uint32_t count = 0;
+/* USER CODE END PV */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    char buf[24];
+    int n = sprintf(buf, "count=%lu\r\n", count);
+    HAL_UART_Transmit(&huart1, (uint8_t *)buf, n, HAL_MAX_DELAY);
+    HAL_Delay(1000);
+    /* USER CODE END 3 */
+  }
+
+/* USER CODE BEGIN 4 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  static uint32_t last = 0;
+  if (HAL_GetTick() - last < 50) return;            // 50 ms 内的重复触发视为抖动
+  last = HAL_GetTick();
+  if (GPIO_Pin == KEY1_Pin) count++;
+  if (GPIO_Pin == KEY2_Pin) count = 0;
+}
+/* USER CODE END 4 */
+
+=== task clock2
+s: tim
+t: 定时器做秒表，串口显示
+lv: 提高
+check: 串口每 0.1 秒打印一次形如 “12.3 s” 的时间；按 KEY1 暂停 / 继续，时间准确到每分钟误差 1 秒以内。
+::req
+用 TIM2 产生 10 ms 的更新中断，在回调里累加 running 状态下的时间（单位 10 ms）。主循环每 100 ms 打印一次秒数（保留一位小数）；KEY1 外部中断切换 running。
+::hint
+10 ms：PSC = 7199、ARR = 99。打印时 `t / 100` 是整秒，`t / 10 % 10` 是十分之一秒。
+::src
+/* USER CODE BEGIN PV */
+volatile uint32_t t10ms = 0;
+volatile uint8_t running = 1;
+/* USER CODE END PV */
+
+  /* USER CODE BEGIN 2 */
+  HAL_TIM_Base_Start_IT(&htim2);
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    char buf[24];
+    uint32_t t = t10ms;
+    int n = sprintf(buf, "%lu.%lu s\r\n", t / 100, t / 10 % 10);
+    HAL_UART_Transmit(&huart1, (uint8_t *)buf, n, HAL_MAX_DELAY);
+    HAL_Delay(100);
+    /* USER CODE END 3 */
+  }
+
+/* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM2 && running) t10ms++;
+}
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  if (GPIO_Pin == KEY1_Pin) running = !running;
+}
+/* USER CODE END 4 */
+
+=== task knob
+s: pwm
+t: 电位器控制 LED 亮度
+lv: 提高
+check: 转动电位器，PA0 上的 LED 亮度连续变化：一端全灭，另一端最亮。
+::req
+综合 ADC 和 PWM：主循环每 20 ms 读一次 PA4 的电压（0～4095），换算成 0～999 的 CCR，写进 TIM2 通道 1。
+::hint
+CCR = ADC 读数 × 1000 ÷ 4096。注意 PWM 在 PA0、ADC 在 PA4，两个外设互不干扰。
+::src
+  /* USER CODE BEGIN 2 */
+  HAL_ADCEx_Calibration_Start(&hadc1);
+  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    HAL_ADC_Start(&hadc1);
+    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
+    {
+      uint32_t ccr = HAL_ADC_GetValue(&hadc1) * 1000 / 4096;   // 0～999
+      __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, ccr);
+    }
+    HAL_Delay(20);
+    /* USER CODE END 3 */
+  }
+
+=== task cmdline
+s: uart
+t: 串口命令行：一整行命令
+lv: 提高
+check: 串口助手发送 `led on`、`led off`（勾选“发送新行”），LED 对应亮灭并回复 OK；发送其他内容回复 `unknown`。
+::req
+用 HAL_UART_Receive_IT 每次收 1 个字节，在回调里把字节存进 line 数组；收到 '\n' 时把这一行变成字符串并置标志。主循环看到标志后用 strcmp 判断命令（先去掉末尾的 '\r'）。
+::hint
+数组要防止越界：长度到上限就不再存。'\n' 到来时 `line[len] = '\0'`，再把 len 清零。
+::src
+/* USER CODE BEGIN PV */
+uint8_t rx;
+char line[32];
+volatile uint8_t len = 0, lineReady = 0;
+/* USER CODE END PV */
+
+  /* USER CODE BEGIN 2 */
+  HAL_UART_Receive_IT(&huart1, &rx, 1);
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    if (lineReady)
+    {
+      size_t n = strlen(line);
+      if (n && line[n - 1] == '\r') line[n - 1] = '\0';    // 去掉回车
+      const char *ack = "unknown\r\n";
+      if (strcmp(line, "led on") == 0)  { HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET); ack = "OK\r\n"; }
+      if (strcmp(line, "led off") == 0) { HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);   ack = "OK\r\n"; }
+      HAL_UART_Transmit(&huart1, (uint8_t *)ack, strlen(ack), HAL_MAX_DELAY);
+      lineReady = 0;
+    }
+    /* USER CODE END 3 */
+  }
+
+/* USER CODE BEGIN 4 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART1)
+  {
+    if (rx == '\n') { line[len] = '\0'; len = 0; lineReady = 1; }
+    else if (len < sizeof(line) - 1 && !lineReady) line[len++] = rx;
+    HAL_UART_Receive_IT(&huart1, &rx, 1);
+  }
+}
+/* USER CODE END 4 */
+
+=== task avg
+s: adc
+t: 平均滤波与电压表
+lv: 提高
+check: 串口每 200 ms 打印一次形如 `1.652 V` 的电压，转动电位器时末位数字不再乱跳。
+::req
+每次连续读 16 次 ADC 求平均，再换算成毫伏，并以“伏特、三位小数”的格式打印。
+::hint
+16 次读数之和最大 16 × 4095 = 65520，用 uint32_t 存放足够。毫伏转伏：整数部分 mv / 1000，小数部分 mv % 1000，用 %03lu 补零。
+::src
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    uint32_t sum = 0;
+    for (int i = 0; i < 16; i++)
+    {
+      HAL_ADC_Start(&hadc1);
+      HAL_ADC_PollForConversion(&hadc1, 10);
+      sum += HAL_ADC_GetValue(&hadc1);
+    }
+    uint32_t mv = sum / 16 * 3300 / 4095;
+    char buf[24];
+    int n = sprintf(buf, "%lu.%03lu V\r\n", mv / 1000, mv % 1000);
+    HAL_UART_Transmit(&huart1, (uint8_t *)buf, n, HAL_MAX_DELAY);
+    HAL_Delay(200);
+    /* USER CODE END 3 */
+  }
+
+=== task lightled
+s: dma
+t: 天黑自动开灯
+lv: 提高
+check: 用手遮住光敏电阻，板载 LED 亮；移开手，LED 灭；遮挡的判定阈值由电位器调节。
+::req
+沿用第 10 课的 ADC 双通道 + DMA：adc[0] 是电位器（阈值），adc[1] 是光敏读数。主循环每 50 ms 比较一次：光敏读数比阈值“更暗”就点亮 LED。
+::hint
+光敏模块的 AO 输出一般是越暗电压越高（以模块为准），先用串口把两个值打印出来看看方向，再写比较条件。加一点回差可以避免临界时闪烁。
+::src
+/* USER CODE BEGIN PV */
+uint16_t adc[2];                                    // [0] 电位器（阈值），[1] 光敏
+/* USER CODE END PV */
+
+  /* USER CODE BEGIN 2 */
+  HAL_ADCEx_Calibration_Start(&hadc1);
+  HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc, 2);
+  uint8_t dark = 0;
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN 3 */
+    uint16_t thr = adc[0], light = adc[1];
+    if (!dark && light > thr + 50) dark = 1;        // 回差 ±50
+    if (dark && light < thr - 50) dark = 0;
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, dark ? GPIO_PIN_RESET : GPIO_PIN_SET);
+    HAL_Delay(50);
+    /* USER CODE END 3 */
+  }
+
+=== task i2cscan
+s: i2c
+t: I2C 地址扫描器
+lv: 提高
+check: 串口打印出总线上所有应答的 7 位地址；只接 AHT20 时打印 0x38，再接一个 OLED 时多出 0x3C。
+::req
+对 7 位地址 1～127 逐个调用 HAL_I2C_IsDeviceReady（地址左移一位、试 1 次、超时 5 ms），返回 HAL_OK 的就打印出来。上电扫描一次即可。
+::hint
+HAL_I2C_IsDeviceReady 只发地址看有没有应答，不读写数据，适合用来“点名”。
+::src
+  /* USER CODE BEGIN 2 */
+  char buf[24];
+  for (uint8_t a = 1; a < 128; a++)
+  {
+    if (HAL_I2C_IsDeviceReady(&hi2c1, a << 1, 1, 5) == HAL_OK)
+    {
+      int n = sprintf(buf, "found 0x%02X\r\n", a);
+      HAL_UART_Transmit(&huart1, (uint8_t *)buf, n, HAL_MAX_DELAY);
+    }
+  }
+  /* USER CODE END 2 */
+
+=== task maxmin
+s: station
+t: 监测站加“最高 / 最低温度”记录
+lv: 挑战
+check: 发送 `stat` 时，串口回复开机以来的最高温和最低温；发送 `reset` 后重新开始记录。
+::req
+在第 12 课监测站的基础上增加两条命令：`stat` 回复记录到的最高、最低温度；`reset` 把记录清空（用下一次的读数作为新的最高和最低）。记录在每秒采集时更新。
+::hint
+用一个标志 hasRecord 表示“还没有记录”，第一次采集时直接把 tMax、tMin 都设成当前温度。
+::src
+// 只列出和第 12 课相比新增的部分
+int32_t tMax = 0, tMin = 0;
+uint8_t hasRecord = 0;
+
+// 在 if (tick) { ... AHT20_Read(&t10, &h10); 之后加入：
+      if (!hasRecord) { tMax = tMin = t10; hasRecord = 1; }
+      if (t10 > tMax) tMax = t10;
+      if (t10 < tMin) tMin = t10;
+
+// 在 if (cmdReady) { ... } 里加入：
+      if (strncmp(cmd, "stat", 4) == 0)
+      {
+        char buf[48];
+        int n = sprintf(buf, "max=%ld.%ld min=%ld.%ld\r\n",
+                        tMax / 10, (tMax < 0 ? -tMax : tMax) % 10, tMin / 10, (tMin < 0 ? -tMin : tMin) % 10);
+        HAL_UART_Transmit(&huart1, (uint8_t *)buf, n, HAL_MAX_DELAY);
+      }
+      if (strncmp(cmd, "reset", 5) == 0) hasRecord = 0;
