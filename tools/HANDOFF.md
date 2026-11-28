@@ -184,5 +184,7 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
   - 用 tools/PUBLIC_README.md 作为仓库 README；
   - 最后扫描明文权限码和资格审查答案，发现就报错退出。
 - contract-data.js 必须保留（合约页面靠它运行），里面的答案只做了简单编码，README 已如实说明。
-- 推送需要用户在 claude.ai 设置里连接 GitHub，并给 Claude GitHub App 这个仓库的权限。仓库名：（待用户提供，推送后填在这里）。
-- 首次提交的作者暂用占位身份 `IKT <ikt@example.invalid>`，推送前改成用户的 GitHub 身份。
+- 仓库：**IKT-DEF/IKT_RLStudy**（公开，原名 ikt.github.io，旧名字会自动跳转，但推送权限挂在新名字上）。本地克隆放在 `/home/claude/ikt_rlstudy`。
+- 新会话里先用 add_repo 接上 `IKT-DEF/IKT_RLStudy`（access: push），按它给的命令克隆到 /home/claude/ikt_rlstudy。
+- **一步同步**：`tools/sync-github.sh "提交说明"`。它会先拉取远端最新，再调 export-public.sh 整体替换（保留 .git），有变化才提交并推送，没有变化就什么都不做。提交身份用仓库原有的 IKT-DEF。
+- 2026-11-27 首次同步：从仓库里的旧版本更新到 v12，并按用户确认删除了仓库中原有的 materials/（PCB 原课件）和 courses/ 下的两个 Word 文档。注意：这些文件仍留在旧提交历史里（49c6f11 及之前）；用户选择不改写历史。
