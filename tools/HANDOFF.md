@@ -92,7 +92,7 @@ python3 mkcourse.py <id>    # 用 COURSES 字典里的配置生成 site/<id>.htm
 ## 5. 隐藏系统与存档
 
 - 危机合约：contract.html / contract.js / contract-data.js；源和构建在 tools/cc。
-- 权限码与资格审查答案：只记录在私有的完整版交接说明里，公开仓库不包含。
+- 权限码：结构科 `RL-STR-7Q19-KDTR`，工程科 `RL-ENG-C51F-32HL`。资格审查答案：13 和 999。
 - 存档码（IKT1: 开头）：导出所有 `ikt-` 开头的 localStorage 键，新课程进度自动包含。
 
 ## 6. 测试（tools/test/，需要 playwright + chrome）
