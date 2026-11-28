@@ -175,16 +175,10 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
 - 路线高亮加强（用户觉得 v6.3 不明显）：周期 2.4 s，描边 2px ↔ 5px + 11px 淡色外圈 + 投影；卡片顶部用 `.dv.hl:after` 挂科室色“你的专业路线”标签（`:before` 已被顶部色条占用，别改它）；地图节点描边宽 2.5 ↔ 6。
 - 商务科指南 biz 改名：「竞赛与搞钱路径」→「学生资助与职业实践」，英文 STUDENT FUNDING & CAREER；小标题“实习：最稳的‘搞钱 + 成长’”改为“实习：收入与成长兼得”。全站已无“搞钱”字样，以后文案保持正式用语。gid 仍是 biz，存档进度不受影响。
 
-## 16. GitHub 同步（公开仓库，去掉敏感部分）
+## 16. GitHub 同步
 
-- 用户决定：GitHub 上放**公开**仓库，但不含原课件和危机合约答案。完整版仍只在私有的交接包和 artifact 里。
-- **不要直接把 /home/claude/site 推上去**。每次先运行 `tools/export-public.sh [目标目录]`（默认 /home/claude/ikt-public，会保留目标里的 .git）。它会：
-  - 排除 materials/、tools/cc/、tools/mcu/out/、tools/test/cc-test.py、tools/test/door.py；
-  - 抹掉 HANDOFF.md 里的权限码那一行；
-  - 用 tools/PUBLIC_README.md 作为仓库 README；
-  - 最后扫描明文权限码和资格审查答案，发现就报错退出。
-- contract-data.js 必须保留（合约页面靠它运行），里面的答案只做了简单编码，README 已如实说明。
-- 仓库：**IKT-DEF/IKT_RLStudy**（公开，原名 ikt.github.io，旧名字会自动跳转，但推送权限挂在新名字上）。本地克隆放在 `/home/claude/ikt_rlstudy`。
-- 新会话里先用 add_repo 接上 `IKT-DEF/IKT_RLStudy`（access: push），按它给的命令克隆到 /home/claude/ikt_rlstudy。
-- **一步同步**：`tools/sync-github.sh "提交说明"`。它会先拉取远端最新，再调 export-public.sh 整体替换（保留 .git），有变化才提交并推送，没有变化就什么都不做。提交身份用仓库原有的 IKT-DEF。
-- 2026-11-27 首次同步：从仓库里的旧版本更新到 v12，并按用户确认删除了仓库中原有的 materials/（PCB 原课件）和 courses/ 下的两个 Word 文档。注意：这些文件仍留在旧提交历史里（49c6f11 及之前）；用户选择不改写历史。
+- 仓库：**IKT-DEF/IKT_RLStudy**（公开，原名 ikt.github.io，旧名字会自动跳转，但推送权限挂在新名字上）。本地克隆放在 `/home/claude/ikt_rlstudy`。新会话里先用 add_repo 接上 `IKT-DEF/IKT_RLStudy`（access: push），按它给的命令克隆到这个路径。
+- **用户决定（2026-11-27 21:52）：仓库放完整内容**，包括原课件 materials/、危机合约源文件 tools/cc/、含明文权限码的测试脚本、交接说明里的权限码、courses/、knowledge.html、output-check.svg。用户已了解这些内容公开后的影响（课件版权、合约剧透、邮箱可见）。
+- **一步同步**：`tools/sync-github.sh "提交说明"`。先拉取远端最新，再调 `tools/export-public.sh` 用完整版整体替换仓库（保留 .git，只排除 tools/mcu/out、__pycache__ 和这两个脚本本身），README.md 来自 `tools/PUBLIC_README.md`；有变化才提交推送，提交身份用仓库原有的 IKT-DEF。
+- courses/、knowledge.html、output-check.svg、materials/ikt.txt（空文件）原本只在 GitHub 仓库里，已从提交 49c6f11 找回并放进完整版 /home/claude/site，所以现在网站包里也有它们。**发布到 artifact 时仍按第 7 节，不要上传 tools/、knowledge.html、output-check.svg、courses/**。
+- 历史：9254a4d 曾按“公开但去敏”删除过上面这些文件，1730915、c07f880、e2aa8f9 已全部恢复；相对用户最初上传的 49c6f11，没有任何文件缺失。
