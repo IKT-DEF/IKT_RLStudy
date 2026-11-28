@@ -154,3 +154,17 @@ pre.code .st{color:#c9d78f}pre.code .fn{color:#a9cdd5}
 .fig-svg .lfit{stroke:#1d1e22;stroke-width:2.6}.fig-svg .ltry{stroke:#a8913e;stroke-width:2;stroke-dasharray:6 4}
 .fig-svg .lcurve{fill:none;stroke:#1d1e22;stroke-width:2.2}.fig-svg .lcurve.neg{stroke:#c5462c;stroke-dasharray:6 4}
 .mcu .hero-demo .fig-svg .ltx{fill:#1d1e22}
+
+/* 课文里的站内链接与“回到原课”提示条 */
+.lesson a.xlink,.mcu a.xlink{color:var(--accent-ink,#5b6400);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.back-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 24px);background:#1d1e22;color:#f3ecd9;border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:4px 4px 4px 18px}
+.back-bar a{color:#f3ecd9;font-weight:600;font-size:14px;text-decoration:none;padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back-bar a:hover{color:#c5d23e}.back-bar button{border:0;background:transparent;color:#a9a291;font-size:18px;width:36px;height:36px;border-radius:50%;cursor:pointer}.back-bar button:hover{background:#33353a;color:#fff}
+
+/* 课文里的小表格 */
+table.rt{border-collapse:collapse;margin:.6em 0 1em;font-size:.92em;min-width:60%}
+table.rt th,table.rt td{border:1px solid var(--line,rgba(0,0,0,.15));padding:.35em .7em;text-align:left;vertical-align:top}
+table.rt th{background:rgba(0,0,0,.04);font-weight:600}
+
+/* 实验台：计算步骤用正文字体，中文不被等宽字体拉开 */
+#lab-code.math{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:0;font-size:.93em}

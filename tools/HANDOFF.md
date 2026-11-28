@@ -182,3 +182,15 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
 - **一步同步**：`tools/sync-github.sh "提交说明"`。先拉取远端最新，再调 `tools/export-public.sh` 用完整版整体替换仓库（保留 .git，只排除 tools/mcu/out、__pycache__ 和这两个脚本本身），README.md 来自 `tools/PUBLIC_README.md`；有变化才提交推送，提交身份用仓库原有的 IKT-DEF。
 - courses/、knowledge.html、output-check.svg、materials/ikt.txt（空文件）原本只在 GitHub 仓库里，已从提交 49c6f11 找回并放进完整版 /home/claude/site，所以现在网站包里也有它们。**发布到 artifact 时仍按第 7 节，不要上传 tools/、knowledge.html、output-check.svg、courses/**。
 - 历史：9254a4d 曾按“公开但去敏”删除过上面这些文件，1730915、c07f880、e2aa8f9 已全部恢复；相对用户最初上传的 49c6f11，没有任何文件缺失。
+
+## 17. v6.5：线性代数改版（用户要求，2026-11-27）
+
+- **用户决定**：Python 和线代不混着讲。前 12 课只讲数学（几何图像 + 一步一步的手算例题，课文里不出现代码）；最后一个单元“用 Python 做线性代数”（第 13–16 课）再讲编程。概念要讲清楚；Python 知识要么就地讲清，要么链接到 Python 课对应章节，并且能方便地回来。
+- 源文件：`tools/mcu/linalg-0..3.txt` 是第 1–12 课；`linalg-4.txt` 是第 13–16 课（lapy Python 预备、lanp NumPy 一页通、laalg1 消元写成程序、laalg2 特征值写成程序），原来各课的代码块都挂在这里，另加 lapyfrac、lanpall 两段；`linalg-5.txt` 是术语、题库、编程任务（任务全部挂在第 13–16 课）。
+- 参考视频：B 站 UP 主漫士沉思录《无痛线代》8 期。转述笔记在 `tools/notes/manshi-linalg.md`（只写思路和核算过的数字，不是逐字稿）。各课 `video:` 行注明“参考了它的思路”；第 7 期 SVD 作为第 12 课的拓展视频，**以后可以做成拓展课**。页面 notice 里有署名说明。读字幕的方法：用户在内置浏览器登录 B 站后，在 bilibili 页面调 `/x/player/wbi/v2` 取 `ai-zh` 字幕；不要碰用户账号密码。
+- 引擎（mcu.js）新增：
+  - 课文链接 `[文字](https://…)` 新窗口打开；`[文字](python.html#learn-3)` 是站内跨课链接（class xlink，带 ↗）。点击时把来源存进 sessionStorage `ikt-back`，目标页底部出现“← 回到 …”提示条（2 小时内有效，× 可关）。同一页内的链接（如 linalg.html#learn-14）直接切课并当场显示提示条。
+  - 课文里连续的 `| a | b |` 行渲染成表格（class rt）。
+  - 演示可以设 `lang: 'math'`：代码栏显示计算步骤（不高亮、用正文字体，#lab-code.math）。线代 12 个演示都已改成计算步骤，帧的 line 下标没变。
+- mkcourse.py：新增可选配置 `code_key`、`vars_h`，替换实验台右栏图例和“变量现在的值”标题（线代用“这一步做了几次 / 现在的数值”）。
+- 测试：`node build.js linalg` 会检查；15 段代码的输出已逐段和课文核对（脚本思路：从 linalg-content.js 取 src 运行，和 after 里的 ``` 块 diff）；mcu-shot linalg / python、hub-shot、跨课链接往返均通过。

@@ -67,7 +67,7 @@ D.push({
   id: 'combo', stage: 0, tab: '线性组合', title: 'a·u + b·v 能走到哪里', cfg: { a: 2, b: 1.5 },
   ctl: [{ k: 'a', label: '系数 a', min: -2, max: 2, step: 0.5 }, { k: 'b', label: '系数 b', min: -2, max: 2, step: 0.5 }],
   prob: { d: '固定两个向量 u = (2, 1) 和 v = (−1, 1)。先把 u 拉伸 a 倍，再把 v 拉伸 b 倍接在后面（首尾相接），终点就是线性组合 a·u + b·v。拖动两个滑块，看终点能不能到达平面上任何一个地方。', look: '红色是 a·u，蓝色是 b·v（接在 a·u 的终点上），黑色是结果 w。灰色虚线是 u、v 原来的样子。' },
-  code: c => ['u = np.array([2, 1])', 'v = np.array([-1, 1])', 'p = ' + c.a + ' * u          # a = ' + c.a, 'q = ' + c.b + ' * v          # b = ' + c.b, 'w = p + q', 'print(w)'],
+  code: c => { const p = [2 * c.a, c.a], q = [-c.b, c.b], w = [p[0] + q[0], p[1] + q[1]]; return ['u = (2, 1)', 'v = (−1, 1)', 'a·u = ' + n2(c.a) + '·(2, 1) = ' + vs(p), 'b·v = ' + n2(c.b) + '·(−1, 1) = ' + vs(q), 'w = a·u + b·v = ' + vs(p) + ' + ' + vs(q), '  = ' + vs(w)]; }, lang: 'math',
   build(c) {
     const u = [2, 1], v = [-1, 1], p = [c.a * 2, c.a * 1], q = [-c.b, c.b], w = [p[0] + q[0], p[1] + q[1]];
     return [
@@ -104,7 +104,7 @@ D.push({
   id: 'elim', stage: 1, tab: '高斯消元', title: '一列一列地造出 0', cfg: { sys: 'unique' },
   ctl: [{ k: 'sys', label: '方程组', type: 'select', opts: [['unique', '第 2 课的例子（唯一解）'], ['none', '有矛盾方程（无解）'], ['many', '有多余方程（无穷多解）']] }],
   prob: { d: '把方程组写成增广矩阵，然后从第 1 列开始：在这一列选一个非零的主元，用“某行减去主元行的 k 倍”把它下面的数都消成 0，再处理下一列。消元结束后看最后一行，就知道方程组是唯一解、无解还是无穷多解。', look: '黄色格子是当前的主元，红色是正在被消元的那一行，绿色是已经消成 0 的位置。竖线右边是常数列。' },
-  code: () => ['for c in range(n):', '    p = next((r for r in range(c, n) if M[r][c] != 0), None)', '    if p is None: continue          # 这一列没有主元', '    M[c], M[p] = M[p], M[c]', '    for r in range(c + 1, n):', '        k = M[r][c] / M[c][c]', '        M[r] = [a - k * b for a, b in zip(M[r], M[c])]', '# 消元结束：看最后一行'],
+  code: () => ['对第 c 列（c = 1, 2, 3）：', '  ① 在第 c 行及以下找一个非零数作主元', '     找不到：这一列没有主元，跳到下一列', '     主元不在第 c 行：交换两行', '  ② 对主元下面的每一行 r：', '      k = (第 r 行第 c 列) ÷ 主元', '      第 r 行 ← 第 r 行 − k × 主元行', '消元结束：看最后一行判断解的情况'], lang: 'math',
   build(c) {
     let M = F(SYS[c.sys]); const n = 3, Fr = [];
     const push = (line, extra) => Fr.push(Object.assign({ line, M: cp(M), c: -1, r: -1, k: '—', piv: -1 }, extra));
@@ -150,7 +150,7 @@ D.push({
   id: 'matmul', stage: 2, tab: '矩阵乘法', title: '每一格都是“行 · 列”', cfg: { ex: 'sq' },
   ctl: [{ k: 'ex', label: '例子', type: 'select', opts: [['sq', 'AB（第 3 课的例子）'], ['sw', 'BA（交换顺序）'], ['rect', '2×3 乘 3×2']] }],
   prob: { d: 'AB 第 i 行第 j 列的数，等于 A 的第 i 行和 B 的第 j 列做点积：对应位置相乘再相加。一格一格地算，看看结果有几行几列；再选“交换顺序”，比较 AB 和 BA。', look: '红色是 A 中参与计算的那一行，蓝色是 B 中的那一列，黄色是结果里正在填的格子。' },
-  code: c => { const [A, B] = MM[c.ex]; return ['m, n, p = ' + A.length + ', ' + A[0].length + ', ' + B[0].length + '          # A 是 m×n，B 是 n×p', 'C = [[0] * p for _ in range(m)]', 'for i in range(m):', '    for j in range(p):', '        C[i][j] = sum(A[i][k] * B[k][j] for k in range(n))', 'print(C)']; },
+  code: c => { const [A, B] = MM[c.ex]; return ['A 是 ' + A.length + '×' + A[0].length + '，B 是 ' + B.length + '×' + B[0].length + '：中间相同，可以相乘', 'C = AB 是 ' + A.length + '×' + B[0].length + ' 矩阵，先空着', '对 C 的每一行 i：', '  对每一列 j：', '    cij = (A 的第 i 行) · (B 的第 j 列)', 'C 填满了，就是 AB']; }, lang: 'math',
   build(c) {
     const [A, B] = MM[c.ex], m = A.length, n = A[0].length, p = B[0].length, C = A.map(() => Array(p).fill(''));
     const Fr = [{ line: 0, i: -1, j: -1, C: C.map(r => r.slice()), expr: '—', note: 'A 是 ' + m + '×' + n + '，B 是 ' + n + '×' + p + '。中间的 ' + n + ' 相同，可以相乘，结果是 ' + m + '×' + p + '。' }];
@@ -191,7 +191,7 @@ D.push({
   ctl: [{ k: 'kind', label: '变换', type: 'select', opts: [['shear', '剪切'], ['rot', '旋转'], ['scale', '横向缩放'], ['proj', '投影到 x 轴'], ['refl', '关于 y = x 反射']] },
     { k: 'k', label: '参数 t', min: -90, max: 90, step: 15 }],
   prob: { d: '矩阵 A 把 e1 = (1, 0) 送到它的第 1 列，把 e2 = (0, 1) 送到它的第 2 列，平面上其他每个点都按同样的比例跟着走。所以只要看两列，就知道整个平面被怎样拉伸、旋转或压扁。滑块参数 t 的含义：旋转时是角度（度）；剪切时剪切系数是 t ÷ 30；横向缩放时倍数是 1 + t ÷ 60；投影和反射不受它影响。', look: '浅色网格是原来的平面，蓝绿色网格是变换后的平面。红色、蓝色箭头是 e1、e2 的像，绿色区域是单位正方形变成的样子。' },
-  code: c => { const A = tmat(c); return ['A = np.array([[' + n2(A[0][0]) + ', ' + n2(A[0][1]) + '], [' + n2(A[1][0]) + ', ' + n2(A[1][1]) + ']])', 'e1_new = A @ [1, 0]      # = A 的第 1 列', 'e2_new = A @ [0, 1]      # = A 的第 2 列', 'square_new = A @ square  # 单位正方形', 'p_new = A @ [1, 2]       # = 1·第 1 列 + 2·第 2 列']; },
+  code: c => { const A = tmat(c), p = [A[0][0] + 2 * A[0][1], A[1][0] + 2 * A[1][1]]; return ['A = [[' + n2(A[0][0]) + ', ' + n2(A[0][1]) + '], [' + n2(A[1][0]) + ', ' + n2(A[1][1]) + ']]', 'A·e1 = A 的第 1 列 = ' + vs([A[0][0], A[1][0]]), 'A·e2 = A 的第 2 列 = ' + vs([A[0][1], A[1][1]]), '单位正方形 → 以这两列为边的平行四边形', 'A·(1, 2) = 1·第 1 列 + 2·第 2 列 = ' + vs(p)]; }, lang: 'math',
   build(c) {
     const A = tmat(c), e1 = mv(A, [1, 0]), e2 = mv(A, [0, 1]), p = mv(A, [1, 2]), d = det2(A);
     return [
@@ -222,7 +222,7 @@ D.push({
   id: 'det', stage: 4, tab: '行列式 = 面积', title: '两列张成的平行四边形', cfg: { a: 2, b: 1, c: 0.5, d: 1.5 },
   ctl: [{ k: 'a', label: 'a（第 1 行第 1 列）', min: -3, max: 3, step: 0.5 }, { k: 'b', label: 'b（第 1 行第 2 列）', min: -3, max: 3, step: 0.5 }, { k: 'c', label: 'c（第 2 行第 1 列）', min: -3, max: 3, step: 0.5 }, { k: 'd', label: 'd（第 2 行第 2 列）', min: -3, max: 3, step: 0.5 }],
   prob: { d: '矩阵 [[a, b], [c, d]] 的两列是 u = (a, c) 和 v = (b, d)。单位正方形被变成以 u、v 为邻边的平行四边形，它的有向面积就是行列式 ad − bc。拖动四个数：让 u、v 共线，面积变成 0；把 u、v 的前后顺序“转反”，面积变成负数。', look: '红色是第 1 列 u，蓝色是第 2 列 v。绿色区域面积为正；变成红色表示行列式为负（图形翻面了）。' },
-  code: c => ['A = [[' + c.a + ', ' + c.b + '], [' + c.c + ', ' + c.d + ']]', 'u, v = (' + c.a + ', ' + c.c + '), (' + c.b + ', ' + c.d + ')   # 两列', 'det = a * d - b * c', 'print(det)'],
+  code: c => ['A = [[' + n2(c.a) + ', ' + n2(c.b) + '], [' + n2(c.c) + ', ' + n2(c.d) + ']]', '两列：u = (' + n2(c.a) + ', ' + n2(c.c) + ')，v = (' + n2(c.b) + ', ' + n2(c.d) + ')', 'det A = ad − bc = ' + n2(c.a * c.d) + ' − ' + n2(c.b * c.c) + ' = ' + n2(c.a * c.d - c.b * c.c), '|det A| 是面积倍数，正负号表示是否翻面'], lang: 'math',
   build(c) {
     const u = [c.a, c.c], v = [c.b, c.d], ad = c.a * c.d, bc = c.b * c.c, dt = ad - bc;
     const m = Math.abs(dt) < 1e-9 ? '行列式为 0：u 和 v 共线，平行四边形被压扁成线段，整个平面被压成一条直线。这个矩阵不可逆。' : dt < 0 ? '行列式为负：面积是 ' + n2(-dt) + '，负号表示图形翻了个面（从 u 转到 v 是顺时针方向）。' : '行列式为正：单位正方形的面积 1 被放大到 ' + n2(dt) + '，方向没有翻转。';
@@ -251,7 +251,7 @@ D.push({
   id: 'inv', stage: 5, tab: '(A │ I) → (I │ A⁻¹)', title: '用行变换求逆矩阵', cfg: { m: 'two' },
   ctl: [{ k: 'm', label: '矩阵 A', type: 'select', opts: [['two', '[[2, 1], [5, 3]]'], ['half', '[[1, 2], [3, 4]]（逆矩阵有分数）'], ['three', '第 6 课的三阶矩阵'], ['sing', '[[1, 2], [2, 4]]（不可逆）']] }],
   prob: { d: '把 A 和单位矩阵 I 并排写成 (A │ I)，只用初等行变换把左半边化成 I，右半边就变成了 A⁻¹。每一列分三步：找主元（必要时换行）→ 主元所在行除以主元 → 把这一列其他行都消成 0。如果某一列找不到主元，A 就不可逆。', look: '黄色是主元，红色是正在变化的那一行。竖线左边逐渐变成单位矩阵，右边逐渐变成逆矩阵。' },
-  code: () => ['M = [row + e for row, e in zip(A, I)]     # (A | I)', 'for c in range(n):', '    p = next((r for r in range(c, n) if M[r][c] != 0), None)', '    if p is None: print("不可逆"); break', '    M[c], M[p] = M[p], M[c]', '    M[c] = [x / M[c][c] for x in M[c]]   # 主元化成 1', '    for r in range(n):', '        if r != c: M[r] = [a - M[r][c] * b for a, b in zip(M[r], M[c])]', 'inv = [row[n:] for row in M]'],
+  code: () => ['写出 (A │ I)：A 的右边接上单位矩阵', '对第 c 列（c = 1, 2, …）：', '  ① 主元已经是 1：直接做 ③', '     第 c 行及以下全是 0：A 不可逆，停止', '     主元位置是 0：和下面的行交换', '  ② 第 c 行除以主元，主元变成 1', '  ③ 对其余每一行 r（上面、下面都要）：', '      第 r 行 ← 第 r 行 − (第 r 行第 c 列) × 第 c 行', '左边变成 I，右边就是 A⁻¹'], lang: 'math',
   build(c) {
     const A = INV[c.m], n = A.length; let M = F(A.map((r, i) => r.concat(A.map((_, j) => +(i === j)))));
     const Fr = [], push = (line, x) => Fr.push(Object.assign({ line, M: cp(M), c: -1, piv: -1, r: -1, op: '—' }, x));
@@ -294,7 +294,7 @@ D.push({
   id: 'rank', stage: 6, tab: '秩与极大无关组', title: '主元所在的列就是答案', cfg: { set: 'ex' },
   ctl: [{ k: 'set', label: '向量组', type: 'select', opts: [['ex', '第 7 课的 a1 ~ a4'], ['ind', '三个线性无关的三维向量'], ['dep', '平面上的三个向量']] }],
   prob: { d: '把向量作为列排成矩阵，只做初等行变换化成行最简形。有主元的列对应的原向量组成一个极大无关组，主元个数就是秩；没有主元的列，可以从最简形里直接读出它怎样用主元列表示。', look: '每一列上方标着它是哪个向量。黄色是主元，有主元的列标成绿色。' },
-  code: () => ['A = [list(col) for col in zip(*vecs)]     # 向量作为列', 'piv, r = [], 0', 'for c in range(m):', '    p = next((i for i in range(r, n) if A[i][c] != 0), None)', '    if p is None: continue                 # 这一列没有主元', '    A[r], A[p] = A[p], A[r]', '    A[r] = [x / A[r][c] for x in A[r]]', '    for i in range(n):', '        if i != r: A[i] = [a - A[i][c] * b for a, b in zip(A[i], A[r])]', '    piv.append(c); r += 1', 'print(len(piv), piv)'],
+  code: () => ['把向量 a1, a2, … 作为列排成矩阵', '当前行从第 1 行开始', '对每一列 c：', '  在当前行及以下找一个非零数', '     找不到：没有主元，ac 能被前面的列表示', '     需要时交换两行', '     主元所在行除以主元，主元变成 1', '     这一列其余各行都消成 0', '     （只用行变换，列之间的关系不变）', '     记下主元列 ac，当前行下移一行', '秩 = 主元个数；主元列 = 极大无关组'], lang: 'math',
   build(c) {
     const vec = VS[c.set], m = vec.length, n = vec[0].length;
     let A = F(vec[0].map((_, i) => vec.map(v => v[i])));
@@ -333,7 +333,7 @@ D.push({
   id: 'sol', stage: 7, tab: '特解 + 齐次通解', title: '把一条直线平移过去', cfg: { c: 2 },
   ctl: [{ k: 'c', label: '方程 x + 2y = c 中的 c', min: -3, max: 3, step: 1 }],
   prob: { d: '一个方程 x + 2y = c、两个未知数，R(A) = 1，有 2 − 1 = 1 个自由未知数。齐次方程 x + 2y = 0 的解是一条过原点的直线，方向是 ξ = (−2, 1)；取 y = 0 得到一个特解 η = (c, 0)。通解 x = η + kξ 就是把那条直线平移到经过 η。', look: '灰色直线是齐次方程的解，红色直线是非齐次方程的解。黑点沿红线移动，每一步 k 增加 1，代入后都等于 c。' },
-  code: c => ['# 方程 x + 2y = ' + c.c + '（1 个方程，2 个未知数）', 'xi = (-2, 1)          # 齐次方程 x + 2y = 0 的基础解系', 'eta = (' + c.c + ', 0)          # 特解：令自由未知数 y = 0', 'for k in (-2, -1, 0, 1, 2):', '    x = eta + k * xi    # 通解', '    print(x, x[0] + 2 * x[1])'],
+  code: c => ['方程 x + 2y = ' + c.c + '（1 个方程，2 个未知数）', '齐次方程 x + 2y = 0：令 y = 1，ξ = (−2, 1)', '特解：令 y = 0，η = (' + c.c + ', 0)', '取 k = −2, −1, 0, 1, 2：', '  x = η + k·ξ = (' + c.c + ' − 2k, k)', '  代入：(' + c.c + ' − 2k) + 2k = ' + c.c + '，每个都是解'], lang: 'math',
   build(c) {
     const xi = [-2, 1], eta = [c.c, 0], Fr = [];
     Fr.push({ line: 0, st: 0, k: null, x: null, note: '方程 x + 2y = ' + c.c + '。未知数 2 个，系数矩阵的秩是 1，所以有 1 个自由未知数，解有无穷多个。' });
@@ -364,7 +364,7 @@ D.push({
   id: 'coord', stage: 8, tab: '换一组基', title: '同一个点，不同的坐标', cfg: { b: 'lec', px: 4, py: 2 },
   ctl: [{ k: 'b', label: '基', type: 'select', opts: [['std', '标准基 e1、e2'], ['lec', 'b1 = (1, 1)，b2 = (1, −1)'], ['skew', 'b1 = (2, 1)，b2 = (1, 2)']] }, { k: 'px', label: '点 p 的 x', min: -4, max: 4 }, { k: 'py', label: '点 p 的 y', min: -4, max: 4 }],
   prob: { d: '点 p 在基 b1、b2 下的坐标 (c1, c2)，意思是“沿 b1 走 c1 倍，再沿 b2 走 c2 倍，正好到 p”。求它就是解方程组 Bc = p（B 的两列是 b1、b2）。换一组基，同一个点的坐标就变了。', look: '蓝绿色斜网格是新基画出的“坐标纸”。红色是 c1·b1，蓝色是接在后面的 c2·b2，终点就是 p。' },
-  code: c => { const B = BAS[c.b]; return ['b1, b2 = (' + B[0].join(', ') + '), (' + B[1].join(', ') + ')', 'B = np.column_stack([b1, b2])', 'p = np.array([' + c.px + ', ' + c.py + '])', 'c = np.linalg.solve(B, p)     # 解 B c = p', 'print(c[0] * B[:, 0] + c[1] * B[:, 1])   # 应该等于 p']; },
+  code: c => { const B = BAS[c.b]; return ['新基 b1 = (' + B[0].join(', ') + ')，b2 = (' + B[1].join(', ') + ')', 'B = (b1, b2)：两个基向量作为列', 'p = (' + c.px + ', ' + c.py + ')', '解方程组 c1·b1 + c2·b2 = p（即 Bc = p）', '检查：c1·b1 + c2·b2 应该等于 p']; }, lang: 'math',
   build(c) {
     const [b1, b2] = BAS[c.b], p = [c.px, c.py], dt = b1[0] * b2[1] - b2[0] * b1[1];
     const c1 = (p[0] * b2[1] - b2[0] * p[1]) / dt, c2 = (b1[0] * p[1] - p[0] * b1[1]) / dt, s1 = [c1 * b1[0], c1 * b1[1]];
@@ -401,7 +401,7 @@ D.push({
   id: 'eig', stage: 9, tab: '找特征方向', title: '转一圈，找方向不变的向量', cfg: { m: 'a' },
   ctl: [{ k: 'm', label: '矩阵 A', type: 'select', opts: [['a', '[[4, 1], [2, 3]]（第 10 课的例子）'], ['sym', '[[2, 1], [1, 2]]（对称矩阵）'], ['shear', '[[1, 1], [0, 1]]（剪切）'], ['rot', '[[0, −1], [1, 0]]（旋转 90°）']] }],
   prob: { d: '让单位向量 v 从 0° 转到 180°，每一步都算出 Av。大多数方向上，Av 和 v 不在同一条直线上；在某些特殊方向上，Av 正好是 v 的 λ 倍，这就是特征向量，λ 就是特征值。用叉积 v × Av 是否为 0 来判断是否共线。', look: '红色是单位向量 v，黑色是 Av。浅色曲线是所有 Av 的终点。找到的特征方向画成绿色直线。' },
-  code: () => ['for t in range(0, 180, 15):', '    v = np.array([cos(t), sin(t)])', '    Av = A @ v', '    cross = v[0] * Av[1] - v[1] * Av[0]', '    if abs(cross) < 1e-9:              # 共线：找到特征向量', '        print("特征值", Av @ v)'],
+  code: () => ['让 θ 从 0° 到 180°，每次加 15°：', '  v = (cos θ, sin θ)：单位向量', '  算出 Av', '  叉积 = v1·(Av)2 − v2·(Av)1', '  叉积 = 0 ⇔ Av 和 v 共线 ⇔ v 是特征向量', '  此时 Av = λv，λ = v · Av'], lang: 'math',
   build(c) {
     const A = EM[c.m], E = eigDirs(A), ang = [];
     for (let t = 0; t < 180; t += 15) ang.push(t);
@@ -437,7 +437,7 @@ D.push({
   id: 'lsq', stage: 10, tab: '最小二乘拟合', title: '让残差平方和最小', cfg: { d: 'ex' },
   ctl: [{ k: 'd', label: '数据', type: 'select', opts: [['ex', '第 11 课的 4 个点'], ['noisy', '5 个带误差的点'], ['out', '4 个点 + 1 个离群点']] }],
   prob: { d: '这些点不在一条直线上，方程组 a + b·xi = yi 没有解。先随手试两条直线，算出它们的残差平方和；再用正规方程 AᵀA (a, b) = Aᵀy 求出最小二乘解，它的残差平方和比任何其他直线都小。', look: '竖直的红色短线是残差（实际 y 与直线上 y 的差）。右边记录每条候选直线的残差平方和。' },
-  code: () => ['A = np.column_stack([np.ones(n), x])   # 第 1 列全 1，第 2 列是 x', 'ATA = A.T @ A', 'ATy = A.T @ y', 'a, b = np.linalg.solve(ATA, ATy)', 'sse = np.sum((y - (a + b * x)) ** 2)'],
+  code: () => ['A 的第 1 列全是 1，第 2 列是各点的 x', 'AᵀA = [[n, Σx], [Σx, Σx²]]', 'Aᵀy = (Σy, Σxy)', '解正规方程 AᵀA·(a, b) = Aᵀy', '残差平方和 = Σ (yi − a − b·xi)²'], lang: 'math',
   build(c) {
     const P = PTS[c.d], n = P.length, sx = P.reduce((s, p) => s + p[0], 0), sy = P.reduce((s, p) => s + p[1], 0), sxx = P.reduce((s, p) => s + p[0] * p[0], 0), sxy = P.reduce((s, p) => s + p[0] * p[1], 0);
     const sse = (a, b) => P.reduce((s, p) => s + (p[1] - a - b * p[0]) ** 2, 0), Dt = n * sxx - sx * sx;
@@ -490,13 +490,13 @@ D.push({
   id: 'quad', stage: 11, tab: '二次型与主轴', title: '转到主轴方向，交叉项消失', cfg: { m: 'pd' },
   ctl: [{ k: 'm', label: '对称矩阵 A', type: 'select', opts: [['pd', '[[2, 1], [1, 2]]（第 12 课的例子）'], ['tilt', '[[3, −1], [−1, 2]]'], ['diag', '[[1, 0], [0, 4]]（已经是标准形）'], ['ind', '[[1, 2], [2, 1]]（不定）']] }],
   prob: { d: '二次型 f = xᵀAx 的等值线 f = 1（不定时再画 f = −1）。求出 A 的特征值和单位特征向量，特征向量就是图形的两条主轴。令 x = Qy 把坐标轴转到主轴方向，f 变成只有平方项的标准形 λ1u² + λ2v²。', look: '左图是原坐标，绿色虚线是特征向量方向（主轴）；右图是转到主轴之后的新坐标，图形变成正放的。实线是 f = 1，虚线是 f = −1。' },
-  code: c => { const A = QM[c.m]; return ['A = np.array([[' + A[0].join(', ') + '], [' + A[1].join(', ') + ']])   # f = ' + A[0][0] + 'x² + ' + (2 * A[0][1]) + 'xy + ' + A[1][1] + 'y²', 'vals, Q = np.linalg.eigh(A)', '# Q 的两列（单位特征向量）就是主轴方向', '# 令 x = Q y，f = λ1·u² + λ2·v²', 'print("正定" if vals.min() > 0 else "不是正定")']; },
+  code: c => { const A = QM[c.m]; return ['A = [[' + A[0].join(', ') + '], [' + A[1].join(', ') + ']]：f = ' + A[0][0] + 'x² + ' + (2 * A[0][1]) + 'xy + ' + A[1][1] + 'y²', '解 det(A − λI) = 0，得 λ1 ≤ λ2', '单位特征向量 q1、q2 互相垂直，排成正交矩阵 Q', '令 x = Qy：f = λ1·u² + λ2·v²', '特征值全为正 ⇔ A 正定']; }, lang: 'math',
   build(c) {
     const A = QM[c.m], E = eigSym(A), pd = E.l1 > 1e-9, cf = x => n2(x) === '1' ? '' : n2(x), sf = (E.l1 < 0 ? '−' + cf(-E.l1) : cf(E.l1)) + 'u² ' + (E.l2 < 0 ? '− ' + cf(-E.l2) : '+ ' + cf(E.l2)) + 'v²';
     const o = { E, sf, pd };
     return [
       Object.assign({ line: 0, st: 0, note: 'f = ' + A[0][0] + 'x² ' + (A[0][1] < 0 ? '− ' + (-2 * A[0][1]) : '+ ' + 2 * A[0][1]) + 'xy + ' + A[1][1] + 'y²。' + (A[0][1] ? '有交叉项 xy，所以图形是斜着的。' : '没有交叉项，图形本来就是正放的。') }, o),
-      Object.assign({ line: 1, st: 1, note: '特征值 λ1 = ' + n2(E.l1) + '，λ2 = ' + n2(E.l2) + '（eigh 从小到大排列）。' }, o),
+      Object.assign({ line: 1, st: 1, note: '特征值 λ1 = ' + n2(E.l1) + '，λ2 = ' + n2(E.l2) + '（按从小到大排列）。' }, o),
       Object.assign({ line: 2, st: 2, note: '单位特征向量 ' + vs(E.q1) + ' 和 ' + vs(E.q2) + ' 互相垂直，正好是图形的两条主轴。' }, o),
       Object.assign({ line: 3, st: 3, note: '转到主轴坐标系：f = ' + sf + '，交叉项没有了。' + (pd ? '两个系数都为正，f = 1 是椭圆，半轴长 1/√λ。' : '系数一正一负，f = ±1 是双曲线。') }, o),
       Object.assign({ line: 4, st: 4, note: pd ? '特征值全为正，A 正定：除原点外 f 处处大于 0。' : '有负的特征值，A 不是正定的（是不定的）：有的方向 f > 0，有的方向 f < 0。' }, o)];

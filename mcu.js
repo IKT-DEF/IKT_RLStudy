@@ -30,11 +30,23 @@ let tt = 0; const toast = m => { const t = $('#toast'); t.textContent = m; t.cla
 function rich(t) {
   if (!t) return '';
   const wrapTerms = txt => { if (!TERM_CTX) return txt; const hold = []; for (const k of TERM_CTX.list) { if (TERM_CTX.seen.has(k)) continue; const at = txt.indexOf(k); if (at < 0) continue; TERM_CTX.seen.add(k); hold.push('<button type="button" class="term" data-term="' + k + '">' + k + '</button>'); txt = txt.slice(0, at) + '\u0001' + (hold.length - 1) + '\u0002' + txt.slice(at + k.length); } return txt.replace(/\u0001(\d+)\u0002/g, (m, n) => hold[+n]); };
-  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : wrapTerms(seg).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
+  const LINK = /\[([^\]]+)\]\(((?:https:\/\/|[a-z0-9-]+\.html)[^)\s]*)\)/;
+  const plain = seg => wrapTerms(seg).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const linked = seg => seg.split(new RegExp('(' + LINK.source + ')')).reduce((acc, part, k, arr) => {
+    if (k % 4 === 0) acc.push(plain(part)); else if (k % 4 === 1) { const h = arr[k + 2]; acc.push(/^https:/.test(h) ? '<a href="' + h + '" target="_blank" rel="noopener">' + arr[k + 1] + '</a>' : '<a class="xlink" href="' + h + '">' + arr[k + 1] + ' ↗</a>'); }
+    return acc; }, []).join('');
+  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : linked(seg)).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
   const out = [];
   for (const blk of String(t).split(/(```[\s\S]*?```)/)) {
     if (blk.startsWith('```')) { out.push('<pre class="mini-code">' + esc(blk.replace(/^```\n?|\n?```$/g, '')) + '</pre>'); continue; }
     for (const par of blk.split(/\n{2,}/)) {
+      const rows = par.trim().split('\n');
+      if (rows.length > 1 && rows.every(r => /^\|.*\|$/.test(r.trim()))) {
+        const cells = r => r.trim().slice(1, -1).split('|').map(c => inline(c.trim()));
+        const body = rows.filter((r, k) => !(k === 1 && /^[|\s:-]+$/.test(r)));
+        out.push('<div class="map-scroll"><table class="rt"><tr>' + cells(body[0]).map(c => '<th>' + c + '</th>').join('') + '</tr>' + body.slice(1).map(r => '<tr>' + cells(r).map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</table></div>');
+        continue;
+      }
       let ul = []; const flush = () => { if (ul.length) { out.push('<ul class="gl">' + ul.map(x => '<li>' + x + '</li>').join('') + '</ul>'); ul = []; } };
       for (const line of par.split('\n')) { const r = line.trim(); if (!r) continue; if (r.startsWith('- ')) ul.push(inline(r.slice(2))); else { flush(); out.push('<p>' + inline(r) + '</p>'); } }
       flush();
@@ -49,6 +61,7 @@ const KW_JS = /\b(const|let|var|function|return|if|else|for|while|of|in|new|clas
 /* 按语言高亮：注释、字符串、关键字。先把注释和字符串挖出来占位，免得关键字替换伤到它们 */
 function hl(src, lang) {
   lang = String(lang || U.lang || 'C').toLowerCase();
+  if (lang === 'math' || lang === 'text') return esc(src);
   const py = /python|py/.test(lang), html = /html/.test(lang) && !/js/.test(lang), css = /^css/.test(lang), js = /javascript|js|json/.test(lang) || (!py && !html && !css && /node/.test(lang)), cpp = /c\+\+|cpp/.test(lang);
   if (/^c\b|keil|c51|hal|arm/.test(lang) && !cpp && !py && !js) return hlC(src);
   const hold = [], put = (cls, t) => '\u0000' + (hold.push('<' + (cls === 'cm' ? 'em' : 'b') + ' class="' + cls + '">' + t + '</' + (cls === 'cm' ? 'em' : 'b') + '>') - 1) + '\u0000';
@@ -208,6 +221,7 @@ function renderLab() {
   const f = frames[fi], c = demo.cfg;
   const cnt = {}, seq = []; for (let k = 0; k <= fi; k++) { const Ln = frames[k].line; if (Ln === undefined || Ln === null || Ln < 0) continue; cnt[Ln] = (cnt[Ln] || 0) + 1; if (seq[seq.length - 1] !== Ln) seq.push(Ln); }
   $('#code-title').textContent = demo.title;
+  $('#lab-code').classList.toggle('math', demo.lang === 'math');
   $('#lab-code').innerHTML = demo.code(c).map((ln, k) => '<span class="cl' + (k === f.line ? ' cur' : '') + (cnt[k] ? ' ran' : '') + '"><b class="g" title="这一行已经执行了 ' + (cnt[k] || 0) + ' 次">' + (cnt[k] ? '×' + cnt[k] : '') + '</b><i class="ln">' + (k + 1) + '</i>' + hl(ln, demo.lang) + '</span>').join('');
   const tail = seq.slice(-9);
   $('#code-trace').innerHTML = tail.length ? '<b>执行路线</b>' + (seq.length > tail.length ? '<span class="tr-more">…</span>' : '') + tail.map((Ln, q) => { const pv = q ? tail[q - 1] : (seq.length > tail.length ? seq[seq.length - tail.length - 1] : null); const j = pv === null ? '' : Ln < pv ? '<span class="tr-j back" title="跳回前面">↺</span>' : Ln > pv + 1 ? '<span class="tr-j fwd" title="跳过了中间几行">↷</span>' : '<span class="tr-j">→</span>'; return j + '<span class="tr-l' + (q === tail.length - 1 ? ' now' : '') + '">' + (Ln + 1) + '</span>'; }).join('') : '<b>执行路线</b><span class="tr-more">还没开始</span>';
@@ -255,6 +269,22 @@ $('#practice').addEventListener('submit', e => {
 /* ---------- 启动 ---------- */
 renderBoard(); if (window.MCU_HERO) MCU_HERO($('#hero-box'), $('#hero-cap'), () => cur === 'route'); renderLabNav(); renderConfig(); renderLabProb(); resetLab(); meter();
 lesson((L.findIndex((s, i) => !rec.done.includes(i)) + L.length) % L.length, false);
+/* 跨课链接：记下来源，到了目标页在底部显示“回到 …”。同一页内的链接（如 linalg.html#learn-14）直接切课 */
+const HERE = location.pathname.split('/').pop() || 'index.html';
+const jump = href => { const [pg, h] = href.split('#'); const m = (h || '').match(/^learn-(\d+)$/); if ((pg || HERE) !== HERE || !m || !L[+m[1]]) return false; lesson(+m[1]); go('learn'); return true; };
+const showBack = b => { $$('.back-bar').forEach(x => x.remove());
+  const bar = document.createElement('div'); bar.className = 'back-bar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', '返回来源课程');
+  bar.innerHTML = '<a href="' + esc(b.href) + '">← 回到 ' + esc(b.label) + '</a><button type="button" aria-label="关闭">×</button>';
+  const clear = () => { try { sessionStorage.removeItem('ikt-back'); } catch (x) {} };
+  bar.querySelector('a').addEventListener('click', e => { clear(); if (jump(b.href)) { e.preventDefault(); bar.remove(); } });
+  bar.querySelector('button').addEventListener('click', () => { clear(); bar.remove(); });
+  document.body.appendChild(bar); };
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.xlink'); if (!a) return;
+  const b = { href: HERE + (cur === 'learn' ? '#learn-' + active : ''), label: U.name + (cur === 'learn' ? ' · ' + label(active) : ''), to: a.getAttribute('href').split('#')[0] || HERE, t: Date.now() };
+  try { sessionStorage.setItem('ikt-back', JSON.stringify(b)); } catch (x) {}
+  if (jump(a.getAttribute('href'))) { e.preventDefault(); showBack(b); } });
+(() => { let b = null; try { b = JSON.parse(sessionStorage.getItem('ikt-back') || 'null'); } catch (x) {}
+  if (b && b.to === HERE && Date.now() - (b.t || 0) < 7200000) showBack(b); })();
 { const dl = location.hash.match(/^#learn-(\d+)$/); /* 站内深链：clang.html#learn-11 直接打开第 12 课 */
   if (dl && L[+dl[1]]) { lesson(+dl[1], false); go('learn', false); history.replaceState(null, '', '#learn'); } else go(location.hash.slice(1) || 'route', false); }
 window.IKTmcu = { go, lesson, openDemo, frames: () => frames };

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 源石技艺应用科 · 线性代数</title><meta name="description" content="IKT 学习站 · 源石技艺应用科 · 线性代数课程：向量、高斯消元、矩阵乘法、线性变换、行列式、逆矩阵、秩、解的结构、基与坐标、特征值、正交与最小二乘、二次型。每课附几何动画实验台、Python 验算代码和编程任务。"><meta name="theme-color" content="#e7e2d4">
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 源石技艺应用科 · 线性代数</title><meta name="description" content="IKT 学习站 · 源石技艺应用科 · 线性代数课程：向量、高斯消元、矩阵乘法、线性变换、行列式、逆矩阵、秩、解的结构、基与坐标、特征值、正交与最小二乘、二次型。每课附几何动画实验台和完整的手算例题，最后一个单元讲用 Python 和 NumPy 验算、把手算写成程序，并配编程任务。"><meta name="theme-color" content="#e7e2d4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="mcu.css"><link rel="stylesheet" href="ui-theme.css"></head><body class="algo mcu lang mcu-linalg"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
@@ -10,12 +10,12 @@
 <main id="main">
 
 <section id="route" class="view">
-<div class="algo-hero"><div><p class="eyebrow">ORIGINIUM ARTS DIV. · 线性代数 · 三个专业必修</p><h1>矩阵不是一张数表，<br>是一次对空间的操作。</h1><p class="intro">线性代数常被学成“只会算、不知道在算什么”。这门课先把向量看成箭头，把矩阵看成把整个平面拉伸、旋转、压扁的操作，再回头看行列式、秩、特征值，它们都有直观的几何意义。课本要求的手算方法一个不少，每一课还配了 Python 代码，用来验算和看清楚过程。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="trans">直接玩实验台</button><button data-view="practice">看编程任务</button></div><p class="subtle">代码在 Python 3.11 + NumPy 2 上运行测试过 · 对应同济版《线性代数》第一至五章，章节对照见下表 · 考试仍以手算为主</p></div>
+<div class="algo-hero"><div><p class="eyebrow">ORIGINIUM ARTS DIV. · 线性代数 · 三个专业必修</p><h1>矩阵不是一张数表，<br>是一次对空间的操作。</h1><p class="intro">线性代数常被学成“只会算、不知道在算什么”。这门课先把向量看成箭头，把矩阵看成把整个平面拉伸、旋转、压扁的操作，再回头看行列式、秩、特征值，它们都有直观的几何意义。课本要求的手算方法一个不少，前 12 课只讲数学，每课都有一步一步的手算例题；学完以后，最后一个单元再讲怎样用 Python 验算、把手算的步骤写成程序。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="trans">直接玩实验台</button><button data-view="practice">看编程任务</button></div><p class="subtle">前 12 课只要一支笔 · 第 13–16 课选学 Python（代码在 Python 3.11 + NumPy 2 上运行测试过） · 对应同济版《线性代数》第一至五章，章节对照见下表</p></div>
 <div class="hero-demo mcu-hero" aria-hidden="true"><div id="hero-box"></div><p class="demo-cap" id="hero-cap"></p></div></div>
 <div id="board" class="mcu-board"></div>
-<div class="section-heading"><div><p class="eyebrow">ROADMAP / 四个单元 · 十二课</p><h2>先学会向量和消元，再把矩阵看成变换，然后理解秩和空间的结构，最后是特征值和它的应用</h2></div><div class="stage-meter" id="route-meter"></div></div>
+<div class="section-heading"><div><p class="eyebrow">ROADMAP / 五个单元 · 十六课</p><h2>先学会向量和消元，再把矩阵看成变换，然后理解秩和空间的结构，再学特征值和它的应用；最后选学用 Python 做线性代数</h2></div><div class="stage-meter" id="route-meter"></div></div>
 <div class="route-grid" id="route-grid"></div>
-<div class="notice">本课程的讲解、代码和动画为 IKT 原创整理。所有示例和任务的参考代码都在本地用 Python 运行过，输出与文中一致；例题的数字也用 NumPy 独立核对过。课本章节对照以同济大学数学系编《工程数学 线性代数》为例，各校教学安排不同，以本校教学大纲为准。</div>
+<div class="notice">本课程的讲解、代码和动画为 IKT 原创整理。所有手算例题的数字都用程序独立核对过；第 13–16 课的示例和任务参考代码都在本地用 Python 运行过，输出与文中一致。部分讲解思路参考了 B 站 UP 主漫士沉思录的《无痛线代》系列视频，相关课程里附了原视频链接，文字和动画为本站重新编写。课本章节对照以同济大学数学系编《工程数学 线性代数》为例，各校教学安排不同，以本校教学大纲为准。</div>
 </section>
 
 <section id="learn" class="view" hidden>
@@ -24,7 +24,7 @@
 </section>
 
 <section id="lab" class="view" hidden>
-<div class="section-heading"><div><p class="eyebrow">LINEAR ALGEBRA LAB / 实验台</p><h1 class="page-title">每一个矩阵，都看得见它把平面变成什么样。</h1><p>左边说明这个演示在做什么、该看哪里；中间是坐标平面、矩阵或数据图，跟着单步变化；右边是对应的 Python 代码：高亮的是当前这一行，下面是关键数值和它们的含义。上面的滑块和下拉框可以改矩阵、改参数，改完自动重新开始。键盘 ← → 单步，空格播放。</p></div></div>
+<div class="section-heading"><div><p class="eyebrow">LINEAR ALGEBRA LAB / 实验台</p><h1 class="page-title">每一个矩阵，都看得见它把平面变成什么样。</h1><p>左边说明这个演示在做什么、该看哪里；中间是坐标平面、矩阵或数据图，跟着单步变化；右边是计算步骤：高亮的是当前这一步，下面是关键数值和它们的含义。上面的滑块和下拉框可以改矩阵、改参数，改完自动重新开始。键盘 ← → 单步，空格播放。</p></div></div>
 <div class="lab-stages" id="lab-stages" aria-label="选择课程"></div>
 <div class="tabs" role="tablist" id="lab-tabs"></div>
 <p class="lab-stage-link" id="lab-stage-link"></p>
@@ -40,8 +40,8 @@
   <div class="code-head"><span id="code-title">Python</span><button class="copy" data-copy="lab">复制</button></div>
   <pre class="code" id="lab-code"></pre>
   <p class="code-trace" id="code-trace" aria-label="最近执行过的行号"></p>
-  <p class="code-key"><span><b>×n</b> 这一行执行了几次</span><span><span class="tr-j back">↺</span> 跳回前面（循环再来一圈 / 函数返回）</span><span><span class="tr-j fwd">↷</span> 跳过几行 / 进入函数</span></p>
-  <h4 class="vars-h">变量现在的值 · 它是干什么的</h4>
+  <p class="code-key"><span><b>×n</b> 这一步做了几次</span><span><span class="tr-j back">↺</span> 回到前面的步骤（处理下一列 / 下一个数）</span><span><span class="tr-j fwd">↷</span> 跳过几步</span></p>
+  <h4 class="vars-h">现在的数值 · 它表示什么</h4>
   <dl class="vars" id="vars"></dl>
  </aside>
 </div>
@@ -56,5 +56,5 @@
 </section>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<footer><span>莱茵生命 · IKT 学习站 / 源石技艺应用科 · 线性代数 · 12 课 · 实验台演示 · 编程任务</span><span>讲解、代码与动画：IKT 原创 · 外部资料版权归原作者</span></footer>
+<footer><span>莱茵生命 · IKT 学习站 / 源石技艺应用科 · 线性代数 · 16 课 · 实验台演示 · 编程任务</span><span>讲解、代码与动画：IKT 原创 · 外部资料版权归原作者</span></footer>
 <script src="linalg-demos.js"></script><script src="linalg-content.js"></script><script src="mcu.js"></script></body></html>
