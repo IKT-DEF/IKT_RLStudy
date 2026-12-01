@@ -56,4 +56,9 @@ xvfb-run -a -s "-screen 0 1920x1080x24" manimgl tools/anim/pcb.py ViaCross -w -m
 
 ## 发布
 - GitHub：`IKT-DEF/IKT_RLStudy`，放完整内容。提交说明用中文。
-- 另有一个只对用户本人可见的 claude.ai 预览页（Artifact），只能在 claude.ai 的对话里更新；在 Claude Code 里只需要改仓库。
+- 另有一个只对用户本人可见的 claude.ai 预览页（Artifact，`https://claude.ai/artifact/85579c59-2265-49bc-bbeb-2945a0780d19`，必须保持私有）。Claude Code 里的 Artifact 工具也能读取和发布它，不必回 claude.ai：
+  1. 先 `read` 拿当前版本，再 `list`（scope: files）看线上每个文件的 sha256。
+  2. 和本地对比时注意换行符：本地 Windows 检出是 CRLF，线上是 LF，先统一成 LF 再算哈希，否则几乎所有文件都会显示“不同”。
+  3. 只发布变化和新增的文件；不要上传 `tools/`、`knowledge.html`、`output-check.svg`、`courses/`。
+  4. 线上比仓库新时（别的对话发布过），先把线上文件拉回仓库，对比 GitHub 后再改，别用旧文件覆盖。
+  5. 发布后把同样的改动提交到 GitHub，保持两边一致。
