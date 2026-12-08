@@ -24,10 +24,21 @@ quiz: 执行 u = [2, 1] 和 v = [-1, 1] 后，[a + b for a, b in zip(u, v)] 的�
 
 本单元只用到 Python 的一小部分，这一课会把用到的全部讲清楚。想系统学习的同学，每一节都附了本站 Python 课程的对应章节，点过去看完，页面底部会有“回到线性代数”的按钮。
 
-## 安装：Python 和 NumPy
-- 安装 Python 3（3.10 或更新的版本都可以），方法见 [Python 课第 1 课](python.html#learn-0)。
-- 第 14 课开始要用 NumPy，在命令行运行 `pip install numpy` 安装。什么是第三方库、为什么推荐用虚拟环境，见 [Python 课第 10 课](python.html#learn-9)。
+## 前置软件：Python 和 NumPy
+前 12 课不用装任何软件；从这一课开始需要下面几样。
+
+- **Python 3**：运行本单元的程序，3.10 或更新的版本都可以。官方下载：[python.org](https://www.python.org/downloads/)；安装要点见 [Python 课第 1 课](python.html#learn-0)。适用系统：Windows / macOS / Linux。
+- **NumPy**：第 14 课起用的矩阵计算库。安装：装好 Python 后在终端运行 `pip install numpy`；官方安装说明见 [numpy.org/install](https://numpy.org/install/)。适用系统：Windows / macOS / Linux。
+- **编辑器（任选）**：写 .py 文件并运行。获取：Python 自带 IDLE 就够用；也可以用 VS Code（设置见 [C 语言第 1 课](clang.html#learn-0)）或 [Jupyter](https://jupyter.org/install)。适用系统：Windows / macOS / Linux。
+
+- 什么是第三方库、为什么推荐用虚拟环境，见 [Python 课第 10 课](python.html#learn-9)。
 - 写好的程序保存成 .py 文件，用 `python 文件名.py` 运行；或者用 IDLE、VS Code、Jupyter，效果一样。
+
+【装好后怎么确认能用】
+- 终端运行 `python --version`（macOS、Linux 上一般是 `python3 --version`），看到 3.10 或更高的版本号。
+- 再运行 `python -c "import numpy; print(numpy.__version__)"`，打印出 NumPy 的版本号、没有报 ModuleNotFoundError，就可以开始第 14 课了。
+
+软件版本和下载页面的位置会变，以官网为准。本节链接核对于 2026-12-08。
 
 ## 变量和 print
 `u = [2, 1]` 的意思是“把右边的值记在名字 u 下面”，以后写 u 就代表这个值。`print(...)` 把括号里的东西显示出来，逗号隔开的几项之间会自动加一个空格。

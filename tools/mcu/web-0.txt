@@ -54,6 +54,23 @@ pit: 改了代码页面没变：忘了保存，或者浏览器缓存了旧文件
 lab: 在实验台里看浏览器从网址到画出页面的几个阶段，以及 HTML 里写错一个标签时会发生什么。
 quiz: 下面哪项工作最适合交给 CSS？ | 点击按钮后弹出提示 ;; 把标题改成红色并居中 ;; 从服务器读取天气数据 ;; 表示“这是一个段落” | 1 | 外观归 CSS；交互和数据归 JS；结构和含义归 HTML。
 ::body
+## 前置软件：做网页要装什么
+前端开发的门槛很低：一个浏览器负责显示和调试，一个编辑器负责写代码。Node.js 到第 12 课才用到，现在不用装。
+
+- **浏览器**：打开网页、按 F12 用开发者工具调试。Chrome、Edge、Firefox 任选一个。官方下载：[Chrome](https://www.google.com/chrome/)、[Edge](https://www.microsoft.com/edge/download)、[Firefox](https://www.firefox.com/)。适用系统：Windows 10 / 11 自带 Edge。
+- **VS Code**：编辑器，和 C、Python 课用同一个。官方下载：[code.visualstudio.com](https://code.visualstudio.com/download)。适用系统：Windows / macOS / Linux。
+- **Live Server 扩展**：在本机开一个小服务器，保存文件后页面自动刷新。官方下载：[扩展页](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer)，也可以在 VS Code 扩展面板里搜索。适用系统：随 VS Code 运行。
+- **Node.js（第 12 课再装）**：运行 npm、Vite 等工具，也能在终端里直接运行 JS。官方下载：[nodejs.org](https://nodejs.org/en/download)，选 LTS（长期支持）版本。适用系统：Windows / macOS / Linux。
+
+VS Code 的扩展怎么装、终端怎么开，见 [C 语言第 1 课的“VS Code 通用设置”](clang.html#learn-0)。
+
+【装好后怎么确认能用】
+- 浏览器：随便打开一个网页按 F12，能弹出开发者工具面板（Elements / 元素、Console / 控制台）就行。
+- VS Code + Live Server：新建文件夹，在里面新建 index.html，写一行 `<h1>你好</h1>` 保存；在文件上点右键选 Open with Live Server，浏览器自动打开并显示“你好”。改一下文字再保存，页面会自己刷新。
+- Node.js（第 12 课时）：终端里运行 `node -v` 和 `npm -v`，都能看到版本号就装好了。
+
+软件版本和下载页面的位置会变，以官网为准。本节链接核对于 2026-12-08。
+
 ## 从网址到页面
 在地址栏输入网址并回车之后，浏览器大致会：找到服务器的地址（DNS）→ 请求 HTML 文件 → 一边读 HTML 一边建立 DOM 树 → 遇到 CSS、图片、JS 文件就继续请求 → 计算每个元素的样式和位置 → 画到屏幕上 → 运行 JavaScript。
 

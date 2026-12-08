@@ -56,6 +56,30 @@ pit: 程序一闪就关：在 Windows 上双击 .exe，程序执行完窗口就�
 lab: 在实验台里看源代码经过“预处理 → 编译 → 链接”变成可执行程序，再一行行运行。
 quiz: 一个 C 程序运行时，从哪里开始执行？ | 文件的第一行 ;; main 函数的第一行 ;; 第一个 printf ;; #include 那一行 | 1 | 不管 main 写在文件哪里，程序都从 main 函数开始执行。#include 是给编译器看的，不是运行时执行的语句。
 ::body
+## 前置软件：写 C 之前要装什么
+写 C 程序只需要两样东西：一个写代码的**编辑器**，一个把代码翻译成程序的**编译器**。下面任选一套装好就能开始；拿不准就用第一套（VS Code + MinGW-w64），后面的 Python、前端、算法课也用同一个 VS Code。
+
+- **VS Code**：编辑器，写代码、开终端、调试，本站几门编程课通用。官方下载：[code.visualstudio.com](https://code.visualstudio.com/download)。适用系统：Windows / macOS / Linux。
+- **MinGW-w64（GCC）**：Windows 上的 C/C++ 编译器。VS Code 本身不带编译器，必须另装。官方下载：通过 [MSYS2](https://www.msys2.org/) 安装。适用系统：Windows。
+- **Dev-C++**：自带编译器的集成环境，装好即用，机房和考场常见。官方下载：[Embarcadero 官方 GitHub 发布页](https://github.com/Embarcadero/Dev-Cpp/releases)。适用系统：Windows。
+- **Code::Blocks**：自带编译器和调试器的集成环境。官方下载：[codeblocks.org](https://www.codeblocks.org/downloads/)，Windows 选文件名带 mingw-setup 的安装包。适用系统：Windows / macOS / Linux。
+
+macOS 不用另装 MinGW：在终端运行 `xcode-select --install` 装好命令行工具，就有 clang 编译器（`gcc` 命令也能用）。Linux 用发行版的包管理器装，比如 Ubuntu 运行 `sudo apt install gcc g++ gdb`。
+
+【VS Code 通用设置（其他课程也引用这一段）】
+- 装好后点左侧的“扩展”图标，按要学的课搜索安装：写 C/C++ 装微软的 **C/C++**（[扩展页](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools)）；写 Python 装微软的 **Python**（[扩展页](https://marketplace.visualstudio.com/items?itemName=ms-python.python)）；写网页装 **Live Server**（[扩展页](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer)）。想要中文界面，再搜索安装 Chinese (Simplified) 语言包。
+- VS Code 只是编辑器，**C/C++ 编译器要另外装**。Windows 上推荐 MinGW-w64：VS Code 官方教程 [Using GCC with MinGW](https://code.visualstudio.com/docs/cpp/config-mingw) 一步一步写了怎样用 MSYS2 安装、怎样把 bin 目录加进 PATH。已经装了 Visual Studio 的同学也可以用微软的 MSVC 编译器（[Build Tools 下载页](https://visualstudio.microsoft.com/visual-cpp-build-tools/)）。
+- 改完 PATH 要**关掉再重新打开** VS Code 和终端，新设置才会生效。
+- 放代码的文件夹和文件名尽量不用中文和空格，有的工具遇到中文路径会报一些莫名其妙的错。
+- 只从官网或官方发布页下载。网盘里的“绿色版”“破解版”可能被改过，出了问题也没人能帮你查。
+
+【装好后怎么确认能用】
+- 在 VS Code 里点菜单“终端 → 新建终端”，运行 `gcc --version`。能看到版本号，说明编译器装好了、PATH 也对了；提示“无法识别”或“不是内部或外部命令”，就是 PATH 没配好或者终端没重开。
+- 把本课下面的第一个程序保存成 hello.c，在终端运行 `gcc hello.c -o hello` 编译，再运行 `./hello`，屏幕上出现程序的输出就成功了。
+- 用 Dev-C++ 或 Code::Blocks 的同学：新建一个源文件，粘贴同一个程序，点“编译运行”，弹出的窗口里显示输出即可。
+
+软件版本和下载页面的位置会变，以官网为准。本节链接核对于 2026-12-08。
+
 ## 从文字到程序
 电脑的 CPU 只认识一串串机器指令。我们用 C 语言写的是给人看的源代码，中间需要编译器来翻译：
 
