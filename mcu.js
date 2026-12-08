@@ -23,6 +23,17 @@ const mathSplit = (x, f) => MATH ? String(x ?? '').split(/(\$[^$\n]+\$)/).map((s
 /* 行内代码优先：反引号里的 $ 不当公式 */
 const codeSplit = (x, f) => String(x ?? '').split(/(`[^`]+`)/).map(seg => seg.length > 1 && seg[0] === '`' && seg.endsWith('`') ? '<code>' + esc(seg.slice(1, -1)) + '</code>' : f(seg)).join('');
 const ic = s => codeSplit(s, x => mathSplit(x, esc));
+/* 视频卡片：B 站视频的说明里写了 mm:ss 或 h:mm:ss 时，时间点单独成链接（同一分 P，带 t=秒）；卡片改成 div，标题保留整体链接。没有时间点的卡片仍是整张 <a> */
+const TS = /(^|[^\d:])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\d:])/g;
+const tsUrl = (u, ts) => { const sec = ts.split(':').reduce((a, x) => a * 60 + +x, 0); const b = String(u).replace(/([?&])t=\d+&?/, '$1').replace(/[?&]$/, ''); return b + (b.includes('?') ? '&' : '?') + 't=' + sec; };
+const vcard = v => {
+  const head = '<b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + (v.d ? ' · ' + esc(v.d) : '') + '</small>';
+  const bili = /^https:\/\/www\.bilibili\.com\/video\//.test(v.u || '');
+  TS.lastIndex = 0;
+  if (!bili || !TS.test(String(v.n || ''))) return '<a class="res" href="' + esc(v.u) + '" target="_blank" rel="noopener">' + head + '<span>' + ic(v.n) + '</span></a>';
+  const body = codeSplit(v.n, x => mathSplit(x, t => esc(t).replace(TS, (m, pre, ts) => pre + '<a class="ts" href="' + esc(tsUrl(v.u, ts)) + '" target="_blank" rel="noopener" title="在 B 站从 ' + ts + ' 开始播放">' + ts + '</a>')));
+  return '<div class="res res-v"><a class="res-h" href="' + esc(v.u) + '" target="_blank" rel="noopener">' + head + '</a><span>' + body + '</span></div>';
+};
 const mx = s => mathSplit(s, esc);
 const label = i => '第 ' + (i + 1) + ' 课', tag = i => String(i + 1).padStart(2, '0');
 /* 选择题每次显示都打乱选项顺序；返回 [选项, 原下标]，单选框的 value 仍是原下标，判分和答题记录不受影响 */
@@ -172,7 +183,7 @@ function lesson(i, scroll = true) {
     thinkBox + '<div class="guide-body">' + body + '</div>' + glossBox +
     '<div class="pitfalls"><h3>常见坑</h3><ul>' + s.pit.map(p => '<li>' + rich(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>' +
     (labs.length ? '<div class="lab-call"><p><strong>动手</strong>　' + mx(s.lab || W.labCall) + '</p><div class="row">' + labs.map((d, k) => '<button data-lab="' + d.id + '"' + (k ? '' : ' class="primary"') + '>' + esc(d.tab) + (k ? '' : ' <span>↗</span>') + '</button>').join('') + '</div></div>' : '') +
-    ((s.videos || []).length || (s.pdfs || []).length ? '<div class="res-grid' + ((s.videos || []).length && (s.pdfs || []).length ? '' : ' one') + '">' + ((s.videos || []).length ? '<section><h3>' + W.videoH + '</h3>' + s.videos.map(v => '<a class="res" href="' + v.u + '" target="_blank" rel="noopener"><b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + (v.d ? ' · ' + esc(v.d) : '') + '</small><span>' + ic(v.n) + '</span></a>').join('') + '</section>' : '') + ((s.pdfs || []).length ? '<section><h3>原课件 <small>PDF，在新窗口打开；本课正文已经包含课件要点</small></h3>' + s.pdfs.map(v => '<a class="res" href="' + esc(v.u) + '" target="_blank" rel="noopener"><b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + '</small><span>' + ic(v.n) + '</span></a>').join('') + '</section>' : '') + '</div>' : '') +
+    ((s.videos || []).length || (s.pdfs || []).length ? '<div class="res-grid' + ((s.videos || []).length && (s.pdfs || []).length ? '' : ' one') + '">' + ((s.videos || []).length ? '<section><h3>' + W.videoH + '</h3>' + s.videos.map(vcard).join('') + '</section>' : '') + ((s.pdfs || []).length ? '<section><h3>原课件 <small>PDF，在新窗口打开；本课正文已经包含课件要点</small></h3>' + s.pdfs.map(v => '<a class="res" href="' + esc(v.u) + '" target="_blank" rel="noopener"><b>' + esc(v.t) + ' ↗</b><small>' + esc(v.a) + '</small><span>' + ic(v.n) + '</span></a>').join('') + '</section>' : '') + '</div>' : '') +
     '<div class="stage-practice"><h3>检验一下</h3><fieldset class="mini-question"><legend>' + mx(s.quiz.q) + '</legend>' + shuffled(s.quiz.o).map(([o, n]) => '<label><input type="radio" name="sq" value="' + n + '"' + (done && n === s.quiz.a ? ' checked' : '') + '> ' + mx(o) + '</label>').join('') + '</fieldset><button id="verify">确认</button><p id="sfb" role="status">' + (done ? '本课已完成 ✓' : '') + '</p></div>' +
     '<div class="lesson-foot">' + (i > 0 ? '<button data-lesson="' + (i - 1) + '">← ' + label(i - 1) + '</button>' : '<button disabled>← 上一课</button>') + (i < L.length - 1 ? '<button class="primary" data-lesson="' + (i + 1) + '">' + label(i + 1) + ' <span>→</span></button>' : '<button class="primary" data-view="practice">去练习 <span>→</span></button>') + '</div>';
   if (scroll) $('#lesson').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
