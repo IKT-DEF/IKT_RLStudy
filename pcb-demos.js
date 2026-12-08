@@ -1255,6 +1255,253 @@ D.push({
   } }
 });
 
+/* ===================================================================
+   第 29 课：LDO 散热（AMS1117-3.3，SOT-223）
+   =================================================================== */
+const LDOTH = { 0: 90, 100: 80, 225: 65, 2500: 55 };
+D.push({
+  id: 'ldocu', stage: 28, tab: 'LDO 散热', title: '铜皮决定能给多少电流', cfg: { vin: 5, io: 0.5, cu: 100, ta: 25 },
+  ctl: [{ k: 'vin', label: '输入电压', type: 'select', num: true, opts: [[4.5, '4.5 V（USB 线上有压降）'], [5, '5 V'], [7.5, '7.5 V'], [12, '12 V']] },
+    { k: 'io', label: '负载电流', min: 0.1, max: 1, step: 0.1, fmt: v => v.toFixed(1) + ' A' },
+    { k: 'cu', label: '顶层散热铜皮', type: 'select', num: true, opts: [[0, '只有焊盘（约 90 °C/W）'], [100, '100 mm²（80 °C/W）'], [225, '225 mm²（65 °C/W）'], [2500, '2500 mm²（55 °C/W）']] },
+    { k: 'ta', label: '环境温度', type: 'select', num: true, opts: [[25, '25 °C'], [40, '40 °C'], [60, '60 °C']] }],
+  prob: { d: 'AMS1117-3.3 把输入降到 $3.3\\,\\mathrm V$。按手册检查压差（$0.8\\,\\mathrm A$ 时最大 $1.3\\,\\mathrm V$）和最大输入（$15\\,\\mathrm V$），算出功耗 $P=(U_{IN}-3.3)\\times I$，再用手册的铜皮热阻表算结温，和 $125\\,^\\circ\\mathrm C$ 比。热阻取自 AMS1117 手册：只有焊盘时按 SOT-223 的 $90\\,^\\circ\\mathrm C/\\mathrm W$，其余三档是底层有 $2500\\,\\mathrm{mm^2}$ 铜、改变顶层铜皮时的实测值。最后反过来算：这块铜皮最多能长期给多少电流。', look: '左边是 SOT-223 的焊盘和散热铜皮（俯视），注意散热片和铜皮属于 $3.3\\,\\mathrm V$ 网络；右边是结温温度计。' },
+  lang: 'math',
+  code: () => ['① 压差 $U_{IN}-3.3\\ge1.3\\,\\mathrm V$ ？', '② 输入没超过绝对最大 $15\\,\\mathrm V$ 吧？', '③ $P=(U_{IN}-3.3)\\times I$', '④ 查热阻 $\\theta_{JA}$（看铜皮面积）', '⑤ $T_J=T_A+P\\,\\theta_{JA}\\le125\\,^\\circ\\mathrm C$ ？', '⑥ 反推：$I_{MAX}=\\dfrac{125-T_A}{\\theta_{JA}(U_{IN}-3.3)}$'],
+  build(c) {
+    const dv = c.vin - 3.3, th = LDOTH[c.cu], P = dv * c.io, Tj = c.ta + P * th, Im = Math.min(1, (125 - c.ta) / (th * dv)), b = { dv, th, P, Tj, Im }, F = [];
+    F.push(Object.assign({ line: 0, st: 0, note: '压差 ' + M$(fx(c.vin, 1) + '-3.3=' + fx(dv, 1) + '\\,\\mathrm V') + '。' + (dv < 1.3 ? '**低于 ' + M$('1.3\\,\\mathrm V') + '**：手册只保证 ' + M$('0.8\\,\\mathrm A') + ' 时压差不超过 ' + M$('1.3\\,\\mathrm V') + '（电流小时压差会小一些）。电流一大，输出就跟着输入往下掉，稳不住 ' + M$('3.3\\,\\mathrm V') + '。' : '够用。') }, b));
+    F.push(Object.assign({ line: 1, st: 1, note: M$(fx(c.vin, 1) + '\\,\\mathrm V') + ' 低于绝对最大额定值 ' + M$('15\\,\\mathrm V') + '。' + (c.vin >= 12 ? '能接，但压差大，下面会看到发热。' : '') }, b));
+    F.push(Object.assign({ line: 2, st: 2, note: M$('P=' + fx(dv, 1) + '\\times' + fx(c.io, 1) + '=' + fx(P, 2) + '\\,\\mathrm W') + '，全部变成热。' + (P > 1.2 ? '已经超过手册里 SOT-223 稳压指标保证的 ' + M$('1.2\\,\\mathrm W') + '。' : '') }, b));
+    F.push(Object.assign({ line: 3, st: 3, note: (c.cu ? '顶层 ' + M$(c.cu + '\\,\\mathrm{mm^2}') + ' 的 ' + M$('3.3\\,\\mathrm V') + ' 铜皮（散热片接的是输出）' : '散热片下面只有焊盘') + '，' + M$('\\theta_{JA}\\approx' + th + '\\,^\\circ\\mathrm C/\\mathrm W') + '。' }, b));
+    F.push(Object.assign({ line: 4, st: 4, note: M$('T_J=' + c.ta + '+' + fx(P, 2) + '\\times' + th + '\\approx' + fx(Tj, 0) + '\\,^\\circ\\mathrm C') + '。' + (Tj > 125 ? '**超过 ' + M$('125\\,^\\circ\\mathrm C') + '**，芯片会进入过热保护，输出时有时无。' : Tj > 105 ? '没超上限，但余量很小，长期工作寿命会缩短。' : '温度可以接受。') }, b));
+    F.push(Object.assign({ line: 5, st: 5, note: '这块铜皮、这个环境温度下，最多能长期给约 ' + M$(fx(Im, 2) + '\\,\\mathrm A') + (Im >= 1 ? '（已到芯片的 ' + M$('1\\,\\mathrm A') + ' 上限）' : '') + '。' + (c.vin > 6 ? '压差大时，先用 BUCK 降到 ' + M$('5\\,\\mathrm V') + ' 再用 LDO。' : '想给更多电流，就加大 ' + M$('3.3\\,\\mathrm V') + ' 铜皮、打过孔到底层，或者换开关电源。') }, b));
+    return F;
+  },
+  vars: (f, c) => [['压差', M$(fx(f.dv, 1) + '\\,\\mathrm V')], ['功耗', f.st >= 2 ? M$(fx(f.P, 2) + '\\,\\mathrm W') : '—'], ['热阻', f.st >= 3 ? M$(f.th + '\\,^\\circ\\mathrm C/\\mathrm W') : '—'], ['结温', f.st >= 4 ? M$(fx(f.Tj, 0) + '\\,^\\circ\\mathrm C') : '—'], ['最大电流', f.st >= 5 ? M$(fx(f.Im, 2) + '\\,\\mathrm A') : '—']],
+  doc: { '压差': '输入减输出，全部降在芯片里', '功耗': '压差 × 电流，全部变成热', '热阻': '每瓦功耗让结温升高多少度，由铜皮决定', '结温': '芯片内部温度，上限 125 °C', '最大电流': '结温刚好到 125 °C 时的电流，不超过芯片的 1 A' },
+  fig: { title: 'SOT-223 散热铜皮与结温', hint: '散热片接 VOUT：铜皮要铺 3.3 V 网络，不是 GND', draw(f, c) {
+    let s = rect(14, 12, 290, 196, 'pmaskbd', 8);
+    if (c.cu && f.st >= 3) { const w = Math.min(272, 100 + Math.sqrt(c.cu) * 3.4), h = Math.min(104, 42 + Math.sqrt(c.cu) * 1.25); s += rect(159 - w / 2, 77 - h / 2, w, h, 'pcu', 4);
+      if (c.cu >= 225) for (let k = -2; k <= 2; k++) s += dot(159 + k * 24, 77 - h / 2 + 8, 'pvia', 3.4) + dot(159 + k * 24, 77 - h / 2 + 8, 'pdrill', 1.3); }
+    s += tx(24, 203, f.st >= 3 ? (c.cu ? '顶层 3.3 V 铜皮 ' + c.cu + ' mm²' : '只有焊盘，没有额外铜皮') : '', 'xs w', 'start');
+    s += rect(114, 58, 90, 36, 'pcu') + tx(159, 76, '散热片 = VOUT', 'xs b') + rect(110, 88, 98, 46, 'pbodyic', 2) + tx(159, 115, 'AMS1117-3.3', 'xs w');
+    [['1', 'GND', 124], ['2', 'VOUT', 159], ['3', 'VIN', 194]].forEach(([n, l, x]) => { s += rect(x - 8, 138, 16, 24, 'pcu') + tx(x, 175, n, 'xs w') + tx(x, 188, l, 'xs w'); });
+    const tx0 = 380, ty = 28, th = 150, T = f.st >= 4 ? Math.min(200, f.Tj) : c.ta;
+    s += rect(tx0, ty, 22, th, 'ptherm', 11) + rect(tx0 + 4, ty + th - (T / 200) * th, 14, (T / 200) * th, T > 125 ? 'pmerc hot' : T > 105 ? 'pmerc warm' : 'pmerc', 7) + line(tx0 - 6, ty + th - 125 / 200 * th, tx0 + 28, ty + th - 125 / 200 * th, 'pdash') + tx(tx0 + 32, ty + th - 125 / 200 * th + 4, '125 °C', 'xs hot', 'start');
+    s += tx(tx0 + 11, ty + th + 18, f.st >= 4 ? fx(f.Tj, 0) + ' °C' : '环境 ' + c.ta + ' °C', 'sm b ' + (f.st >= 4 && f.Tj > 125 ? 'hot' : ''));
+    if (f.st >= 2) s += tx(330, 214, 'P = ' + fx(f.P, 2) + ' W', 'xs', 'start');
+    return SV(472, 222, s);
+  } }
+});
+
+/* ===================================================================
+   第 30 课：BUCK 的电感与二极管（TPS5430）
+   =================================================================== */
+const BIND = {
+  tiny: { n: '0805 小电感', isat: 0.3, irms: 0.25, dcr: 1.0 },
+  mid: { n: '饱和 4 A、额定 3 A', isat: 4, irms: 3, dcr: 0.06 },
+  big: { n: '饱和 7 A、额定 6.5 A', isat: 7, irms: 6.5, dcr: 0.045 }
+};
+const diodeUp = (x, y, h) => { const m = y + h / 2; return line(x, y, x, m - 7, 'pw') + '<polygon class="pdio" points="' + (x - 8) + ',' + (m + 7) + ' ' + (x + 8) + ',' + (m + 7) + ' ' + x + ',' + (m - 7) + '"/>' + line(x - 8, m - 7, x + 8, m - 7, 'pw thick') + line(x, m + 7, x, y + h, 'pw'); };
+D.push({
+  id: 'buckl', stage: 29, tab: 'BUCK 电感', title: '值对了，电流够不够', cfg: { vin: 12, io: 3, ind: 'big' },
+  ctl: [{ k: 'vin', label: '输入电压', min: 8, max: 24, step: 1, fmt: v => v + ' V' },
+    { k: 'io', label: '负载电流', min: 0.5, max: 3, step: 0.5, fmt: v => v.toFixed(1) + ' A' },
+    { k: 'ind', label: '15 μH 电感选哪颗', type: 'select', opts: [['tiny', '0805 小电感（示例：饱和 0.3 A，DCR 1 Ω）'], ['mid', '饱和 4 A、额定 3 A、DCR 60 mΩ（示例）'], ['big', '饱和 7 A、额定 6.5 A、DCR 45 mΩ']] }],
+  prob: { d: 'TPS5430 输出 $5\\,\\mathrm V$，开关频率固定 $500\\,\\mathrm{kHz}$，电感按手册取 $15\\,\\mu\\mathrm H$。三颗候选电感的“值”都是 $15\\,\\mu\\mathrm H$，差别在饱和电流、额定电流和 DCR。按手册的公式算纹波和峰值电流，看哪颗扛得住；再算续流二极管要多高的耐压、流过多大电流。占空比按理想值 $D=U_{OUT}/U_{IN}$，二极管压降按 $0.5\\,\\mathrm V$。三颗电感的参数是教学示例，实际以商品页手册为准。', look: '上半部是 BUCK 的主电路：绿色流动线是当前这一步关注的电流路径；下半部是电感电流的三角波，红色虚线是所选电感的饱和电流。' },
+  lang: 'math',
+  code: () => ['$D\\approx U_{OUT}/U_{IN}$', '$\\Delta I=\\dfrac{U_{OUT}(U_{IN}-U_{OUT})}{U_{IN}\\,L\\,f_{SW}}$', '$I_{PK}=I_{OUT}+\\Delta I/2$', '电感：$I_{SAT}>I_{PK}$？额定电流 $>I_{OUT}$？', '线圈发热 $P_L\\approx I_{OUT}^2\\,DCR$', '二极管：$U_R>U_{IN}+0.5\\,\\mathrm V$，平均电流 $(1-D)\\,I_{OUT}$', '二极管发热 $P_D\\approx0.5\\times(1-D)\\,I_{OUT}$'],
+  build(c) {
+    const L = 15e-6, fsw = 5e5, Vo = 5, Dt = Vo / c.vin, dI = Vo * (c.vin - Vo) / (c.vin * L * fsw), pk = c.io + dI / 2, K = BIND[c.ind], PL = c.io * c.io * K.dcr, Id = (1 - Dt) * c.io, PD = 0.5 * Id;
+    const satOK = K.isat > pk, rmsOK = K.irms >= c.io, mrg = K.isat / pk, b = { Dt, dI, pk, PL, Id, PD, satOK, rmsOK, mrg };
+    return [
+      Object.assign({ line: 0, st: 0, note: M$('D\\approx5\\div' + c.vin + '\\approx' + fx(Dt * 100, 1) + '\\%') + '：每 ' + M$('2\\,\\mu\\mathrm s') + ' 里开关导通约 ' + M$(fx(2 * Dt, 2) + '\\,\\mu\\mathrm s') + '。手册的最大占空比是 87%，这里远没到。' }, b),
+      Object.assign({ line: 1, st: 1, note: M$('\\Delta I=\\dfrac{5\\times' + (c.vin - 5) + '}{' + c.vin + '\\times15\\times10^{-6}\\times5\\times10^{5}}\\approx' + fx(dI, 2) + '\\,\\mathrm A') + '。输入越高，纹波越大。' }, b),
+      Object.assign({ line: 2, st: 2, note: M$('I_{PK}=' + fx(c.io, 1) + '+' + fx(dI, 2) + '\\div2\\approx' + fx(pk, 2) + '\\,\\mathrm A') + '。这是电感里最大的瞬时电流。' }, b),
+      Object.assign({ line: 3, st: 3, note: K.n + '：饱和 ' + M$(K.isat + '\\,\\mathrm A') + '，额定 ' + M$(K.irms + '\\,\\mathrm A') + '。' + (!satOK ? '**饱和电流远小于峰值**，电感量会骤降，电流冲向芯片的限流值（手册 ' + M$('4\\sim6\\,\\mathrm A') + '），芯片反复限流、输出掉压。' : mrg < 1.4 ? '饱和电流比峰值大，但只有 ' + M$(fx(mrg, 2)) + ' 倍，余量偏小。' : '饱和电流是峰值的 ' + M$(fx(mrg, 1)) + ' 倍，余量充足。') + (rmsOK ? '' : '**额定电流也不够**，线圈会过热。') }, b),
+      Object.assign({ line: 4, st: 4, note: M$('P_L\\approx' + fx(c.io, 1) + '^2\\times' + sig(K.dcr) + '\\approx' + fx(PL, 2) + '\\,\\mathrm W') + '。' + (PL > 1 ? '**一颗电感要散这么多热，小封装根本做不到**，会烫到冒烟。' : PL > 0.5 ? '偏热，摸起来明显发烫。' : '可以接受。') }, b),
+      Object.assign({ line: 5, st: 5, note: '开关导通时二极管承受约 ' + M$(c.vin + '\\,\\mathrm V') + ' 反压，要求 ' + M$('U_R>' + fx(c.vin + 0.5, 1) + '\\,\\mathrm V') + '，' + M$('40\\,\\mathrm V') + ' 的肖特基有约 ' + M$(fx(40 / c.vin, 1)) + ' 倍余量。平均电流 ' + M$('(1-' + fx(Dt, 2) + ')\\times' + fx(c.io, 1) + '\\approx' + fx(Id, 2) + '\\,\\mathrm A') + '，峰值仍是 ' + M$(fx(pk, 2) + '\\,\\mathrm A') + '。' }, b),
+      Object.assign({ line: 6, st: 6, note: M$('P_D\\approx0.5\\times' + fx(Id, 2) + '\\approx' + fx(PD, 2) + '\\,\\mathrm W') + '。输入越高、占空比越小，二极管导通的时间越长，发热越多。普通整流管压降更大、恢复慢，这里不能用。' }, b)
+    ];
+  },
+  vars: f => [['占空比', M$(fx(f.Dt * 100, 1) + '\\%')], ['纹波电流', f.st >= 1 ? M$(fx(f.dI, 2) + '\\,\\mathrm A') : '—'], ['峰值电流', f.st >= 2 ? M$(fx(f.pk, 2) + '\\,\\mathrm A') : '—'], ['电感发热', f.st >= 4 ? M$(fx(f.PL, 2) + '\\,\\mathrm W') : '—'], ['二极管电流', f.st >= 5 ? M$(fx(f.Id, 2) + '\\,\\mathrm A') : '—']],
+  doc: { '占空比': '开关导通时间占一个周期的比例', '纹波电流': '电感电流一个周期内上下变化的幅度', '峰值电流': '电感里最大的瞬时电流，必须小于饱和电流', '电感发热': '负载电流在线圈直流电阻上的发热', '二极管电流': '续流二极管的平均电流' },
+  fig: { title: 'BUCK 主电路与电感电流', hint: '红色虚线：所选电感的饱和电流 · 灰色虚线：负载电流', draw(f, c) {
+    const K = BIND[c.ind], off = f.st >= 5;
+    let s = rail(36, 40, c.vin + ' V') + line(36, 40, 70, 40, 'pw') + rect(70, 24, 74, 34, 'psrc', 3) + tx(107, 39, 'TPS5430', 'xs b') + tx(107, 52, '开关', 'xs mut');
+    s += line(144, 40, 196, 40, 'pw') + dot(170, 40) + tx(170, 32, 'PH', 'xs b');
+    s += rect(196, 33, 70, 14, 'pind', 3) + tx(231, 28, 'L 15 μH', 'xs', 'middle') + line(266, 40, 330, 40, 'pw') + dot(300, 40) + tx(342, 44, '5 V', 'sm b', 'start');
+    s += line(300, 40, 300, 62, 'pw') + line(290, 62, 310, 62, 'pw thick') + line(290, 68, 310, 68, 'pw thick') + line(300, 68, 300, 84, 'pw') + gnd(300, 84) + tx(316, 70, 'C', 'xs', 'start');
+    s += diodeUp(170, 40, 44) + gnd(170, 84) + tx(184, 66, 'D', 'xs', 'start');
+    if (!off) s += '<path class="pcur" d="M50 46H66M148 46H190M200 50H290"/>';
+    else s += '<path class="pcur" d="M162 84V52M176 46H190M200 50H290"/>';
+    if (f.st >= 1) {
+      const X0 = 40, X1 = 440, Y0 = 214, top = Math.max(f.pk, K.isat, c.io) * 1.12, k = 112 / top, y = v => (Y0 - v * k).toFixed(1), T = (X1 - X0) / 3, lo = c.io - f.dI / 2;
+      s += line(X0, Y0, X1, Y0, 'pw') + tx(X0 - 4, Y0 + 4, '0', 'xs mut', 'end');
+      const pts = []; for (let i = 0; i < 3; i++) { pts.push([X0 + i * T, y(lo)]); pts.push([X0 + i * T + f.Dt * T, y(f.pk)]); } pts.push([X1, y(lo)]);
+      s += pl(pts, 'pcurve' + (f.st >= 3 && !f.satOK ? ' bad' : ' b'));
+      s += line(X0, y(c.io), X1, y(c.io), 'ploop') + tx(X1, +y(c.io) - 4, '负载 ' + fx(c.io, 1) + ' A', 'xs mut', 'end');
+      if (f.st >= 3) s += line(X0, y(K.isat), X1, y(K.isat), 'pdash') + tx(X0 + 4, +y(K.isat) - 4, '饱和 ' + K.isat + ' A', 'xs hot', 'start');
+      if (f.st >= 2) s += tx(X0 + f.Dt * T, +y(f.pk) - 6, '峰值 ' + fx(f.pk, 2) + ' A', 'xs b');
+    }
+    return SV(472, 226, s);
+  } }
+});
+
+/* ===================================================================
+   第 30、31 课：开关回路有多大（BUCK / BOOST 摆法对比）
+   =================================================================== */
+const LOOPS = {
+  buck: {
+    good: { t: '输入电容贴 VIN/GND，二极管贴 PH', pts: [[286, 98], [262, 98], [262, 75], [318, 75], [318, 121], [286, 121]], cap: [286, 98, 121], d: [318, 79, 318, 117] },
+    far: { t: '输入电容挪到芯片下方约 7 mm', pts: [[286, 150], [276, 150], [276, 98], [262, 98], [262, 75], [318, 75], [318, 180], [286, 180]], cap: [286, 150, 180], d: [318, 79, 318, 117] },
+    swap: { t: '二极管放到芯片另一侧', pts: [[286, 98], [262, 98], [262, 75], [272, 75], [272, 40], [110, 40], [110, 178], [286, 178], [286, 121]], cap: [286, 98, 121], d: [110, 64, 110, 104] }
+  },
+  boost: {
+    good: { t: '二极管和输出电容贴 SW/GND', pts: [[138, 132], [80, 132], [80, 98], [138, 98]], cap: [80, 98, 132], d: [94, 132, 128, 132] },
+    far: { t: '输出电容挪到 7 mm 外', pts: [[138, 132], [24, 132], [24, 98], [138, 98]], cap: [24, 98, 132], d: [94, 132, 128, 132] },
+    swap: { t: '二极管放到芯片另一侧', pts: [[138, 132], [138, 182], [300, 182], [300, 132], [330, 132], [330, 98], [330, 40], [126, 40], [126, 98], [138, 98]], cap: [330, 98, 132], d: [300, 138, 300, 176] }
+  }
+};
+const shoe = p => { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; };
+const perim = p => p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + Math.hypot(r[0] - q[0], r[1] - q[1]); }, 0);
+function loopDemo(topo) {
+  const bk = topo === 'buck', G = LOOPS[topo], base = shoe(G.good.pts) / 64;
+  const names = bk ? '输入电容正极 → VIN → 内部开关管 → PH → 二极管阴极 → 二极管阳极 → GND → 输入电容负极' : 'SW → 二极管阳极 → 二极管阴极 → 输出电容正极 → 输出电容负极 → GND → 芯片 GND 脚 → 内部开关管 → SW';
+  D.push({
+    id: bk ? 'loopbk' : 'loopbst', stage: bk ? 29 : 30, tab: bk ? 'BUCK 开关回路' : 'BOOST 开关回路', title: '换一种摆法，回路面积变多少', cfg: { lay: 'good' },
+    ctl: [{ k: 'lay', label: '摆法', type: 'select', opts: Object.entries(G).map(([k, v]) => [k, v.t]) }],
+    prob: { d: bk ? 'BUCK（TPS5430）里电流跳变最快的一圈在输入侧：开关导通时电流从输入电容经开关管流出，断开时突然改由二极管接手。回路面积越大，寄生电感越大，开关瞬间的尖峰和辐射越大。俯视图按 $1\\,\\mathrm{mm}=8$ 像素画，用鞋带公式算这一圈围成的面积。三种摆法连接关系完全相同，DRC 都是零错误。' : 'BOOST（LGS6302）里电流跳变最快的一圈在输出侧：开关断开时电感电流突然改走二极管和输出电容。回路面积越大，尖峰和辐射越大。俯视图按 $1\\,\\mathrm{mm}=8$ 像素画，用鞋带公式算这一圈围成的面积。三种摆法连接关系完全相同，DRC 都是零错误。', look: '虚线框住的就是开关回路，面积越小越好。电感和其他元件只画了示意位置。' },
+    lang: 'math',
+    code: () => ['① 找出电流跳变的那一圈', '② 沿这一圈依次经过哪些焊盘', '③ 面积 $A=\\tfrac12\\left\\lvert\\sum(x_iy_{i+1}-x_{i+1}y_i)\\right\\rvert$', '④ 和推荐摆法比', '⑤ 运行 DRC'],
+    build(c) {
+      const L = G[c.lay], A = shoe(L.pts) / 64, P = perim(L.pts) / 8, r = A / base, b = { A, P, r };
+      return [
+        Object.assign({ line: 0, st: 0, note: bk ? 'BUCK 的电感在输出侧，输出电流连续；输入侧的电流一会儿有、一会儿无，这一圈最要紧。' : 'BOOST 的电感在输入侧，输入电流连续；输出侧的二极管电流一会儿有、一会儿无，这一圈最要紧。' }, b),
+        Object.assign({ line: 1, st: 1, note: '这一圈是：' + names + '。' }, b),
+        Object.assign({ line: 2, st: 2, note: '按俯视图坐标算，回路面积约 ' + M$(fx(A, 0) + '\\,\\mathrm{mm^2}') + '，周长约 ' + M$(fx(P, 0) + '\\,\\mathrm{mm}') + '。' }, b),
+        Object.assign({ line: 3, st: 3, note: c.lay === 'good' ? '这就是推荐摆法，后面两种都和它比。' : '是推荐摆法的 ' + M$(fx(r, 1)) + ' 倍。寄生电感大致随面积增大，开关瞬间的尖峰电压 ' + M$('L\\,\\mathrm di/\\mathrm dt') + ' 也跟着变大。' }, b),
+        Object.assign({ line: 4, st: 4, note: 'DRC：**0 错误**。' + (c.lay === 'good' ? '' : '连接关系没变、间距也没违规，DRC 看不出回路变大了，只能靠你自己按手册的布局建议检查。') }, b)
+      ];
+    },
+    vars: f => [['回路面积', f.st >= 2 ? M$(fx(f.A, 0) + '\\,\\mathrm{mm^2}') : '—'], ['回路周长', f.st >= 2 ? M$(fx(f.P, 0) + '\\,\\mathrm{mm}') : '—'], ['与推荐摆法之比', f.st >= 3 ? M$(fx(f.r, 1)) : '—'], ['DRC', f.st >= 4 ? '0 错误' : '—']],
+    doc: { '回路面积': '开关回路围成的面积，越小越好', '回路周长': '这一圈走线的总长度', '与推荐摆法之比': '面积是推荐摆法的几倍', 'DRC': '规则检查的结果' },
+    fig: { title: bk ? 'TPS5430 周围（俯视）' : 'LGS6302 周围（俯视）', hint: bk ? '红色区域：开关回路 · 1 mm = 8 像素 · 输出电容在右侧（图外）' : '红色区域：开关回路 · 1 mm = 8 像素 · 输入电容贴 VIN（图中省略）', draw(f, c) {
+      const L = G[c.lay], P = L.pts.concat([L.pts[0]]);
+      let s = rect(14, 20, 444, 176, 'pmaskbd', 8);
+      if (f.st >= 1) s += pl(P, 'ptr');
+      s += rect(150, 60, 100, 100, 'pbodyic', 3) + tx(200, 54, bk ? 'TPS5430' : 'LGS6302（ESOP-8）', 'xs b w');
+      const pins = bk ? [['1 BOOT', 'l'], ['2 NC', 'l'], ['3 NC', 'l'], ['4 VSNS', 'l'], ['8 PH', 'r'], ['7 VIN', 'r'], ['6 GND', 'r'], ['5 ENA', 'r']] : [['1 FB', 'l'], ['2 GND', 'l'], ['3 SW', 'l'], ['4 SW', 'l'], ['8 EN', 'r'], ['7 NC', 'r'], ['6 NC', 'r'], ['5 VIN', 'r']];
+      pins.forEach(([n, side], k) => { const y = 75 + (k % 4) * 23, l = side === 'l'; s += rect(l ? 138 : 250, y - 4, 12, 8, 'pcu') + tx(l ? 155 : 245, y + 4, n, 'xs w', l ? 'start' : 'end'); });
+      const [cx, c1, c2] = L.cap; s += rect(cx - 7, c1 - 4, 14, 8, 'pcu') + rect(cx - 7, c2 - 4, 14, 8, 'pcu') + rect(cx - 5, c1 + 4, 10, c2 - c1 - 8, 'pcap') + tx(cx, c1 - 9, bk ? 'Cin' : 'Cout', 'xs b w');
+      const [kx, ky, ax, ay] = L.d, hz = ky === ay;
+      s += hz ? rect(Math.min(kx, ax), ky - 7, Math.abs(ax - kx), 14, 'ppart', 2) + rect(kx, ky - 7, 5, 14, 'pdot') + tx((kx + ax) / 2, ky - 11, 'D', 'xs b w') : rect(kx - 7, Math.min(ky, ay), 14, Math.abs(ay - ky), 'ppart', 2) + rect(kx - 7, ky, 14, 5, 'pdot') + tx(kx + 12, (ky + ay) / 2 + 4, 'D', 'xs b w', 'start');
+      if (bk) s += rect(360, 148, 46, 26, 'pind', 4) + tx(383, 188, 'L（接 PH）', 'xs w');
+      else s += rect(30, 154, 46, 26, 'pind', 4) + tx(53, 190, 'L（VIN→SW）', 'xs w');
+      if (f.st >= 1) s += '<polygon class="pskew" points="' + L.pts.map(p => p.join(',')).join(' ') + '"/>' + pl(P, 'ploop');
+      if (f.st >= 2) s += tx(446, 40, '面积 ≈ ' + fx(f.A, 0) + ' mm²', 'sm b w', 'end');
+      return SV(472, 206, s);
+    } }
+  });
+}
+loopDemo('buck');
+
+/* ===================================================================
+   第 31 课：BOOST 的输出能力（LGS6302）
+   =================================================================== */
+D.push({
+  id: 'boostcap', stage: 30, tab: 'BOOST 能力', title: '能升多高，能给多少电流', cfg: { vin: 5, vout: 12, rg: 20 },
+  ctl: [{ k: 'vin', label: '输入电压', min: 3, max: 12, step: 0.5, fmt: v => v.toFixed(1) + ' V' },
+    { k: 'vout', label: '目标输出', type: 'select', num: true, opts: [[9, '9 V'], [12, '12 V'], [24, '24 V']] },
+    { k: 'rg', label: '下臂电阻 RG', type: 'select', num: true, opts: [[3.6, '3.6 kΩ'], [10, '10 kΩ'], [20, '20 kΩ'], [30, '30 kΩ'], [47, '47 kΩ']] }],
+  prob: { d: 'LGS6302 让 FB 脚等于 $1.2\\,\\mathrm V$：$U_{OUT}=1.2\\times(R_F+R_G)/R_G$，手册要求 $R_G\\le30\\,\\mathrm{k\\Omega}$。先按目标算 $R_F$ 并取 E96 标准值，再算占空比、电感纹波（$L=10\\,\\mu\\mathrm H$，$f_{SW}=1.2\\,\\mathrm{MHz}$），用开关限流（$U_{IN}=5\\,\\mathrm V$ 时最小 $1.5\\,\\mathrm A$）估算最大输出电流，效率按 85%。限流在其他输入电压下也按 $1.5\\,\\mathrm A$ 估，以手册曲线为准。', look: '上面是反馈分压；下面一条是一个开关周期：深色段开关导通、电感电流流到地，浅色段电流流向输出。' },
+  lang: 'math',
+  code: () => ['$R_F=R_G\\,(U_{OUT}/1.2-1)$，取 E96', '反算 $U_{OUT}=1.2\\,(R_F+R_G)/R_G$', '$D=1-U_{IN}/U_{OUT}\\le85\\%$ ？', '$\\Delta I=U_{IN}D/(L\\,f_{SW})$', '$I_{OUT}\\approx\\eta\\,(1-D)\\,(I_{LIM}-\\Delta I/2)$', '$I_{IN}=U_{OUT}I_{OUT}/(\\eta\\,U_{IN})$', '二极管 $U_R\\ge\\tfrac43U_{OUT}$'],
+  build(c) {
+    const rg = c.rg * 1000, rf0 = rg * (c.vout / 1.2 - 1), rf = nearIn(E96, rf0), Vo = 1.2 * (rf + rg) / rg, F = [], b = { rf, Vo };
+    F.push(Object.assign({ line: 0, st: 0, note: M$('R_F=' + c.rg + '\\,\\mathrm{k\\Omega}\\times(' + c.vout + '/1.2-1)\\approx' + q(rf0, '\\Omega', 4)) + '，E96 取 ' + M$(q(rf, '\\Omega')) + '。' + (c.rg > 30 ? '**' + M$('R_G=' + c.rg + '\\,\\mathrm{k\\Omega}') + ' 超过手册要求的 ' + M$('30\\,\\mathrm{k\\Omega}') + '**，换小一点。' : M$('R_G') + ' 满足 ' + M$('\\le30\\,\\mathrm{k\\Omega}') + '。') }, b));
+    F.push(Object.assign({ line: 1, st: 1, note: M$('U_{OUT}=1.2\\times(' + sig(rf / 1000, 4) + '+' + c.rg + ')/' + c.rg + '\\approx' + fx(Vo, 2) + '\\,\\mathrm V') + '。' }, b));
+    if (c.vin >= Vo - 0.3) { F.push(Object.assign({ line: 2, st: 2, stop: 1, note: '**输入不低于输出**。BOOST 只能升压，开关停着时输出约等于输入减去二极管压降，稳不到 ' + M$(fx(Vo, 1) + '\\,\\mathrm V') + '。' }, b)); return F; }
+    const Dt = 1 - c.vin / Vo, dI = c.vin * Dt / (10e-6 * 1.2e6), Io = 0.85 * (1 - Dt) * (1.5 - dI / 2), Iin = Vo * Io / (0.85 * c.vin);
+    Object.assign(b, { Dt, dI, Io, Iin });
+    F.push(Object.assign({ line: 2, st: 2, note: M$('D=1-' + fx(c.vin, 1) + '/' + fx(Vo, 2) + '\\approx' + fx(Dt * 100, 1) + '\\%') + '。' + (Dt > 0.85 ? '**超过最大占空比的最小值 85%**，不能保证升到目标电压。' : '在 85% 以内。') }, b));
+    F.push(Object.assign({ line: 3, st: 3, note: M$('\\Delta I=' + fx(c.vin, 1) + '\\times' + fx(Dt, 3) + '/(10\\times10^{-6}\\times1.2\\times10^{6})\\approx' + fx(dI, 2) + '\\,\\mathrm A') + '。' }, b));
+    F.push(Object.assign({ line: 4, st: 4, note: M$('I_{OUT}\\approx0.85\\times' + fx(1 - Dt, 3) + '\\times(1.5-' + fx(dI / 2, 2) + ')\\approx' + fx(Io, 2) + '\\,\\mathrm A') + '。手册首页的“开关峰值电流 2 A”是电感峰值，不是输出电流。' }, b));
+    F.push(Object.assign({ line: 5, st: 5, note: '满载时从输入取 ' + M$(I$(Vo, Io, c.vin) + '\\approx' + fx(Iin, 2) + '\\,\\mathrm A') + '，上一级电源要供得起。' }, b));
+    F.push(Object.assign({ line: 6, st: 6, note: '二极管反向耐压至少 ' + M$('\\tfrac43\\times' + fx(Vo, 1) + '\\approx' + fx(Vo * 4 / 3, 1) + '\\,\\mathrm V') + '，电流 ' + M$('\\ge2\\,\\mathrm A') + '（手册推荐）。' + (Vo * 4 / 3 > 60 ? '' : 'SS26（' + M$('60\\,\\mathrm V') + '、' + M$('2\\,\\mathrm A') + '）够用。') }, b));
+    return F;
+  },
+  vars: f => [['上臂 RF', M$(q(f.rf, '\\Omega'))], ['输出电压', f.st >= 1 ? M$(fx(f.Vo, 2) + '\\,\\mathrm V') : '—'], ['占空比', f.st >= 2 && f.Dt != null ? M$(fx(f.Dt * 100, 1) + '\\%') : '—'], ['最大输出电流', f.st >= 4 ? M$(fx(f.Io, 2) + '\\,\\mathrm A') : '—'], ['输入电流', f.st >= 5 ? M$(fx(f.Iin, 2) + '\\,\\mathrm A') : '—']],
+  doc: { '上臂 RF': '反馈分压的上臂，接输出', '输出电压': '按所取电阻反算的输出', '占空比': '开关导通时间占一个周期的比例', '最大输出电流': '按最小开关限流 1.5 A、效率 85% 估算', '输入电流': '满载时从输入取的电流' },
+  fig: { title: '反馈分压与一个开关周期', hint: '深色：开关导通，电流到地 · 浅色：电流流向输出', draw(f, c) {
+    let s = rail(60, 30, 'OUT ' + (f.st >= 1 ? fx(f.Vo, 1) + ' V' : '')) + resV(60, 30, 50) + tag(72, 58, 'RF ' + qt(f.rf, '\\Omega')) + dot(60, 80) + line(60, 80, 120, 80, 'pw') + tx(126, 84, 'FB = 1.2 V', 'xs b', 'start') + resV(60, 80, 50, c.rg > 30 ? 'bad' : '') + tag(72, 108, 'RG ' + c.rg + ' kΩ' + (c.rg > 30 ? '（> 30 kΩ）' : ''), c.rg > 30 ? 'hot' : '') + gnd(60, 130);
+    if (f.Dt != null && f.st >= 2) {
+      const X0 = 40, W = 400, y = 170;
+      s += rect(X0, y, W * f.Dt, 22, 'pbar a') + rect(X0 + W * f.Dt, y, W * (1 - f.Dt), 22, 'pbar d') + tx(X0 + W * f.Dt / 2, y + 15, '导通 ' + fx(f.Dt * 100, 0) + '%', 'xs b') + tx(X0 + W * f.Dt + W * (1 - f.Dt) / 2, y + 15, '流向输出 ' + fx((1 - f.Dt) * 100, 0) + '%', 'xs b');
+      s += tx(X0, y - 6, '一个周期 ≈ 0.83 μs', 'xs mut', 'start');
+      if (f.st >= 4) s += tx(300, 60, '最大输出 ≈ ' + fx(f.Io, 2) + ' A', 'sm b', 'start') + (f.st >= 5 ? tx(300, 80, '输入电流 ≈ ' + fx(f.Iin, 2) + ' A', 'sm', 'start') : '');
+    } else if (f.stop) s += tx(300, 70, '输入 ≥ 输出：不能升压', 'sm b hot', 'start');
+    return SV(472, 204, s);
+  } }
+});
+function I$(vo, io, vin) { return '\\dfrac{' + fx(vo, 1) + '\\times' + fx(io, 2) + '}{0.85\\times' + fx(vin, 1) + '}'; }
+
+/* ===================================================================
+   第 31 课：使能脚（TPS5430 的 ENA 与 LGS6302 的 EN）
+   =================================================================== */
+const ENC = {
+  tps: { n: 'TPS5430 的 ENA', vin: 12, on: 1.3, off: 0.5, max: 7, float: true },
+  lgs: { n: 'LGS6302 的 EN', vin: 5, on: 0.5, off: 0.4, max: 6, float: false }
+};
+D.push({
+  id: 'enpin', stage: 30, tab: '使能脚', title: '悬空、分压，还是接地', cfg: { chip: 'lgs', src: 'v12', ra: 100, rb: 100 },
+  ctl: [{ k: 'chip', label: '芯片', type: 'select', opts: [['tps', 'TPS5430（BUCK，输入 12 V）'], ['lgs', 'LGS6302（BOOST，输入 5 V）']] },
+    { k: 'src', label: '使能脚怎么接', type: 'select', opts: [['float', '悬空'], ['vin', '从本芯片的输入分压'], ['v12', '从 12 V 分压'], ['rgnd', '只经下臂电阻接地']] },
+    { k: 'ra', label: '上臂 RA', type: 'select', num: true, opts: [[10, '10 kΩ'], [100, '100 kΩ'], [1000, '1 MΩ']] },
+    { k: 'rb', label: '下臂 RB', type: 'select', num: true, opts: [[10, '10 kΩ'], [100, '100 kΩ'], [1000, '1 MΩ']] }],
+  prob: { d: '两颗芯片的使能脚规定不同，数据都来自各自的手册：TPS5430 的 ENA 内部有 $1.5\\,\\mathrm{M\\Omega}$ 上拉，可以悬空，高于 $1.3\\,\\mathrm V$ 工作、低于 $0.5\\,\\mathrm V$ 停止，绝对最大 $7\\,\\mathrm V$，手册写明不要经电阻接地；LGS6302 的 EN 不可悬空，高于 $0.5\\,\\mathrm V$ 启动、低于 $0.4\\,\\mathrm V$ 关机，绝对最大 $6\\,\\mathrm V$，要从 VIN 分压。分压按 $U_{EN}=U\\,R_B/(R_A+R_B)$ 计算，忽略芯片内部上下拉；LGS6302 另按手册 EN 电流上限 $10\\,\\mu\\mathrm A$ 估算最坏情况。', look: '左边是使能脚的接法，右边是电压刻度：灰色是关断区，绿色是开启区，黄色是离绝对最大值不到 20% 的区域，红色是达到或超过绝对最大值。' },
+  lang: 'math',
+  code: () => ['① 查手册：能否悬空、开启阈值、绝对最大值', '② 这种接法下使能脚是多少伏', '③ 高于开启阈值吗？', '④ 低于绝对最大值、留够余量了吗？', '⑤ 结论'],
+  build(c) {
+    const K = ENC[c.chip], F = [];
+    const src = c.src === 'vin' ? K.vin : c.src === 'v12' ? 12 : 0, Rp = c.ra * c.rb / (c.ra + c.rb);
+    let V = null, Vlo = null, how = '', state = '';
+    if (c.src === 'float') { how = K.float ? '悬空：内部 ' + M$('1.5\\,\\mathrm{M\\Omega}') + ' 上拉把 ENA 拉高。' : '悬空：LGS6302 内部只有很弱的下拉，EN 的电压不确定。'; state = K.float ? 'ok' : 'bad'; }
+    else if (c.src === 'rgnd') { V = 0; how = K.float ? '只有 ' + M$('R_B=' + q(c.rb * 1000, '\\Omega')) +' 接地，和内部 ' + M$('1.5\\,\\mathrm{M\\Omega}') + ' 上拉分压，ENA 只剩上拉电压的 ' + M$(fx(c.rb / (1500 + c.rb) * 100, 1) + '\\%') + '。' : 'EN 经电阻接地，等于一直拉低。'; }
+    else { V = src * c.rb / (c.ra + c.rb); Vlo = c.chip === 'lgs' ? Math.max(0, V - 0.01 * Rp) : V; how = '从 ' + M$(src + '\\,\\mathrm V') + ' 分压：' + M$('U_{EN}=' + src + '\\times\\dfrac{' + c.rb + '}{' + c.ra + '+' + c.rb + '}\\approx' + fx(V, 2) + '\\,\\mathrm V') + '。' + (c.chip === 'lgs' && Rp >= 100 ? '分压电阻较大，EN 自己吸的电流（最多 ' + M$('10\\,\\mu\\mathrm A') + '）会让它最低降到约 ' + M$(fx(Vlo, 2) + '\\,\\mathrm V') + '。' : '') + (c.chip === 'tps' && Rp >= 300 ? '电阻和内部 ' + M$('1.5\\,\\mathrm{M\\Omega}') + ' 上拉可比，实际会偏高一点。' : ''); }
+    const Vchk = Vlo == null ? V : Vlo;
+    F.push({ line: 0, st: 0, note: K.n + '：' + (K.float ? '可以悬空' : '**不可悬空**') + '，开启阈值 ' + M$(K.on + '\\,\\mathrm V') + '，关断阈值 ' + M$(K.off + '\\,\\mathrm V') + '，绝对最大 ' + M$(K.max + '\\,\\mathrm V') + '。' + (c.src === 'vin' && c.chip === 'tps' ? '它的输入本身就是 ' + M$('12\\,\\mathrm V') + '，所以“从输入分压”和“从 12 V 分压”是同一回事。' : ''), V, K });
+    F.push({ line: 1, st: 1, note: how, V, K });
+    const rgOff = c.src === 'rgnd' && K.float && c.rb >= 1000;
+    const on = c.src === 'float' ? K.float : c.src === 'rgnd' ? false : Vchk > K.on;
+    F.push({ line: 2, st: 2, note: c.src === 'float' ? (K.float ? '悬空就是常开，手册允许。' : '**状态不确定**：可能开，也可能不开，还可能被干扰误触发。') : c.src === 'rgnd' ? (rgOff ? '外接电阻和内部上拉相当，ENA 停在中间某个电压，**开不开说不准**，手册不建议这样接。' : '**远低于 ' + M$(K.off + '\\,\\mathrm V') + '**，芯片一直关着。' + (K.float ? '手册写明“请勿将该引脚通过电阻器接地”。' : '')) : (on ? M$(fx(Vchk, 2) + '\\,\\mathrm V>' + K.on + '\\,\\mathrm V') + '，能开启。' : '**' + M$(fx(Vchk, 2) + '\\,\\mathrm V') + ' 不够 ' + M$(K.on + '\\,\\mathrm V') + '**，开不起来或开关不可靠。'), V, K });
+    let st2 = '';
+    if (V != null && V > 0) st2 = V >= K.max ? 'bad' : V > 0.8 * K.max ? 'warn' : 'ok';
+    F.push({ line: 3, st: 3, note: V == null || V === 0 ? '没有外加电压，不存在超压问题。' : st2 === 'bad' ? '**' + M$(fx(V, 2) + '\\,\\mathrm V') + ' 达到或超过绝对最大值 ' + M$(K.max + '\\,\\mathrm V') + '**。绝对最大值是“超过就可能损坏”的边界，不是工作点。' : st2 === 'warn' ? M$(fx(V, 2) + '\\,\\mathrm V') + ' 离绝对最大值 ' + M$(K.max + '\\,\\mathrm V') + ' 不到 20%，余量太小，电源一波动就可能顶上去。' : M$(fx(V, 2) + '\\,\\mathrm V') + ' 远低于 ' + M$(K.max + '\\,\\mathrm V') + '，有余量。', V, K, st2 });
+    const good = (c.src === 'float' && K.float) || (c.src !== 'float' && c.src !== 'rgnd' && on && st2 === 'ok');
+    F.push({ line: 4, st: 4, note: good ? '**这样接可以。**' + (c.chip === 'lgs' ? '常用做法：两只 ' + M$('100\\,\\mathrm{k\\Omega}') + ' 从 ' + M$('5\\,\\mathrm V') + ' 输入分压，得 ' + M$('2.5\\,\\mathrm V') + '。' : '') : '**这样接不行。**' + (c.chip === 'lgs' ? '改成从 ' + M$('5\\,\\mathrm V') + ' 输入分压，两只 ' + M$('100\\,\\mathrm{k\\Omega}') + ' 得 ' + M$('2.5\\,\\mathrm V') + '。' : '常开时直接悬空；要控制就用 IO 拉低，高电平不超过 ' + M$('7\\,\\mathrm V') + '。'), V, K, st2, good });
+    return F;
+  },
+  vars: (f, c) => [['芯片', f.K.n], ['使能电压', f.st >= 1 ? (f.V == null ? (c.src === 'float' ? (f.K.float ? '内部上拉' : '不确定') : '—') : M$(fx(f.V, 2) + '\\,\\mathrm V')) : '—'], ['开启阈值', M$(f.K.on + '\\,\\mathrm V')], ['绝对最大', M$(f.K.max + '\\,\\mathrm V')], ['结论', f.st >= 4 ? (f.good ? '可以' : '不行') : '—']],
+  doc: { '芯片': '当前看的是哪颗芯片的使能脚', '使能电压': '这种接法下使能脚上的电压', '开启阈值': '高于它芯片开始工作（手册）', '绝对最大': '超过就可能损坏（手册）', '结论': '这样接是否可靠、安全' },
+  fig: { title: '使能脚接法与电压刻度', hint: '红：达到绝对最大 · 黄：离上限不到 20% · 绿：开启区 · 灰：关断区', draw(f, c) {
+    const K = f.K, src = c.src === 'vin' ? K.vin : 12;
+    let s = '';
+    if (c.src === 'vin' || c.src === 'v12') s += rail(70, 26, src + ' V') + resV(70, 26, 54) + tag(82, 56, 'RA ' + qt(c.ra * 1000, '\\Omega')) + dot(70, 80) + resV(70, 80, 54) + tag(82, 110, 'RB ' + qt(c.rb * 1000, '\\Omega')) + gnd(70, 134);
+    else if (c.src === 'rgnd') s += dot(70, 80) + resV(70, 80, 54) + tag(82, 110, 'RB ' + qt(c.rb * 1000, '\\Omega')) + gnd(70, 134);
+    else s += dot(70, 80) + tx(70, 104, '悬空', 'sm ' + (K.float ? 'ok' : 'hot'));
+    s += line(70, 80, 150, 80, 'pw') + rect(150, 56, 90, 50, 'psrc', 3) + tx(195, 76, c.chip === 'tps' ? 'TPS5430' : 'LGS6302', 'xs b') + tx(195, 92, c.chip === 'tps' ? 'ENA（5 脚）' : 'EN（8 脚）', 'xs mut');
+    const X = 330, Y0 = 196, H = 176, top = 13, y = v => (Y0 - v / top * H).toFixed(1);
+    s += rect(X, y(K.on), 26, H * K.on / top, 'pcell') + rect(X, y(0.8 * K.max), 26, H * (0.8 * K.max - K.on) / top, 'pzone ok') + rect(X, y(K.max), 26, H * 0.2 * K.max / top, 'pzone warn') + rect(X, y(top), 26, H * (top - K.max) / top, 'pzone bad');
+    [0, 2, 4, 6, 8, 10, 12].forEach(v => { s += line(X - 4, y(v), X, y(v), 'pw') + tx(X - 7, +y(v) + 4, v + ' V', 'xs mut', 'end'); });
+    s += tx(X + 32, +y(K.max) + 4, '绝对最大 ' + K.max + ' V', 'xs hot', 'start') + tx(X + 32, +y(K.on) + 4, '开启 ' + K.on + ' V', 'xs ok', 'start');
+    if (f.st >= 1 && f.V != null) { const v = Math.min(top, f.V); s += line(X - 10, y(v), X + 36, y(v), 'pw thick') + dot(X + 13, y(v), f.V >= K.max ? 'pnode hotd' : 'pnode', 5) + tx(X - 12, +y(v) - 6, fx(f.V, 2) + ' V', 'sm b ' + (f.V >= K.max ? 'hot' : ''), 'end'); }
+    return SV(472, 210, s);
+  } }
+});
+loopDemo('boost');
+
 /* ---------- 首页小动画：电流沿 LED 回路流动 ---------- */
 root.MCU_HERO = function (bx, cap, active) {
   const path = [[40, 30], [210, 30], [210, 118], [40, 118], [40, 30]], seg = [], N = 64; let total = 0;

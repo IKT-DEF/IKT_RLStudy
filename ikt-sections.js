@@ -9,8 +9,8 @@
 
   /* ================= 课程（已开放） ================= */
   var COURSES = {
-    pcb:   { id: 'pcb', sec: 'eng', name: 'PCB 设计', en: 'PCB DESIGN', href: 'pcb.html', total: 28, unit: '课',
-             d: '电阻电容、二极管三极管、数据手册、读原理图，再到叠层、封装和嘉立创 EDA，最后做 51 核心板和 USB 拓展坞。', done: function () { return Math.min(cnt(read('ikt-pcb-v1').done), 28); } },
+    pcb:   { id: 'pcb', sec: 'eng', name: 'PCB 设计', en: 'PCB DESIGN', href: 'pcb.html', total: 31, unit: '课',
+             d: '电阻电容、二极管三极管、数据手册、读原理图，再到叠层、封装和嘉立创 EDA，再做 51 核心板和 USB 拓展坞，最后画 LDO、BUCK、BOOST 三个电源模块。', done: function () { return Math.min(cnt(read('ikt-pcb-v1').done), 31); } },
     c51:   { id: 'c51', sec: 'eng', name: 'C51 单片机', en: 'MCU · 8051', href: 'c51.html', total: 12, unit: '课',
              d: 'STC89C52：点灯、按键、数码管、定时器、中断、串口、I2C，最后做一个秒表。', done: function () { return Math.min(cnt(read('ikt-c51-v1').done), 12); } },
     stm32: { id: 'stm32', sec: 'eng', name: 'STM32', en: 'MCU · ARM', href: 'stm32.html', total: 12, unit: '课',

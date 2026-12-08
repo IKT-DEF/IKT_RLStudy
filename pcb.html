@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 工程科 · PCB 设计</title><meta name="description" content="IKT 学习站 · 工程科 · PCB 设计课程：从电阻电容、二极管三极管、数据手册、基尔霍夫定律和读原理图讲起，再讲铜、过孔、叠层、符号与封装，然后在嘉立创 EDA 专业版里做 51 单片机核心板和 USB 拓展坞两块完整的板子。覆盖 Expert电子实验室《零基础入门 PCB 设计》全部 29 个分 P，每课重写文字讲解并配可单步执行的实验台。"><meta name="theme-color" content="#e7e2d4">
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IKT · 工程科 · PCB 设计</title><meta name="description" content="IKT 学习站 · 工程科 · PCB 设计课程：从电阻电容、二极管三极管、数据手册、基尔霍夫定律和读原理图讲起，再讲铜、过孔、叠层、符号与封装，然后在嘉立创 EDA 专业版里做 51 单片机核心板和 USB 拓展坞两块完整的板子。覆盖 Expert电子实验室《零基础入门 PCB 设计》全部 29 个分 P，每课重写文字讲解并配可单步执行的实验台；最后一个单元是电源实战，用 LDO、BUCK、BOOST 三个电源模块练选器件、布局和找错。"><meta name="theme-color" content="#e7e2d4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&family=Saira:wght@100;200;300;400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="boot.css"><link rel="stylesheet" href="ui-fx.css"><link rel="stylesheet" href="algo.css"><link rel="stylesheet" href="mcu.css"><link rel="stylesheet" href="ui-theme.css"></head><body class="algo mcu lang mcu-pcb"><script src="boot.js"></script><script src="ikt-sections.js"></script><script src="ui-fx.js"></script>
@@ -10,12 +10,12 @@
 <main id="main">
 
 <section id="route" class="view">
-<div class="algo-hero"><div><p class="eyebrow">ENGINEERING DIV. · PCB 设计 · 硬件线的第一门课</p><h1>算清每一路电流，<br>再把它画成铜。</h1><p class="intro">PCB 软件只会照你画的去做：它不知道 LED 该串多大的电阻，也不知道你买到的三极管哪只脚是基极。这门课先讲元件和电路，再讲板子的结构，然后进软件，最后用 51 单片机核心板和 USB 拓展坞两块完整的板子，把选型、原理图、布局、布线、检查和生产文件走一遍。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="flow">直接玩实验台</button><button data-view="practice">看设计练习</button></div><p class="subtle">演示软件：嘉立创 EDA 专业版 · 以 Expert电子实验室《零基础入门 PCB 设计》为线索，覆盖全部 29 个分 P · 每课的算例都用程序核对过</p></div>
+<div class="algo-hero"><div><p class="eyebrow">ENGINEERING DIV. · PCB 设计 · 硬件线的第一门课</p><h1>算清每一路电流，<br>再把它画成铜。</h1><p class="intro">PCB 软件只会照你画的去做：它不知道 LED 该串多大的电阻，也不知道你买到的三极管哪只脚是基极。这门课先讲元件和电路，再讲板子的结构，然后进软件，再用 51 单片机核心板和 USB 拓展坞两块完整的板子，把选型、原理图、布局、布线、检查和生产文件走一遍；最后画 LDO、BUCK、BOOST 三个电源模块，专门练选器件和开关电源的布局。</p><div class="row"><button class="primary" data-go="0">从第 1 课开始 <span>↗</span></button><button data-lab="flow">直接玩实验台</button><button data-view="practice">看设计练习</button></div><p class="subtle">演示软件：嘉立创 EDA 专业版 · 以 Expert电子实验室《零基础入门 PCB 设计》为线索，覆盖全部 29 个分 P · 每课的算例都用程序核对过</p></div>
 <div class="hero-demo mcu-hero" aria-hidden="true"><div id="hero-box"></div><p class="demo-cap" id="hero-cap"></p></div></div>
 <div id="board" class="mcu-board"></div>
-<div class="section-heading"><div><p class="eyebrow">ROADMAP / 六个单元 · 二十八课</p><h2>先懂元件和电路，再看懂板子的结构，然后上手软件，最后做两块完整的板子</h2></div><div class="stage-meter" id="route-meter"></div></div>
+<div class="section-heading"><div><p class="eyebrow">ROADMAP / 七个单元 · 三十一课</p><h2>先懂元件和电路，再看懂板子的结构，然后上手软件，做两块完整的板子，最后画三个电源模块</h2></div><div class="stage-meter" id="route-meter"></div></div>
 <div class="route-grid" id="route-grid"></div>
-<div class="notice">本课程的讲解、算例和实验台为 IKT 原创整理，以 B 站 Expert电子实验室《零基础入门 PCB 设计》（BV1At421h7Ui）为线索，原视频与原课件 PDF 附在每课末尾，版权归原作者。原视频录制于较早的软件版本，菜单位置、免费打样条件可能已经变化，以官方当前文档为准；器件参数以采购型号的数据手册为准，实验台中的 MOS 管参数为教学示例。本站算例的数字都用程序独立核对过，但没有实际制板验证。</div>
+<div class="notice">本课程的讲解、算例和实验台为 IKT 原创整理，以 B 站 Expert电子实验室《零基础入门 PCB 设计》（BV1At421h7Ui）为线索，原视频与原课件 PDF 附在每课末尾，版权归原作者。原视频录制于较早的软件版本，菜单位置、免费打样条件可能已经变化，以官方当前文档为准；器件参数以采购型号的数据手册为准，实验台中的 MOS 管参数、电源实战单元里几颗候选电感的参数为教学示例。本站算例的数字都用程序独立核对过，但没有实际制板验证。</div>
 </section>
 
 <section id="learn" class="view" hidden>
