@@ -52,6 +52,8 @@ function rich(t) {
     for (const par of blk.split(/\n{2,}/)) {
       const vm = par.trim().match(/^!\[([^\]]*)\]\(([a-z0-9/_-]+)\.mp4\)$/i);   /* 动画：![说明](anim/linalg/Combo.mp4)，同名 .jpg 是封面 */
       if (vm) { out.push('<figure class="anim"><video controls playsinline preload="none" poster="' + vm[2] + '.jpg" src="' + vm[2] + '.mp4"></video><figcaption>' + mx(vm[1]) + '</figcaption></figure>'); continue; }
+      const im = par.trim().match(/^!\[([^\]]*)\]\(([a-z0-9/_-]+\.(?:svg|png|jpg|webp))\)$/i);   /* 插图：![说明](img/pcb/xxx.svg) 单独成段 */
+      if (im) { out.push('<figure class="pic"><a href="' + im[2] + '" target="_blank" rel="noopener" title="在新窗口查看大图"><img src="' + im[2] + '" alt="' + esc(im[1].replace(/\$/g, '')) + '" loading="lazy" decoding="async"></a><figcaption>' + mx(im[1]) + '</figcaption></figure>'); continue; }
       if (MATH && /^\s*\$\$[\s\S]+\$\$\s*$/.test(par)) { out.push('<div class="mathd">' + tex(par.trim().slice(2, -2).trim(), true) + '</div>'); continue; }
       const rows = par.trim().split('\n');
       if (rows.length > 1 && rows.every(r => /^\|.*\|$/.test(r.trim()))) {

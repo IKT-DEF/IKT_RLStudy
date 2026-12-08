@@ -67,6 +67,7 @@ function parse(id) {
     if (!l.quiz.q || !(l.quiz.o.length > 1) || !(l.quiz.a >= 0 && l.quiz.a < l.quiz.o.length) || !l.quiz.why) errs.push(l.key + ' 小测不完整');
     l.body.forEach(([h, t, c]) => { if (c && !U.code[c]) errs.push(l.key + ' 引用了不存在的代码 ' + c); if (c && U.code[c] && !(U.code[c].task || '').trim()) errs.push('代码 ' + c + ' 前没有任务描述'); });
     if (!(l.unit >= 0 && l.unit < U.units.length)) errs.push(l.key + ' 单元号错误');
+    l.body.forEach(([h, t]) => (String(t || '').match(/^!\[[^\]]*\]\([^)]+\.(?:svg|png|jpg|webp)\)$/gim) || []).forEach(m => { const u = m.slice(m.lastIndexOf('(') + 1, -1); if (!fs.existsSync(path.join(__dirname, '../..', u))) errs.push(l.key + ' 插图不存在 ' + u); }));
     (l.pdfs || []).forEach(v => { if (!/^materials\/[\w-]+\.pdf$/.test(v.u || '') || !fs.existsSync(path.join(__dirname, '../..', v.u))) errs.push(l.key + ' 课件链接异常 ' + v.u); });
     l.videos.forEach(v => { if (!/^https:\/\/(www\.bilibili\.com|space\.bilibili\.com|www\.icourse163\.org|developer\.mozilla\.org|docs\.python\.org)\//.test(v.u || '')) errs.push(l.key + ' 视频链接异常 ' + v.u); });
   });
