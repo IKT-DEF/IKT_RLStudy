@@ -178,6 +178,10 @@ table.rt th{background:rgba(0,0,0,.04);font-weight:600}
 figure.anim{margin:1em 0 1.3em;background:#14171c;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 figure.anim video{display:block;width:100%;aspect-ratio:16/9;background:#14171c}
 figure.anim figcaption{padding:.55em .9em;font-size:.9em;color:var(--muted,#6b6b6b);background:var(--paper)}
+figure.pic{margin:1em 0 1.3em;background:#fffdf6;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure.pic img{display:block;width:100%;height:auto;max-width:600px;margin:0 auto}
+figure.pic figcaption{padding:.55em .9em;font-size:.9em;color:var(--muted,#6b6b6b);background:var(--paper);border-top:1px solid var(--line)}
+@media (max-width:560px){figure.pic{margin-left:-21px;margin-right:-21px;border-radius:0;border-left:0;border-right:0}}
 
 /* PCB 实验台：浅色底，铜、基板、阻焊、原理图线 */
 .c-moss{--c:#5f7a4a}
