@@ -56,6 +56,23 @@ pit: 选错串口号：设备管理器里看 CH340 被分到了 COM 几，STC-IS
 lab: 先在实验台里看一个最短的程序是怎么一行一行执行的。
 quiz: 下面哪一项不属于 51 单片机的“最小系统”？ | 电源 ;; 晶振电路 ;; 复位电路 ;; 数码管 | 3 | 最小系统只包含让芯片跑起来的电源、时钟（晶振）和复位；数码管是外设，没有它单片机照样工作。
 ::body
+## 前置软件：学 51 要装什么
+51 单片机的开发需要三样软件：Keil 负责写代码和编译，STC 的下载工具负责把程序写进芯片，CH340 驱动让电脑认出开发板上的 USB 串口。Keil 和 STC 下载工具都只有 Windows 版，用 Mac 的同学建议借学校机房的电脑或装 Windows 虚拟机。
+
+- **Keil C51（μVision）**：新建工程、写 C 代码、编译出 .hex 文件。官方下载：[Keil 官网 C51 下载页](https://www.keil.com/demo/eval/c51.htm)：要先填表登记姓名、邮箱等信息才能下载。适用系统：Windows。
+- **STC-ISP（官网现名 AiCube-ISP）**：把 .hex 下载进 STC 单片机；还能把 STC 芯片型号添加进 Keil。本课写的“STC-ISP”指的就是它。官方下载：[STC 官网“软件工具”页](https://www.stcai.com/gjrj)。适用系统：Windows。
+- **CH340 驱动**：开发板上 USB 转串口芯片的驱动，装好后电脑才会多出一个 COM 口。官方下载：[沁恒官网 CH341SER](https://www.wch.cn/downloads/CH341SER_EXE.html)（同时支持 CH340 和 CH341）。适用系统：Windows（同一页面也有 macOS / Linux 驱动）。
+
+【Keil 评估版的限制】
+没有购买授权时，Keil C51 以评估版运行。按 Keil 官网的 [Evaluation Limitations 说明](https://www.keil.com/demo/limits.asp)：生成的目标代码不能超过 2 KB（源代码多长都行），不支持浮点运算和用户库。本单元的入门例程都很短；某个程序编译时报代码超限，说明超过了评估版能力，需要正式授权的版本。
+
+【装好后怎么确认能用】
+- Keil：新建工程，芯片选 Atmel 的 AT89C52（或者用 STC 下载工具导入 STC 型号后选 STC89C52RC），把本课的第一个程序加进工程，点 Build。下方 Build Output 窗口显示 0 Error(s)，并且在 Options for Target → Output 里勾选 Create HEX File 后能生成 .hex 文件，就说明 Keil 装好了。
+- CH340 驱动：用 USB 线接上开发板，打开 Windows 的“设备管理器 → 端口（COM 和 LPT）”，能看到一项名字里带 CH340 的设备和它的 COM 号。
+- STC 下载工具：芯片型号选 STC89C52RC，串口选上面看到的 COM 号，打开 .hex，点下载后给板子断电再上电，提示下载成功即可。
+
+软件版本和下载页面的位置会变，以官网为准。本节链接核对于 2026-12-08。
+
 ## 单片机和电脑有什么不一样
 你的电脑里有 CPU、内存条、硬盘、显卡，它们是分开的几块板子。单片机（Micro Controller Unit，MCU）把这些东西缩小后做进了同一块芯片：
 

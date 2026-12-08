@@ -241,3 +241,18 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
 - **以后出题的规矩**：选项和解析里**不要写依赖位置的话**，例如“前三项”“以上都对”“选项 A”。要写成具体内容，例如“地址没左移、没上拉、没接电源这三种情况”“这三个程序都应该继续”。“另外三项”“其余几对”“都可以”换了顺序意思不变，可以用。
 - 这次改了两道：stm32-4.txt 题库 i2c 那道的解析、linalg-4.txt 第 15 课小测的第 4 个选项；重新生成了 stm32-content.js、linalg-content.js（改前先确认过重新生成与仓库一致）。
 - 测试：本地服务器 + 浏览器，PCB 题库刷新 10 次（370 道）正确答案落在 4 个位置的次数为 120/70/90/90，28 课课后题 4 个位置都出现；算法页题库 400 道、学习页均已乱序；选对、选错判分正确；控制台 0 报错；tex-check linalg、stm32 0 错。C51、STM32、C、Python、前端、线代页面没有逐页打开看；mcu-shot 截图测试没跑。
+
+## 22. v7.2 前置软件卡片（用户要求，2026-12-08）
+
+- **起因**：用户问每个模块要不要有前置软件的使用说明和安装链接（竞赛常用 VS Code），决定“都做”。PCB 课由别的会话处理，这次没动。
+- **位置**：各课第 1 课正文开头加 `## 前置软件：…` 一节（线代放在第 13 课 lapy，因为前 12 课不用电脑，原来的“安装：Python 和 NumPy”一节并进去了）。每节结构：一句话说明 → 软件列表（名称、用途、官方下载链接、适用系统）→ 【装好后怎么确认能用】→ “以官网为准，核对于 2026-12-08”。
+  - C 语言（clang-0.txt）：VS Code、MinGW-w64（MSYS2）、Dev-C++、Code::Blocks；另有【VS Code 通用设置】（扩展 C/C++、Python、Live Server；编译器要另装 MinGW-w64 或 MSVC；改 PATH 后重开终端；路径不用中文）。**VS Code 的说明只写在这里**，Python、前端、线代、算法课用 `clang.html#learn-0` 链过来。
+  - Python（python-0.txt）：Python 3（Windows 下载页现在有 install manager 和传统安装包两种）、VS Code + Python 扩展、PyCharm、Jupyter。
+  - 前端（web-0.txt）：Chrome / Edge / Firefox、VS Code、Live Server、Node.js（第 12 课再装）。
+  - C51（c51-0.txt）：Keil C51（需填表登记；评估版限 2 KB 目标代码、不支持浮点，引用官网 limits 页）、STC 下载工具（官网现名 AiCube-ISP）、CH340 驱动。
+  - STM32（stm32-0.txt）：CubeMX、CubeIDE、Keil MDK-Community（非商业免费，需激活许可）、ST-Link 驱动 STSW-LINK009、CubeProgrammer。原有的“开发环境”一节保留。
+  - 算法（algo-content.js）：“C/C++ 语法速成”第一步（程序的骨架与输入输出）正文最前面。**注意正文在 `ALGO_MORE.bodies[12]` 里**，algo.js 会用 bodies 覆盖 stages 里的 body，改 stages 不生效。algo-content.js 没有源文件，是用 node 解析 JSON、插入后再 `JSON.stringify` 写回（先确认过原文件 round-trip 一致）。
+- **引擎**：algo.js 的 `richA()` 原来不支持链接和加粗，加了 `[文字](https://…)`（新窗口）、`[文字](xxx.html#…)`（站内）和 `**加粗**`，写法和 mcu.js 一致。mcu.js、mcu.css 没改。
+- **排版**：起初用四列表格，手机宽度下“Windows”被拆成两行，改成列表（`- **名称**：用途。官方下载：链接。适用系统：…。`）。
+- **链接核对**：全部用 curl 或内置浏览器打开过，确认是官方页面、内容对得上。Embarcadero 官网的 Dev-C++ 页有 Cloudflare 验证打不开，改用 Embarcadero 官方 GitHub 发布页。ST 官网“下载要登录 myST 或留邮箱”是按常见流程写的，没有实际点下载验证。
+- **测试**：build.js 六门课通过；tex-check clang / python / web / c51 / stm32 / linalg 0 错，tex-check-algo 0 错；本地 http.server + 内置浏览器打开七个页面的对应课，确认小节存在、链接数和 href 正确、外链新窗口、站内链接能跳到 C 语言第 1 课并出现“回到”提示条；桌面和 375 px 手机宽度无横向溢出；控制台无报错。**没跑** mcu-shot.py / hub-shot.py 截图测试；没有真的安装这些软件验证“确认方法”的每一步。

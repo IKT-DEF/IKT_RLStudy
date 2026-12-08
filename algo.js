@@ -200,7 +200,10 @@ function exCard(k) {
 function richA(t) {
   if (!t) return '';
   const wrapTerms = txt => { if (!TERM_CTX) return txt; const hold = []; for (const k of TERM_CTX.list) { if (TERM_CTX.seen.has(k)) continue; const at = txt.indexOf(k); if (at < 0) continue; TERM_CTX.seen.add(k); hold.push('<button type="button" class="term" data-term="' + k + '">' + k + '</button>'); txt = txt.slice(0, at) + '\u0001' + (hold.length - 1) + '\u0002' + txt.slice(at + k.length); } return txt.replace(/\u0001(\d+)\u0002/g, (m, n) => hold[+n]); };
-  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : wrapTerms(seg)).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
+  /* [文字](https://…) 新窗口打开的外链，[文字](xxx.html#…) 站内链接；**加粗** */
+  const LINK = /\[([^\]]+)\]\(((?:https:\/\/|[a-z0-9-]+\.html)[^)\s]*)\)/;
+  const linked = seg => seg.split(new RegExp('(' + LINK.source + ')')).map((p, k, arr) => k % 4 === 0 ? wrapTerms(p).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>') : k % 4 === 1 ? (/^https:/.test(arr[k + 2]) ? '<a href="' + arr[k + 2] + '" target="_blank" rel="noopener">' + arr[k + 1] + '</a>' : '<a href="' + arr[k + 2] + '">' + arr[k + 1] + ' ↗</a>') : '').join('');
+  const inline = x => esc(x).split(/(`[^`]+`)/).map(seg => seg.startsWith('`') && seg.endsWith('`') && seg.length > 1 ? '<code>' + seg.slice(1, -1) + '</code>' : linked(seg)).join('').replace(/^【([^】]+)】/, '<strong class="lead">$1</strong>');
   const out = []; const blocks = String(t).split(/(```[\s\S]*?```)/);
   for (const blk of blocks) {
     if (blk.startsWith('```')) { out.push('<pre class="mini-code">' + esc(blk.replace(/^```\n?|\n?```$/g, '')) + '</pre>'); continue; }

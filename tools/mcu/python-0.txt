@@ -55,6 +55,26 @@ pit: 在交互模式里粘贴整段多层缩进的代码容易出错，长代码
 pit: 装了多个 Python 版本，pip 装的库和运行用的不是同一个 Python。用 `python -m pip install ...` 可以避免。
 quiz: Python 用什么来表示 if、for 后面的代码块？ | 花括号 { } ;; 缩进 ;; begin / end ;; 分号 | 1 | Python 用缩进划分代码块，冒号后的下一行要多缩进一层。
 ::body
+## 前置软件：学 Python 要装什么
+Python 是“解释型”语言：不需要编译器，但需要装一个 Python 解释器来运行程序。再加一个顺手的编辑器就够了。
+
+- **Python 3**：解释器，运行 .py 程序；自带包管理工具 pip 和简易编辑器 IDLE。官方下载：[python.org](https://www.python.org/downloads/)。适用系统：Windows / macOS / Linux。
+- **VS Code + Python 扩展**：编辑、运行、调试，和 C 语言课用同一个编辑器。官方下载：[VS Code](https://code.visualstudio.com/download)、[Python 扩展](https://marketplace.visualstudio.com/items?itemName=ms-python.python)。适用系统：Windows / macOS / Linux。
+- **PyCharm**：Python 专用集成环境，和 VS Code 二选一即可。官方下载：[jetbrains.com/pycharm](https://www.jetbrains.com/pycharm/download/)，学生可在 JetBrains 官网申请免费教育授权。适用系统：Windows / macOS / Linux。
+- **Jupyter（可选）**：一段一段运行代码、马上看图表，做数据分析时再装。官方下载：[jupyter.org/install](https://jupyter.org/install)。适用系统：Windows / macOS / Linux。
+
+【安装时注意】
+- Windows：python.org 的 Windows 下载页现在有两种装法，“Python install manager”或传统的 Windows installer（64-bit）。用传统安装包时，第一屏一定要勾选 **Add python.exe to PATH**，否则终端里找不到 python 命令。
+- Python 本身完全免费，从 python.org 下载即可，不需要任何“破解版”“绿色版”。
+- VS Code 的扩展怎么装、终端怎么开，见 [C 语言第 1 课的“VS Code 通用设置”](clang.html#learn-0)。
+
+【装好后怎么确认能用】
+- 打开终端，运行 `python --version`（macOS、Linux 上一般是 `python3 --version`），看到 3.10 或更高的版本号就对了。Windows 上如果打开了应用商店，说明 PATH 没配好，重装时勾选上面那一项。
+- 再运行 `python -m pip --version`，能看到 pip 的版本号，说明以后可以安装第三方库。
+- 把本课的第一个程序保存成 hello.py，运行 `python hello.py`，看到输出就成功了。
+
+软件版本和下载页面的位置会变，以官网为准。本节链接核对于 2026-12-08。
+
 ## Python 和 C 的三个最大区别
 - **不用编译**：写好的 .py 文件直接交给解释器运行。代价是运行速度一般比 C 慢，但写起来快得多。
 - **不用声明类型**：`x = 3` 就行，x 是什么类型由它指向的对象决定。

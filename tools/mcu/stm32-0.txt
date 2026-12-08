@@ -61,6 +61,27 @@ pit: 最小系统板是 3.3 V 的，不要把 5 V 直接接到普通 I/O 引脚�
 lab: 在实验台里看一看：CubeMX 生成的 main() 从上电开始依次做了哪些初始化。
 quiz: CubeMX 生成工程后，自己写的代码应该放在哪里才不会在重新生成时丢失？ | 文件开头的 #include 之前 ;; /* USER CODE BEGIN */ 和 /* USER CODE END */ 之间 ;; 任何地方都可以 ;; 只能写在新建的 .c 文件里 | 1 | CubeMX 重新生成时只保留 USER CODE 区里的内容，其余部分会按新配置重写。新建的 .c 文件也不会被删，但 main.c 里的代码必须放在 USER CODE 区。
 ::body
+## 前置软件：学 STM32 要装什么
+STM32 的开发流程是：CubeMX 图形化配置引脚和时钟 → 生成代码 → 在 IDE 里写代码、编译 → 通过 ST-Link 下载和调试。IDE 有两套方案，**任选一套**（本课后面“开发环境”一节讲了两套各自的特点）。
+
+- **STM32CubeMX**：图形化配置引脚、时钟和外设，自动生成初始化代码。官方下载：[ST 官网 STM32CubeMX](https://www.st.com/en/development-tools/stm32cubemx.html)。适用系统：Windows / macOS / Linux。
+- **STM32CubeIDE（方案一）**：ST 官方免费 IDE，内置 CubeMX，编辑、编译、下载、调试一站完成。官方下载：[ST 官网 STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html)。适用系统：Windows / macOS / Linux。
+- **Keil MDK（方案二）**：用 μVision 打开 CubeMX 生成的 MDK-ARM 工程，编辑、编译、下载。官方下载：[Keil MDK-Community 版说明](https://www.keil.arm.com/mdk-community/)：非商业用途免费，装好 μVision 后按页面步骤激活 Community 许可。适用系统：Windows。
+- **ST-Link 驱动**：让 Windows 认出 ST-Link V2 下载器。官方下载：[ST 官网 STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html)。适用系统：Windows。
+- **STM32CubeProgrammer（可选）**：单独烧录 .hex / .bin 文件，检查能不能连上芯片。官方下载：[ST 官网 STM32CubeProg](https://www.st.com/en/development-tools/stm32cubeprog.html)。适用系统：Windows / macOS / Linux。
+
+【安装时注意】
+- ST 官网的软件在页面上点 Get Software 下载，一般要登录 myST 账号（免费注册），或按页面提示留邮箱接收下载链接。
+- 选 Keil 方案的同学：第一次用要在 μVision 的 Pack Installer 里安装 STM32F1 系列的器件支持包，否则新建工程时找不到 STM32F103C8。
+- 工程名和保存路径不要带中文和空格，CubeMX 生成代码、编译器找文件时都可能出错。
+
+【装好后怎么确认能用】
+- CubeMX / CubeIDE：新建工程，在芯片选择器里搜 STM32F103C8 能搜到，按本课后面的步骤生成代码，编译结果是 0 错误。
+- Keil：打开 CubeMX 生成的 MDK-ARM 工程，点 Build，Build Output 显示 0 Error(s)。
+- ST-Link：插上下载器，Windows 设备管理器里出现名字带 ST-Link 的设备（不是带黄色感叹号的未知设备）。接好板子后，用 CubeProgrammer 点 Connect 能读出芯片信息，或在 Keil 的 Debug 设置里能识别到 SW 设备，就说明线和驱动都没问题。
+
+软件版本和下载页面的位置会变，以官网为准。本节链接核对于 2026-12-08。
+
 ## 从 8 位到 32 位
 学完 51 再看 STM32F103C8T6，最直观的变化是“什么都多了”：
 
