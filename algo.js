@@ -4,6 +4,8 @@
 (() => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* 选择题每次显示都打乱选项顺序；返回 [选项, 原下标]，单选框的 value 仍是原下标，判分和答题记录不受影响 */
+const shuffled = o => { const a = o.map((x, n) => [x, n]); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const BV = id => 'https://www.bilibili.com/video/' + id + '/';
 const LG = id => 'https://www.luogu.com.cn/problem/' + id;
@@ -295,7 +297,7 @@ function lesson(i, scroll = true) {
     '<div class="res-grid one"><section><h3>配套视频 <small>已打开核对</small></h3>' + (s.videos.length ? s.videos.map(k => { const v = VIDEOS[k]; return '<a class="res" href="' + v.u + '" target="_blank" rel="noopener"><b>' + v.t + ' ↗</b><small>' + v.a + (v.d ? ' · ' + v.d : '') + '</small><span>' + v.n + '</span></a>' + (v.ts ? '<p class="ts">' + v.ts.map(([l, sec]) => '<a href="' + v.u + '?t=' + sec + '" target="_blank" rel="noopener">' + l + '</a>').join('') + '</p>' : ''); }).join('') : '<p class="subtle">本步以文字与实测数据为主。</p>') + '</section>' +
     '</div>' +
     '<section class="prob-list"><h3>本步题目 <small>' + s.probs.length + ' 道 · 点开看题意、样例与思路</small></h3>' + (s.probs.length ? s.probs.map(k => probCard(k, false)).join('') + (s.probs.some(k => PROBS[k] && PROBS[k].oj === 'HDU') ? '<p class="subtle oj-tip">HDU 提交时语言选 G++。它的编译器较老，本站 HDU 参考代码都按 C++11 写（不用 auto [x, y] 这类新语法）；HDU 题几乎都是多组输入，读题时先看清结束条件。</p>' : '') : '<p class="subtle">本步以文字与实测数据为主，下一步开始实战。</p>') + '</section>' +
-    '<div class="stage-practice"><h3>检验一下</h3><fieldset class="mini-question"><legend>' + s.quiz.q + '</legend>' + s.quiz.o.map((o, n) => '<label><input type="radio" name="sq" value="' + n + '"' + (done && n === s.quiz.a ? ' checked' : '') + '> ' + o + '</label>').join('') + '</fieldset><button id="verify">确认</button><p id="sfb" role="status">' + (done ? '本阶段已完成 ✓' : '') + '</p></div>' +
+    '<div class="stage-practice"><h3>检验一下</h3><fieldset class="mini-question"><legend>' + s.quiz.q + '</legend>' + shuffled(s.quiz.o).map(([o, n]) => '<label><input type="radio" name="sq" value="' + n + '"' + (done && n === s.quiz.a ? ' checked' : '') + '> ' + o + '</label>').join('') + '</fieldset><button id="verify">确认</button><p id="sfb" role="status">' + (done ? '本阶段已完成 ✓' : '') + '</p></div>' +
     '<div class="lesson-foot">' + (prevOf(i) !== undefined ? '<button data-lesson="' + prevOf(i) + '">← ' + label(prevOf(i)) + '</button>' : '<button disabled>← 上一步</button>') + (nextOf(i) !== undefined ? '<button class="primary" data-lesson="' + nextOf(i) + '">' + label(nextOf(i)) + (STAGES[nextOf(i)].syn !== STAGES[i].syn ? ' · 开始学算法' : '') + ' <span>→</span></button>' : '<button class="primary" data-view="practice">去练习 <span>→</span></button>') + '</div>';
   if (scroll) $('#lesson').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
@@ -495,7 +497,7 @@ function renderFilter() {
 }
 function renderPractice() {
   renderFilter();
-  $('#algo-quiz').innerHTML = QUIZ.map((q, k) => ({ q, k })).sort((a, b) => ORDER.indexOf(a.q.s) - ORDER.indexOf(b.q.s)).filter(({ q, k }) => filter === -1 || (filter === 'w' ? rec.ans[k] === false : q.s === filter)).map(({ q, k }) => '<form class="drill-card algo-q' + (rec.ans[k] === true ? ' ok' : rec.ans[k] === false ? ' bad' : '') + '" data-k="' + k + '"><p class="question-topic">' + label(q.s) + ' · ' + STAGES[q.s].title + '</p><fieldset><legend>' + (k + 1) + '. ' + q.q + '</legend>' + (q.num ? '<input type="number" name="v" required inputmode="numeric" aria-label="答案">' : q.o.map((o, n) => '<label><input type="radio" name="v" value="' + n + '" required> ' + o + '</label>').join('')) + '</fieldset><button type="submit">核对</button><div class="drill-result" role="status"></div></form>').join('') || '<p class="empty">没有符合条件的题目。</p>';
+  $('#algo-quiz').innerHTML = QUIZ.map((q, k) => ({ q, k })).sort((a, b) => ORDER.indexOf(a.q.s) - ORDER.indexOf(b.q.s)).filter(({ q, k }) => filter === -1 || (filter === 'w' ? rec.ans[k] === false : q.s === filter)).map(({ q, k }) => '<form class="drill-card algo-q' + (rec.ans[k] === true ? ' ok' : rec.ans[k] === false ? ' bad' : '') + '" data-k="' + k + '"><p class="question-topic">' + label(q.s) + ' · ' + STAGES[q.s].title + '</p><fieldset><legend>' + (k + 1) + '. ' + q.q + '</legend>' + (q.num ? '<input type="number" name="v" required inputmode="numeric" aria-label="答案">' : shuffled(q.o).map(([o, n]) => '<label><input type="radio" name="v" value="' + n + '" required> ' + o + '</label>').join('')) + '</fieldset><button type="submit">核对</button><div class="drill-result" role="status"></div></form>').join('') || '<p class="empty">没有符合条件的题目。</p>';
   const stages = filter === -1 || filter === 'w' ? ORDER : [filter];
   const n = stages.reduce((t, i) => t + STAGES[i].probs.length, 0);
   $('#algo-probs').innerHTML = '<div class="section-heading compact"><div><p class="eyebrow">PROBLEM SET / 洛谷 + HDU</p><h2>OJ 题单 <small>' + n + ' 道</small></h2><p>每道题都附题意概括、样例、思路和已测试的参考代码。先自己写，卡住再看。</p></div></div>' +

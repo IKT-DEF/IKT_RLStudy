@@ -233,3 +233,11 @@ python3 tools/test/wtest.py                     # 前端示例在浏览器里的
 - **删掉的**：旧 PCB 页面用的 app.js、core-data.js、pages-guide.js、handbook-content.js、hero-orrery.js、materials/course-XX/page-N.webp、pages.json 已移到 `tools/legacy-pcb/`（不发布）；knowledge.html 改为跳转 pcb.html。`tools/tex-apply.js`、`tex-check-data.js` 里引用这些旧文件的部分已经没有意义。
 - **ikt-sections.js**：pcb 改名“PCB 设计”，total 28，单位“课”，进度读 `ikt-pcb-v1`；旧的 `trace-lab-v1` 进度不再计入（存档码仍会导出它）。
 - 测试：mcu-shot（3 种宽度，28 课 + 30 演示 + 练习，0 问题 0 报错）、tex-check pcb（8613 个公式 0 错）、tex-pages、hub-shot、cc-test 全部通过。算例数字都由程序核对，没有实际制板验证。
+
+## 21. v7.1：选择题选项随机打乱（用户要求，2026-12-08）
+
+- **起因**：用户反馈“答案为什么全是第一个”。核对后属实：PCB 65 道、线代 49 道选择题的答案全在第 1 项；其他课程多在第 2 项。用户选的做法是“每次随机打乱选项”。
+- **引擎**：mcu.js、algo.js 各加 `shuffled()`，课后题和练习页题库渲染时都打乱顺序。单选框的 value 仍是原下标，判分、`rec.ans` 答题记录、存档码都不受影响。每次重新渲染（切课、点筛选按钮）都会重新打乱。
+- **以后出题的规矩**：选项和解析里**不要写依赖位置的话**，例如“前三项”“以上都对”“选项 A”。要写成具体内容，例如“地址没左移、没上拉、没接电源这三种情况”“这三个程序都应该继续”。“另外三项”“其余几对”“都可以”换了顺序意思不变，可以用。
+- 这次改了两道：stm32-4.txt 题库 i2c 那道的解析、linalg-4.txt 第 15 课小测的第 4 个选项；重新生成了 stm32-content.js、linalg-content.js（改前先确认过重新生成与仓库一致）。
+- 测试：本地服务器 + 浏览器，PCB 题库刷新 10 次（370 道）正确答案落在 4 个位置的次数为 120/70/90/90，28 课课后题 4 个位置都出现；算法页题库 400 道、学习页均已乱序；选对、选错判分正确；控制台 0 报错；tex-check linalg、stm32 0 错。C51、STM32、C、Python、前端、线代页面没有逐页打开看；mcu-shot 截图测试没跑。
