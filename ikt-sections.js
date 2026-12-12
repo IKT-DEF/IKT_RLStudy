@@ -107,6 +107,9 @@
   ];
   var BY = {}; SECTIONS.forEach(function (s) { BY[s.id] = s; });
 
+  // 开放课程的推荐顺序（三维首页中间列、课程目录、2D 首页直达条共用）。新开课程要加进来。
+  var ORDER = ['clang', 'python', 'linalg', 'algo', 'web', 'pcb', 'c51', 'stm32'];
+
   var MAJORS = {
     auto: { name: '自动化', en: 'AUTOMATION', note: '主线是“数学 → C 语言 → 物理与电路 → 硬件与嵌入式”，最后落到控制；Python 和 AI 作为工具穿插使用。',
       steps: [
@@ -475,6 +478,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 
   window.IKT_SEC = {
+    ORDER: ORDER,
     SECTIONS: SECTIONS, BY: BY, COURSES: COURSES, MAJORS: MAJORS, DISCLAIMER: DISCLAIMER, page: page, pageSec: pageSec,
     courseProg: courseProg, sectionProg: sectionProg, sectionDone: sectionDone,
     cc: cc, ccSave: ccSave, unlocked: unlocked, codeFor: codeFor, openTerm: openTerm, ccShift: ccShift,

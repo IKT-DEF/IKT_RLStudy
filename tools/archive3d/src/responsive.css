@@ -222,3 +222,31 @@
   [data-layout="compact"] .system-nav [data-action="search"] { font-size: 0; gap: 0; }
   [data-layout="compact"] .viewer-help { max-width: 110px; }
 }
+
+/* IKT v8.1：课程目录、继续学习、列内容说明在紧凑布局下的尺寸 */
+:is([data-layout="compact"], [data-layout="portrait"]) .continue-chip { margin: 8px 0 0; width: 100%; height: 44px; font-size: 11px; gap: 12px; padding: 0 12px; }
+:is([data-layout="compact"], [data-layout="portrait"]) .continue-chip span { font-size: 10px; }
+:is([data-layout="compact"], [data-layout="portrait"]) #column-courses { font-size: 10px; max-width: min(44vw, 300px); }
+[data-layout="portrait"] #column-courses { max-width: 40vw; }
+:is([data-layout="compact"], [data-layout="portrait"]) .continue-line { font-size: 13px; padding: 10px 12px; margin: -4px 0 12px; flex-wrap: wrap; }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-header { grid-template-columns: minmax(0, 1fr) 100px 72px; }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-header > span:nth-child(3) { display: none; }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-header > span:last-child { display: block; }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-line { grid-template-columns: minmax(0, 1fr) 72px; padding-right: 0; }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-enter { min-height: 44px; font-size: 11px; }
+@media (max-width: 370px) {
+  [data-layout="portrait"] .result-header { grid-template-columns: minmax(0, 1fr) 68px 60px; }
+  [data-layout="portrait"] .result-line { grid-template-columns: minmax(0, 1fr) 60px; }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  [data-layout="compact"] .continue-chip { display: none; }
+}
+
+/* v8.1 审查修正：窄屏下“课程目录”要有字；列摘要不顶出舞台；目录在窄屏也显示进度 */
+[data-layout="desktop"] #column-courses { max-width: min(360px, calc(100vw / var(--stage-scale, 1) * 0.4766 - 466px)); }
+[data-layout="portrait"] .system-nav button.nav-primary[data-action="search"], [data-layout="compact"] .system-nav button.nav-primary[data-action="search"] { font-size: 11px; gap: 4px; width: auto; white-space: nowrap; }
+:is([data-layout="portrait"], [data-layout="compact"]) .system-nav .nav-primary :is(.key, .nav-glyph) { display: none; }
+[data-layout="portrait"] #column-courses { max-width: calc(100vw - 2 * var(--edge, 20px) - 250px); }
+@media (max-width: 400px) { [data-layout="portrait"] #column-courses { display: none; } }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-row > span.result-progress { display: flex; }
+:is([data-layout="compact"], [data-layout="portrait"]) .result-row > span:nth-child(2) { display: none; }

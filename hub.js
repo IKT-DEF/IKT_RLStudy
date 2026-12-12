@@ -18,7 +18,27 @@
     $('#hdr-progress').textContent = 'HUB / ' + ('0' + a).slice(-2);
     var last = null; try { last = localStorage.getItem('ikt-last'); } catch (e) {}
     var c = S.COURSES[last], el = $('#hh-continue');
+    quick(last);
+    // 上次学的是 ORDER 里的课程：已在下方直达条里标“继续”，这里不再重复；指南等其他条目仍用这个链接
+    if (c && (S.ORDER || []).indexOf(last) >= 0) { el.hidden = true; return; }
     if (c) { var p = S.courseProg(last); el.hidden = false; el.href = c.href; el.innerHTML = '继续：' + esc(c.name) + ' <em>' + p[0] + ' / ' + p[1] + ' ' + c.unit + '</em>'; }
+  }
+
+  /* ---------- 首屏：开放课程直达条（按 IKT_SEC.ORDER；上次学的排第一并标“继续”） ---------- */
+  function quick(last) {
+    var box = $('#hh-quick'); if (!box) return;
+    var ids = (S.ORDER || []).filter(function (id) { return S.COURSES[id]; });
+    if (!ids.length) { box.hidden = true; return; }
+    var rank = {}; ids.forEach(function (id, i) { rank[id] = i; });
+    if (rank[last] !== undefined) ids = [last].concat(ids.filter(function (id) { return id !== last; }));
+    box.innerHTML = '<p class="hq-h"><span>开放课程</span><small>' + (rank[last] !== undefined ? '上次学的排在最前 · 其余按推荐顺序' : '按推荐顺序 · 点卡片直接进入') + '</small></p><div class="hq-list">' +
+      ids.map(function (id) {
+        var c = S.COURSES[id], p = S.courseProg(id), sec = S.BY[c.sec], cur = id === last;
+        return '<a class="hq-c' + (cur ? ' cur' : '') + '" href="' + c.href + '" style="--sc:' + (sec ? sec.c : '#1d2124') + '">' +
+          '<span class="hq-n">' + (cur ? '<b>继续</b>' : '') + ('0' + (rank[id] + 1)).slice(-2) + '<i>' + (SHORT[c.sec] || '') + '</i></span>' +
+          '<strong>' + esc(c.name) + '</strong>' + bar(p) + '<em>' + p[0] + ' / ' + p[1] + ' ' + c.unit + '</em></a>';
+      }).join('') + '</div><a class="hq-all" href="#divisions" data-jump="divisions">全部科室与指南 ↓</a>';
+    box.hidden = false;
   }
 
   /* ---------- 首屏：科室图（圆环） ---------- */

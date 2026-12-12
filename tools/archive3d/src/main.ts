@@ -30,7 +30,7 @@ import { loadBootWebfonts } from "./boot-lettering";
 import { wrap, type ArchiveNavigation } from "./archive-loop";
 import {
   records,
-  categories,
+  S as IKT,
   archiveColumns,
   columnFiles,
   fileLocation,
@@ -81,12 +81,12 @@ $("#stage").innerHTML = `
   <div id="boot-background" class="boot-background"><svg viewBox="0 0 1920 1080" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-width="3"><path d="M-210 705C-45 705 182 704 247 567C337 377 99 306 4 435S27 680 169 631C309 584 227 314 279 111S568-113 568-113"/><path d="M1560-80C1374 114 1671 168 1601 323S1371 367 1431 480S1692 666 1559 787S1329 886 1498 1130"/><circle cx="1450" cy="648" r="346"/><circle cx="1450" cy="648" r="348"/></g></svg></div>
   <header class="brand">${brandHeading}</header>
   <nav class="system-nav" aria-label="系统导航">
-    <button data-action="search"><span class="nav-glyph">⌕</span> ARCHIVE INDEX <span class="key">/</span></button>
+    <button class="nav-primary" data-action="search" aria-label="打开课程目录" title="课程目录：按专业筛选、搜索全部课程"><span class="nav-glyph">⌕</span> 课程目录 <span class="key">/</span></button>
     <button data-action="saved" aria-label="查看收藏档案" title="收藏档案">＋ SAVED <span id="saved-count">00</span></button>
     <button class="mode-button" data-action="mode-2d" title="切换到简化版首页：不加载三维模型，适合手机和低配设备">2D <span>简化版</span></button>
     <button class="settings-button" data-action="settings" aria-label="系统设置" title="系统设置"><span class="settings-glyph" aria-hidden="true">◷</span><span class="settings-label">设置</span></button>
   </nav>
-  <button id="skip" class="skip" data-action="skip">ENTER SYSTEM <span>↗</span></button>
+  <button id="skip" class="skip" data-action="skip">ENTER SYSTEM · 跳过开场 <span>↗</span></button>
   <section id="boot" class="boot" aria-label="系统启动">
     <div class="access-text">ACCESS</div>
     <div class="boot-logo">${logo}</div>
@@ -97,12 +97,13 @@ $("#stage").innerHTML = `
   <svg id="inspection-marks" viewBox="0 0 1920 1080" aria-hidden="true"><path id="inspection-lines"/><g id="inspection-corners"></g><circle id="inspection-point" r="1.8"/></svg>
   <div id="inspection-text" aria-hidden="true">CONFIDENTIALITY:<strong>GENERAL BUSINESS USE</strong></div>
   <section id="archive-ui" class="archive-ui" aria-label="档案选择">
-    <div class="archive-callout"><div class="eyebrow">INTERNAL DATABASE <span>／</span> <span id="archive-category">机构档案</span></div><button class="file-title" data-action="open">FILE NUMBER: <span id="selected-id">X-<span id="selected-code">001</span></span><span class="file-open">↗</span></button><div class="callout-rule"><i></i></div><div class="file-summary"><span id="selected-title">莱茵生命</span><span id="selected-clearance">BUSINESS AREA</span></div><button class="read-file" data-action="open">ACCESS FILE <span>→</span></button></div>
+    <div class="archive-callout"><div class="eyebrow">INTERNAL DATABASE <span>／</span> <span id="archive-category">机构档案</span></div><button class="file-title" data-action="open">FILE NUMBER: <span id="selected-id">X-<span id="selected-code">001</span></span><span class="file-open">↗</span></button><div class="callout-rule"><i></i></div><div class="file-summary"><span id="selected-title">莱茵生命</span><span id="selected-clearance">BUSINESS AREA</span></div><button class="read-file" data-action="open">ACCESS FILE <span>→</span></button><button class="continue-chip" data-action="continue"><b>新生从这里开始</b><span>按专业选路线 →</span></button></div>
     <div id="hover-label" class="hover-label" hidden>X-<span id="hover-code">001</span> / <span id="hover-title"></span></div>
     <div class="archive-counter"><span class="tiny-label">ARCHIVE / SELECT</span><div><span id="selected-number">01</span><i>/</i><span class="count-total">12</span></div></div>
     <div class="archive-navigation"><button data-action="prev" aria-label="上一个档案">↑</button><div id="file-ticks" class="file-ticks"></div><button data-action="next" aria-label="下一个档案">↓</button></div>
-    <div class="column-navigation"><button data-action="column-prev" aria-label="上一列">←</button><div><span id="column-number">COLUMN <span id="column-index">03</span> / 05</span><strong id="column-name">机构档案</strong></div><button data-action="column-next" aria-label="下一列">→</button></div>
-    <div class="archive-hint"><kbd>←</kbd> <kbd>→</kbd> 切换列 <span>／</span> <kbd>↑</kbd> <kbd>↓</kbd> 前后档案 <span>／</span> <kbd>ENTER</kbd> 读取</div>
+    <div class="column-navigation"><button data-action="column-prev" aria-label="上一列">←</button><div><span id="column-number">COLUMN <span id="column-index">03</span> / 05</span><strong id="column-name">机构档案</strong><small id="column-courses"></small></div><button data-action="column-next" aria-label="下一列">→</button></div>
+    <div class="archive-hint"><kbd>←</kbd> <kbd>→</kbd> 切换列 <span>／</span> <kbd>↑</kbd> <kbd>↓</kbd> 前后档案 <span>／</span> <kbd>ENTER</kbd> 读取 <span>／</span> <kbd>/</kbd> 课程目录</div>
+    <nav class="course-dock" aria-label="开放课程快捷栏"><div class="course-dock-label">OPEN COURSES <span>／</span> 开放课程</div><div id="course-dock-list"></div><button class="course-dock-all" data-action="search">课程目录 <span>→</span></button></nav>
   </section>
   <section id="detail-ui" class="detail-ui" aria-label="档案内容" hidden>
     <button class="back-button" data-action="back">← <span>ARCHIVE OVERVIEW</span><small>ESC</small></button>
@@ -134,7 +135,7 @@ let mode: Mode = "boot",
   ready = false;
 let modal: "search" | "saved" | "settings" | null = null,
   searchQuery = "",
-  filter = "全部档案";
+  filter = "开放课程";
 let activeTab = "overview";
 const reviewParams = new URLSearchParams(location.search);
 let frozenTime =
@@ -177,7 +178,11 @@ function readLocal<T>(key: string, fallback: T): T {
     return fallback;
   }
 }
-const saved = new Set<string>(readLocal<string[]>("ikt-3d-saved", []));
+// 收藏按档案的 key 存（课程键、route:auto 等）；旧版按编号 X-001 存，重排后会指错，读到就丢弃
+const savedRaw = readLocal<unknown>("ikt-3d-saved", []);
+const savedList = Array.isArray(savedRaw) ? savedRaw.filter((v): v is string => typeof v === "string") : [];
+const saved = new Set<string>(savedList.filter((k) => !/^X-\d{3}$/.test(k)));
+const savedReset = saved.size !== savedList.length;
 const storedPrefs = readLocal<
   Partial<{
     sound: boolean;
@@ -546,6 +551,18 @@ function setMode(next: Mode) {
     $(".file-title").firstChild!.textContent = "FILE NUMBER: ";
     $("#stage").dataset.boot = "done";
   }
+  if (next === "archive" && previousMode !== "archive" && started) onArchiveEnter();
+  // 开场放完会自动打开一份档案：先落到“上次学的课”，免得看完 C 语言回到阵列时再跳走
+  if (next === "detail" && previousMode === "boot" && started && pendingHome) {
+    pendingHome = false;
+    const home = homeIndex();
+    if (home !== selected) {
+      selected = home;
+      columnMemory[fileLocation(selected).lane] = selected;
+      scene?.select(selected);
+      updateSelection();
+    }
+  }
   if (next === "detail" && previousMode !== "detail") {
     renderDetail();
     pendingDetailFocus = true;
@@ -555,6 +572,33 @@ function setMode(next: Mode) {
       $("#detail-content").inert = false;
     }
   }
+}
+let pendingHome = false;
+let archiveTipShown = false;
+/** 每次回到阵列：刷新“继续学习”；开场后第一次进入时落到 homeIndex()，并给一次提示 */
+function onArchiveEnter() {
+  refreshContinueChip();
+  renderCourseDock();
+  if (pendingHome) {
+    pendingHome = false;
+    const home = homeIndex();
+    if (home !== selected) select(home);
+  }
+  if (archiveTipShown) return;
+  archiveTipShown = true;
+  let tipSeen = false;
+  try { tipSeen = localStorage.getItem("ikt-3d-tip") === "1"; } catch {}
+  const tip = () => {
+    notify("中间这一列是全部开放课程；右上角「课程目录」可按专业筛选", 5200);
+    try { localStorage.setItem("ikt-3d-tip", "1"); } catch {}
+  };
+  if (savedReset) {
+    notify("档案已重排，旧收藏已清空", 2800);
+    try {
+      localStorage.setItem("ikt-3d-saved", JSON.stringify([...saved]));
+    } catch {}
+    if (!tipSeen) setTimeout(tip, 3000);
+  } else if (!tipSeen) tip();
 }
 function select(index: number, navigation?: ArchiveNavigation) {
   selected = (index + records.length) % records.length;
@@ -643,6 +687,20 @@ function updateSelection(navigation?: ArchiveNavigation) {
     button.setAttribute("aria-pressed", String(index === selected));
   });
   $("#saved-count").textContent = String(saved.size).padStart(2, "0");
+  $("#column-courses").textContent = columnSummary(lane);
+  document.querySelectorAll<HTMLButtonElement>("[data-dock]").forEach((b) => {
+    const on = Number(b.dataset.dock) === selected;
+    b.classList.toggle("selected", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+/** 列名下的一行：这一列能进入的档案；筹建列写明哪些科室在筹建 */
+function columnSummary(lane: number) {
+  const list = columnFiles(lane).map((i) => records[i]);
+  const open = list.filter((r) => r.kind !== "plan");
+  if (open.length) return open.map((r) => r.title).join("、");
+  const depts = [...new Set(list.map((r) => r.department))];
+  return `以下科室的后续内容筹建中：${depts.join("、")}`;
 }
 function replayBoot(forcePreview = false) {
   if (!ready) return;
@@ -667,7 +725,7 @@ function openFile() {
   });
 }
 function toggleSaved() {
-  const id = records[selected].id;
+  const id = records[selected].key;
   if (saved.has(id)) saved.delete(id);
   else saved.add(id);
   try {
@@ -729,7 +787,7 @@ function renderDetail() {
   <dl class="metadata"><div><dt>DIVISION / 科室</dt><dd>${escapeHtml(r.department)}</dd></div><div><dt>PROGRESS / 进度</dt><dd>${escapeHtml(r.date)}</dd></div><div><dt>MAJOR / 适合专业</dt><dd>${escapeHtml(r.lead)}</dd></div><div><dt>STATUS / 状态</dt><dd><i></i>${status}</dd></div></dl>
   <div class="detail-tabs" role="tablist"><button id="tab-overview" class="active" role="tab" aria-controls="tab-panel" aria-selected="true" data-tab="overview">01 <span>概述</span></button><button id="tab-notes" role="tab" aria-controls="tab-panel" aria-selected="false" data-tab="notes">02 <span>${r.kind === "hub" ? "内容" : "科室注解"}</span></button><button id="tab-history" role="tab" aria-controls="tab-panel" aria-selected="false" data-tab="history">03 <span>访问日志</span></button><i class="tab-indicator" aria-hidden="true"></i></div>
   <div id="tab-panel" class="tab-panel" role="tabpanel">${overview()}</div>
-  <div class="detail-actions">${primaryAction(r)}<button class="export-button" data-action="bookmark" aria-pressed="${saved.has(r.id)}">${saved.has(r.id) ? "SAVED" : "SAVE"} <span>${saved.has(r.id) ? "★" : "☆"}</span></button></div>
+  <div class="detail-actions">${primaryAction(r)}<button class="export-button" data-action="bookmark" aria-pressed="${saved.has(r.key)}">${saved.has(r.key) ? "SAVED" : "SAVE"} <span>${saved.has(r.key) ? "★" : "☆"}</span></button></div>
   <div class="detail-footnote"><span>${escapeHtml(r.department)}</span><span>${String(selected + 1).padStart(3, "0")} / ${String(records.length).padStart(3, "0")}</span></div>`;
   $("#detail-content").setAttribute("tabindex", "-1");
   documentDecryption.reset(
@@ -782,11 +840,11 @@ function setTab(tab: string, sound = true) {
     audio.play("ui-tick");
   }
 }
-function notify(message: string) {
+function notify(message: string, duration = 2600) {
   clearTimeout(toastTimer);
   $("#toast").textContent = message;
   $("#toast").classList.add("visible");
-  toastTimer = setTimeout(() => $("#toast").classList.remove("visible"), 2600);
+  toastTimer = setTimeout(() => $("#toast").classList.remove("visible"), duration);
 }
 
 function openModal(kind: NonNullable<typeof modal>) {
@@ -804,7 +862,7 @@ function openModal(kind: NonNullable<typeof modal>) {
   modalClosing = false;
   modal = kind;
   searchQuery = "";
-  filter = "全部档案";
+  filter = kind === "saved" ? "全部档案" : "开放课程";
   audio.play("page-open");
   renderModal();
 }
@@ -833,7 +891,7 @@ function renderModal() {
   if (!modal) return;
   modalTransition?.dispose();
   $("#modal-root").innerHTML =
-    `<div class="modal-backdrop"><section class="terminal-modal ${modal === "settings" ? "settings-modal" : ""}" role="dialog" aria-modal="true" aria-label="${modal === "settings" ? "系统设置" : modal === "saved" ? "收藏档案" : "档案检索"}"><div class="modal-top"><span>RHINE LAB / ${modal === "settings" ? "SYSTEM PREFERENCES" : "ARCHIVE DIRECTORY"}</span><button data-action="close-modal" aria-label="关闭窗口">CLOSE <span>×</span></button></div>${modal === "settings" ? settingsMarkup() : `<h2>${modal === "saved" ? "SAVED ARCHIVES" : "ARCHIVE INDEX"}<small>${modal === "saved" ? "收藏档案" : "内部档案检索"}</small></h2><div class="search-field"><span>⌕</span><input id="archive-search" type="search" autocomplete="off" placeholder="输入档案编号、名称或科室" aria-label="检索档案"/><span class="key">ESC</span></div><div class="category-filters">${categories.map((c, i) => `<button data-filter="${escapeHtml(c)}" class="${i === 0 ? "active" : ""}">${escapeHtml(c)}</button>`).join("")}</div><div class="result-header"><span>FILE / 档案</span><span>DEPARTMENT / 科室</span><span>ACCESS</span></div><div id="search-results" class="search-results"></div><div class="modal-bottom"><span id="result-count"></span><span>INTERNAL DATABASE <i>●</i> CONNECTED</span></div>`}</section></div>`;
+    `<div class="modal-backdrop"><section class="terminal-modal ${modal === "settings" ? "settings-modal" : ""}" role="dialog" aria-modal="true" aria-label="${modal === "settings" ? "系统设置" : modal === "saved" ? "收藏档案" : "COURSE DIRECTORY / 课程目录"}"><div class="modal-top"><span>RHINE LAB / ${modal === "settings" ? "SYSTEM PREFERENCES" : modal === "saved" ? "ARCHIVE DIRECTORY" : "COURSE DIRECTORY / 课程目录"}</span><button data-action="close-modal" aria-label="关闭窗口">CLOSE <span>×</span></button></div>${modal === "settings" ? settingsMarkup() : `<h2>${modal === "saved" ? "SAVED ARCHIVES" : "COURSE DIRECTORY"}<small>${modal === "saved" ? "收藏档案" : "课程目录"}</small></h2>${modal === "search" ? continueLineMarkup() : ""}<div class="search-field"><span>⌕</span><input id="archive-search" type="search" autocomplete="off" placeholder="课程名或关键词，如 PCB、单片机、Python" aria-label="搜索课程目录"/><span class="key">ESC</span></div><div class="category-filters">${DIRECTORY_FILTERS.map((c) => `<button data-filter="${escapeHtml(c)}" class="${c === filter ? "active" : ""}">${escapeHtml(c)}</button>`).join("")}</div><div class="result-header"><span>FILE / 档案</span><span>DEPARTMENT / 科室</span><span>PROGRESS / 进度</span><span></span></div><div id="search-results" class="search-results"></div><div class="modal-bottom"><span id="result-count"></span><span>INTERNAL DATABASE <i>●</i> CONNECTED</span></div>`}</section></div>`;
   const backdrop = $(".modal-backdrop");
   backdrop.hidden = true;
   modalTransition = new SurfaceTransition(backdrop, $(".terminal-modal"));
@@ -855,28 +913,126 @@ function renderModal() {
       if (e.target === e.currentTarget) closeModal();
     });
 }
+const DIRECTORY_FILTERS = ["开放课程", "学习指南", "自动化", "计科", "网安", "首页功能", "筹建中", "全部档案"];
+const MAJOR_FILTER: Record<string, string> = { 自动化: "auto", 计科: "cs", 网安: "sec" };
+const KIND_RANK = { course: 0, guide: 1, hub: 2, plan: 3 } as const;
+/** 某个专业路线里按步骤顺序出现的课程键。step.course 可能是字符串、数组或含 null（按位置对应 items）。 */
+function majorCourseKeys(major: string) {
+  const keys: string[] = [];
+  for (const step of IKT.MAJORS[major]?.steps ?? []) {
+    const list = step.course == null ? [] : Array.isArray(step.course) ? step.course : [step.course];
+    list.forEach((k) => { if (k && !keys.includes(k)) keys.push(k); });
+  }
+  return keys;
+}
+function liveProgress(r: ArchiveRecord): [number, number] {
+  if (r.kind !== "course" && r.kind !== "guide") return r.progress;
+  try { return IKT.courseProg(r.key); } catch { return r.progress; }
+}
+function progressText(r: ArchiveRecord) {
+  if (r.kind === "plan") return "筹建中";
+  if (r.kind === "hub") return "首页功能";
+  const [a, b] = liveProgress(r);
+  return `${a} / ${b} ${r.unit}`;
+}
 function renderResults() {
+  const q = searchQuery.toLowerCase();
+  const majorKeys = MAJOR_FILTER[filter] ? majorCourseKeys(MAJOR_FILTER[filter]) : null;
   const results = records
     .map((r, i) => ({ r, i }))
     .filter(
       ({ r }) =>
-        (modal !== "saved" || saved.has(r.id)) &&
-        (filter === "全部档案" || r.category === filter) &&
-        `${r.id} ${r.title} ${r.en} ${r.department} ${r.lead}`
+        (modal !== "saved" || saved.has(r.key)) &&
+        (majorKeys
+          ? majorKeys.includes(r.key)
+          : filter === "开放课程"
+            ? r.kind === "course"
+            : filter === "学习指南"
+              ? r.kind === "guide"
+              : filter === "首页功能"
+                ? r.kind === "hub"
+                : filter === "筹建中"
+                  ? r.kind === "plan"
+                  : true) &&
+        `${r.id} ${r.title} ${r.en} ${r.department} ${r.lead} ${r.abstract}`
           .toLowerCase()
-          .includes(searchQuery.toLowerCase()),
+          .includes(q),
+    )
+    .sort((x, y) =>
+      majorKeys
+        ? majorKeys.indexOf(x.r.key) - majorKeys.indexOf(y.r.key)
+        : KIND_RANK[x.r.kind] - KIND_RANK[y.r.kind] || x.i - y.i,
     );
   $("#search-results").innerHTML = results.length
     ? results
         .map(
           ({ r, i }) =>
-            `<button class="result-row" data-result="${i}"><span class="result-name"><b>${r.id}</b><span>${escapeHtml(r.title)}<small>${escapeHtml(r.en)}</small></span>${saved.has(r.id) ? "<i>＋</i>" : ""}</span><span>${escapeHtml(r.department)}</span><span>${r.clearance === "RESTRICTED" ? "CATALOG ONLY" : "AUTHORIZED"} <i>↗</i></span></button>`,
+            `<div class="result-line"><button class="result-row" data-result="${i}"><span class="result-name"><b>${r.id}</b><span>${escapeHtml(r.title)}<small>${escapeHtml(r.en)}</small></span>${saved.has(r.key) ? "<i>＋</i>" : ""}</span><span>${escapeHtml(r.department)}</span><span class="result-progress${r.kind === "plan" ? " is-plan" : ""}">${escapeHtml(progressText(r))} <i>↗</i></span></button>${r.kind === "course" || r.kind === "guide" ? `<button class="result-enter" data-enter="${i}" aria-label="进入${escapeHtml(r.title)}">进入 →</button>` : `<span class="result-enter is-empty" aria-hidden="true"></span>`}</div>`,
         )
         .join("")
-    : `<div class="empty-results"><span>∅</span><strong>${modal === "saved" && !searchQuery ? "尚无收藏档案" : "没有匹配的档案"}</strong><p>${modal === "saved" && !searchQuery ? "读取档案时，选择 SAVE ARCHIVE 将其保存在此处。" : "尝试其他名称、档案编号，或切换科室分类。"}</p><button data-action="reset-search">${modal === "saved" ? "查看全部档案 →" : "重置检索 →"}</button></div>`;
+    : `<div class="empty-results"><span>∅</span><strong>${modal === "saved" && !searchQuery ? "尚无收藏档案" : "没有匹配的档案"}</strong><p>${modal === "saved" && !searchQuery ? "读取档案时，选择 SAVE 将其保存在此处。" : "试试别的关键词，或切换到「全部档案」。"}</p><button data-action="reset-search">${modal === "saved" ? "查看全部档案 →" : "重置检索 →"}</button></div>`;
   $("#result-count").textContent =
     `${String(results.length).padStart(2, "0")} RECORDS FOUND`;
 }
+/** 上次学习的课程/指南（ikt-sections.js 在课程页写入 ikt-last） */
+function lastIndex() {
+  let key = "";
+  try { key = localStorage.getItem("ikt-last") ?? ""; } catch {}
+  const i = key ? recordIndexByKey(key) : -1;
+  return i >= 0 && (records[i].kind === "course" || records[i].kind === "guide") ? i : -1;
+}
+/** 开场结束后的默认落点：上次学的课，否则中间列第一份（C 语言）。 */
+function homeIndex() {
+  let key = "";
+  try { key = localStorage.getItem("ikt-last") ?? ""; } catch {}
+  const i = key ? recordIndexByKey(key) : -1;
+  return i >= 0 ? i : 0;
+}
+function continueText(i: number) {
+  const r = records[i], [a, b] = liveProgress(r);
+  return { name: r.title, prog: `${a} / ${b} ${r.unit}` };
+}
+function continueLineMarkup() {
+  const i = lastIndex();
+  if (i < 0) return "";
+  const t = continueText(i);
+  return `<button class="continue-line" data-action="continue">继续学习 <span>·</span> <b>${escapeHtml(t.name)}</b> <em>${escapeHtml(t.prog)}</em> <i>→</i></button>`;
+}
+function refreshContinueChip() {
+  const chip = document.querySelector<HTMLButtonElement>(".continue-chip");
+  if (!chip) return;
+  const i = lastIndex();
+  if (i >= 0) {
+    const t = continueText(i);
+    chip.innerHTML = `<b>继续学习 · ${escapeHtml(t.name)}</b><span>${escapeHtml(t.prog)} →</span>`;
+    chip.setAttribute("aria-label", `继续学习 ${t.name}，${t.prog}`);
+  } else {
+    chip.innerHTML = `<b>新生从这里开始</b><span>按专业选路线 →</span>`;
+    chip.setAttribute("aria-label", "新生从这里开始：按专业选路线");
+  }
+}
+function continueLearning() {
+  const i = lastIndex();
+  if (i < 0) {
+    closeModal(() => window.IKT_HOME?.openPanel("#route"));
+    return;
+  }
+  closeModal(() => {
+    select(i);
+    enterRecord(records[i]);
+  });
+}
+/** 左下角开放课程快捷栏（按 IKT_SEC.ORDER） */
+const dockFiles = records.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === "course");
+function renderCourseDock() {
+  $("#course-dock-list").innerHTML = dockFiles
+    .map(({ r, i }) => {
+      const [a, b] = liveProgress(r);
+      return `<button data-dock="${i}" class="${i === selected ? "selected" : ""}" aria-pressed="${i === selected}" title="${escapeHtml(r.title)} · ${a} / ${b} ${escapeHtml(r.unit)}">${escapeHtml(r.title)}<em>${a}/${b}</em></button>`;
+    })
+    .join("");
+}
+renderCourseDock();
 function updateQualitySummary() {
   const summary = document.querySelector("#quality-summary");
   if (!summary) return;
@@ -896,7 +1052,7 @@ function motionPreferenceNoteMarkup() {
   return `<div id="motion-preference-note" class="motion-preference-note"><p>${motionSummary(prefs.motion)}</p><span>预设：${preset === "full" ? "完整动画" : preset === "reduced" ? "减少动画" : "自定义"} · 选择会保存在本站</span>${allEnabled ? "" : '<button data-action="enable-motion">启用完整动画并重播 ↻</button>'}</div>`;
 }
 function settingsMarkup() {
-  return `<h2>SYSTEM SETTINGS<small>终端偏好设置</small></h2><p class="settings-intro">LEARNER <span>·</span> SESSION AUTHORIZED</p>${isWallpaper ? '<p class="wallpaper-settings-note">每次启动都会读取 Wallpaper Engine 中的设置。在此修改仅对当前运行生效，无法持久保存；如需保留，请在 Wallpaper Engine 的壁纸属性中调整。</p>' : ""}<div class="settings-list">${themeSettingsMarkup(prefs.colorTheme === "dark")}${!isWallpaper ? `<label><div><strong>SUPER PERFORMANCE</strong><span>降低三维画质和渲染分辨率，保留完整动效；关闭后恢复原画质</span></div><input type="checkbox" data-pref="superPerformance" ${prefs.superPerformance ? "checked" : ""}/><i class="toggle"></i></label>` : ""}${workbench?.settingsMarkup() ?? ""}${audioSettingsMarkup(prefs)}</div>${motionPreferenceNoteMarkup()}${motionSettingsMarkup(prefs.motion, prefs.motionPreset)}${qualityMarkup(prefs.rendering)}<div class="settings-shortcuts">${isWallpaper ? "<span>DESKTOP CONTROLS</span><p>拖动阵列或点击界面按钮浏览档案。桌面模式下，方向键与滚轮可能无法传入壁纸。</p>" : "<span>KEYBOARD CONTROLS</span><p><kbd>←</kbd><kbd>→</kbd> 切列 <kbd>↑</kbd><kbd>↓</kbd> 选档 <kbd>ENTER</kbd> 读取 <kbd>/</kbd> 检索 <kbd>ESC</kbd> 返回</p>"}</div><div class="settings-bottom">${!isWallpaper && document.fullscreenEnabled ? '<button data-action="fullscreen">FULLSCREEN <span>↗</span></button>' : ""}<button data-action="restart">REINITIALIZE SYSTEM <span>↻</span></button></div><div class="modal-bottom"><span>IKT LEARNING OS · 界面基于 <a href="https://github.com/LBEILC/RhineLabUI" target="_blank" rel="noopener">LBEILC / RhineLabUI</a>（MIT）</span><span>POWERED BY RHINE LAB</span></div>`;
+  return `<h2>SYSTEM SETTINGS<small>终端偏好设置</small></h2><p class="settings-intro">LEARNER <span>·</span> SESSION AUTHORIZED</p>${isWallpaper ? '<p class="wallpaper-settings-note">每次启动都会读取 Wallpaper Engine 中的设置。在此修改仅对当前运行生效，无法持久保存；如需保留，请在 Wallpaper Engine 的壁纸属性中调整。</p>' : ""}<div class="settings-list">${themeSettingsMarkup(prefs.colorTheme === "dark")}${!isWallpaper ? `<label><div><strong>SUPER PERFORMANCE</strong><span>降低三维画质和渲染分辨率，保留完整动效；关闭后恢复原画质</span></div><input type="checkbox" data-pref="superPerformance" ${prefs.superPerformance ? "checked" : ""}/><i class="toggle"></i></label>` : ""}${workbench?.settingsMarkup() ?? ""}${audioSettingsMarkup(prefs)}</div>${motionPreferenceNoteMarkup()}${motionSettingsMarkup(prefs.motion, prefs.motionPreset)}${qualityMarkup(prefs.rendering)}<div class="settings-shortcuts">${isWallpaper ? "<span>DESKTOP CONTROLS</span><p>拖动阵列或点击界面按钮浏览档案。桌面模式下，方向键与滚轮可能无法传入壁纸。</p>" : "<span>KEYBOARD CONTROLS</span><p><kbd>←</kbd><kbd>→</kbd> 切列 <kbd>↑</kbd><kbd>↓</kbd> 选档 <kbd>ENTER</kbd> 读取 <kbd>/</kbd> 课程目录 <kbd>ESC</kbd> 返回</p>"}</div><div class="settings-bottom">${!isWallpaper && document.fullscreenEnabled ? '<button data-action="fullscreen">FULLSCREEN <span>↗</span></button>' : ""}<button data-action="restart">REINITIALIZE SYSTEM <span>↻</span></button></div><div class="modal-bottom"><span>IKT LEARNING OS · 界面基于 <a href="https://github.com/LBEILC/RhineLabUI" target="_blank" rel="noopener">LBEILC / RhineLabUI</a>（MIT）</span><span>POWERED BY RHINE LAB</span></div>`;
 }
 
 document.addEventListener("input", (e) => {
@@ -1016,6 +1172,19 @@ document.addEventListener("click", (e) => {
     audio.play("confirm");
     return;
   }
+  if (el.dataset.enter) {
+    const index = Number(el.dataset.enter);
+    closeModal(() => {
+      select(index);
+      enterRecord(records[index]);
+    });
+    return;
+  }
+  if (el.dataset.dock) {
+    // 不带 navigation 参数，避免跨列时落错格
+    select(Number(el.dataset.dock));
+    return;
+  }
   if (el.dataset.select) {
     select(Number(el.dataset.select));
     return;
@@ -1052,6 +1221,7 @@ document.addEventListener("click", (e) => {
   }
   if (action === "sound-preview") audio.play("confirm");
   if (action === "enter-file") { enterRecord(records[selected]); return; }
+  if (action === "continue") { continueLearning(); return; }
   if (action === "mode-2d") { window.IKT_HOME?.setMode("2d"); return; }
   if (action === "skip") {
     setMode("archive");
@@ -1099,9 +1269,10 @@ document.addEventListener("click", (e) => {
   if (action === "close-modal") closeModal();
   if (action === "bookmark") toggleSaved();
   if (action === "reset-search") {
+    const wasSaved = modal === "saved";
     modal = "search";
     searchQuery = "";
-    filter = "全部档案";
+    filter = wasSaved ? "开放课程" : "全部档案";
     renderModal();
   }
   if (action === "replay" || action === "restart") {
@@ -1535,6 +1706,9 @@ async function start() {
       document.fonts.load("400 20px Saira", "ACCESS WELCOME TO INTERNAL DATABASE IKT LEARNING OS 0123456789"),
       document.fonts.load("600 20px Saira", "I-KNOWLEDGE-TRACE"),
       document.fonts.load("400 20px \"Noto Sans SC\"", "科室课程进度档案编号选择进入"),
+      // 档案盒标签用 canvas 画中文课程名：先把全部标题用到的字形载入，免得先画成后备字体
+      document.fonts.load("bold 20px \"Noto Sans SC\"", [...new Set(records.map((r) => r.title + r.department).join(""))].join("")),
+      document.fonts.load("400 20px \"Noto Sans SC\"", [...new Set(records.map((r) => r.title + r.department).join(""))].join("")),
     ]);
     if (scene) bindScene(scene);
     savePrefs();
@@ -1560,6 +1734,9 @@ async function start() {
 function completeStartup(silent: boolean) {
   if (started || !ready) return;
   started = true;
+  // 没有 ?file= 时，第一次进入阵列（开场结束、跳过或快速进入）再落到上次学的课；开场中途不切换
+  pendingHome = returnIndex < 0;
+  refreshContinueChip();
   document.documentElement.classList.add("ikt-started");
   if (silent) {
     prefs.sound = false;
@@ -1582,6 +1759,7 @@ function completeStartup(silent: boolean) {
     setMode("archive");
   if (returnIndex >= 0) {
     // 从课程页返回：档案先处于抽出状态，再转正、下降归位
+    pendingHome = false;
     select(returnIndex);
     setMode("detail");
     setTimeout(() => { if (mode === "detail") setMode("archive"); }, 900);
@@ -1758,7 +1936,7 @@ if (isWallpaper) {
 void start();
 enableGamepad();
 const ARCHIVE_HINT: Record<"keyboard" | "gamepad", string> = {
-  keyboard: `<kbd>←</kbd> <kbd>→</kbd> 切换列 <span>／</span> <kbd>↑</kbd> <kbd>↓</kbd> 前后档案 <span>／</span> <kbd>ENTER</kbd> 读取`,
+  keyboard: `<kbd>←</kbd> <kbd>→</kbd> 切换列 <span>／</span> <kbd>↑</kbd> <kbd>↓</kbd> 前后档案 <span>／</span> <kbd>ENTER</kbd> 读取 <span>／</span> <kbd>/</kbd> 课程目录`,
   gamepad: `<kbd>LS</kbd> <kbd>DP</kbd> 切换列 / 前后档案 <span>／</span> <kbd>A</kbd> 读取`,
 };
 onInputDevice((device) => {

@@ -778,24 +778,29 @@ export class ArchiveScene {
   private drawLabel(index: number) {
     if (!this.labelTexture) return;
     const c = this.labelCanvas.getContext("2d")!;
-    c.fillStyle = "#e6e2d9";
+    const r = records[index], F = 'Saira, "Noto Sans SC", sans-serif';
+    const plan = r.kind === "plan";
+    // 筹建中的档案用更灰的底色、灰显编号，一眼区分能不能进入
+    c.fillStyle = plan ? "#d3d0c8" : "#e6e2d9";
     c.fillRect(0, 0, 1024, 440);
     c.fillStyle = "#171713";
     c.fillRect(12, 12, 1000, 6);
     c.fillRect(12, 419, 1000, 3);
-    const r = records[index], F = 'Saira, "Noto Sans SC", sans-serif';
     const fit = (text: string, weight: string, size: number, max: number) => {
       let px = size;
       do { c.font = `${weight} ${px}px ${F}`; px -= 2; } while (c.measureText(text).width > max && px > 20);
     };
-    fit(r.en, "bold", 81, 740);
-    c.fillText(r.en, 22, 116);
-    c.font = `32px ${F}`;
+    // 第一行画中文课程名，第二行是英文名和科室
+    fit(r.title, "bold", 81, 740);
+    c.fillText(r.title, 22, 116);
+    const sub = `${r.en} · ${r.department}`;
+    fit(sub, "400", 32, 740);
     c.fillStyle = "#878476";
-    c.fillText(`IKT DATABASE · ${r.department}`, 25, 174);
-    c.fillStyle = "#171713";
+    c.fillText(sub, 25, 174);
+    c.fillStyle = plan ? "#878476" : "#171713";
     c.font = `bold 130px ${F}`;
     c.fillText("NO." + String(index + 1).padStart(3, "0"), 22, 360);
+    c.fillStyle = "#171713";
     c.fillRect(782, 32, 221, 39);
     c.fillStyle = "#eee9de";
     c.font = `24px ${F}`;
