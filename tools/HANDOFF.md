@@ -26,14 +26,14 @@
 | 人力资源考察科 hr | 学员发展指南（9 节） | guide.html?g=hr |
 | 源石技艺应用科 arts | **已开放**。线性代数（12 课 · 12 演示 · 33 题 · 10 任务，Python + NumPy）；后续：高等数学、概率论与数理统计、离散数学 | linalg.html |
 | 防卫科 def | **已开放**（status: open）。合法边界与授权测试须知（9 篇，含情景判断小部件）；后续计划：Web 安全基础（靶场）→ 密码学入门 → 逆向与二进制 → CTF 入门 | guide.html?g=law（COURSES.lawguide） |
-| 其他 | 首页 hub（index.html + hub.js）、危机合约隐藏系统（contract.html） | |
+| 其他 | 首页：三维档案（index.html + home.js + archive3d/，源码 tools/archive3d/）与 2D 简化版（hub.html + hub.js）；危机合约隐藏系统（contract.html） | |
 
 - **不要改已有科室名**，可以新增科室。
 - MAJORS（专业路线）也在 ikt-sections.js 里，新增课程后要把它加进对应科室的 `courses` 和专业路线。
 - **路线步骤的 `course` 按位置对应 `items`**：items 是 ['高等数学', '线性代数'] 时要写 `course: [null, 'linalg']`，只写 'linalg' 会挂到第一个条目上。
-- 页面识别正则：ikt-sections.js 一处、ui-fx.js 两处、boot.js 一处（SECN 同时决定开机动画显示的科室名），现在是 `(algo|c51|stm32|pcb|clang|python|web|linalg…)`，新课程页四处都要加。
-- 新增指南时：guide.js 的 TAG 表、boot.js 的 SECN（按 gid 判断科室名）、guide.html 的 `<script>` 都要加。
-- boot.js 的 SECN 负责开机动画里显示的科室名。
+- 页面识别正则：ikt-sections.js 一处、ui-fx.js 两处（boot.js 自 v8.0 起改成按 COURSES 的 href 自动识别，不用再改），现在是 `(algo|c51|stm32|pcb|clang|python|web|linalg…)`，新课程页四处都要加。
+- 新增指南时：guide.js 的 TAG 表、guide.html 的 `<script>` 都要加。
+- 新增课程或计划条目后，首页三维档案阵列会自动更新（运行时读 ikt-sections.js），但每列必须正好 8 份，见第 26 节。
 
 ## 3. 课程引擎（C51 / STM32 / C / Python / 前端共用）
 
@@ -344,3 +344,34 @@ PCB 课程末尾加了第 7 个单元“电源实战”（颜色 rust），新�
   - 其余六门课重新生成后，和各分支里的内容一致（只差换行符），tex-check 都是 0 错。
   - 本地服务器加浏览器，逐课打开 PCB 31 课：25 张插图都能加载，时间点链接都在，没有 katex-error 和残留的 `$`，控制台没有报错。375 px 宽度抽查了 9 课，没有横向溢出。
   - 没跑 mcu-shot.py、hub-shot.py、tex-pages.py、cc-test.py。算法、C51、STM32 等页面，合并后没有在浏览器里逐页看。
+
+## 26. v8.0：首页改成三维档案终端（用户要求，2026-12-12）
+
+用户觉得原来的首页和开场“太 low”，要求直接借用开源项目 [LBEILC / RhineLabUI](https://github.com/LBEILC/RhineLabUI)（复刻《明日方舟》「莱茵生命：访问」PV 的三维档案终端，MIT 许可），并把页面切换也做成档案式。用户选的方案：首页用 3D 档案阵列；首页里的浏览和页面跳转都用档案式；手机端让用户自己选 3D 还是简化版。另：本站已不再参加 AIGC 大赛。
+
+**文件**
+- `index.html`：三维首页。`<head>` 里的小脚本决定模式：`localStorage.ikt-home-mode` 为 `2d`，或者没选过且是手机（屏幕短边 < 700、或触屏且宽度 < 1024）、或不支持 WebGL2 时，`location.replace('hub.html')`。`?mode=3d` 强制三维并记住。
+- `hub.html`：原来的 2D 首页（从 index.html 改名，内容不变），加了“3D 档案界面”按钮；`?embed=1` 时去掉页头页脚，给三维首页的面板用；`?file=课程` 时滚到该课程的科室卡片；`#route=auto|cs|sec` 预选专业。
+- `home.js` / `home.css`：三维首页外壳，提供 `window.IKT_HOME`：`openPanel('#archive')` 用档案式面板（iframe 载入 `hub.html?embed=1#…`）打开 2D 首页的某一节；`go(href)` 带过渡跳转；`setMode('2d'|'3d')`。`index.html#archive`、`#route`、`#divisions`、`#about`、`#sec-xx` 进入时直接打开对应面板。
+- `archive3d/`：**构建产物，不要手改**。`app.js`（约 900 KB）、`app.css`、`assets/*.glb`（两个模型各约 3.5 MB）、`audio/*.ogg`（原创配乐）、`LICENSE`（原项目 MIT 声明，必须保留）、`NOTICE.txt`。
+- `tools/archive3d/`：源码（原项目提交 12cc5e4 的 src 加本站改动）。改完在该目录 `npm ci`（第一次）、`npm run build`，输出覆盖 `archive3d/`。`node_modules/` 已加进 .gitignore。
+- `boot.js` / `boot.css`：**整个换掉**。旧的开场动画删除，现在是全站共用的档案式页面切换 `window.IKT_TRANSIT`：离开时档案标签升起、橙色解密线扫过；到达时标签由磨砂变清晰，再斜切退场。直接打开课程页时，每个会话播放一次到达动画，代替原来的开场。sessionStorage 键：`ikt-transit`（跳转时写入标签）、`ikt-transit-seen`。
+- `ui-fx.js`：`go()` 改走 `IKT_TRANSIT`；链接拦截改成按 COURSES 的 href 匹配（指南链接也有过渡）；从课程页回首页时地址带 `?file=课程键`，三维首页会让这份档案“转正、下降归位”；`?embed=1` 时不放背景音乐。
+- `ikt-sections.js`：`#viewport` 里的 footer 不再追加免责声明（会撑坏三维界面的页脚）。三维首页的免责声明放在入口画面底部和“总辖档案 · 关于本站”这份档案里。
+
+**阵列数据（tools/archive3d/src/data.ts）**
+- 运行时从 `window.IKT_SEC` 生成 40 份档案。原项目的阵列逻辑写死 5 列 × 8 份，所以每列必须正好 8 份：先放已开放的课程/指南，再按科室轮流放“筹建中”的计划条目，多的截掉，不够会在控制台报错。
+- 五列：结构研究（结构科 + 生态科）、工程研究（工程科 + 能量科）、**总辖档案**（中间列：科室总览、三条专业路线、学员档案、存档码、危机合约、关于本站）、数理与防卫（源石技艺 + 防卫科）、支援指南（科学考察、商务、人力资源）。
+- 记录顺序让总辖档案排最前，所以开场后默认选中中间列第一份（和原片一致）。编号 X-001…X-040 按这个顺序排，**课程增删会改变编号**，收藏（`ikt-3d-saved`）按编号存，可能指错，影响不大。
+- 档案详情：课程/指南显示进度条和“ENTER COURSE / 开始学习·继续学习·复习”；筹建中显示锁定；总辖档案的按钮是“OPEN PANEL”，打开对应的 2D 面板。档案盒正面标签画的是课程英文名、科室和类型（scene.ts `drawLabel`）。
+
+**没有搬、或换掉的东西（许可原因）**
+- 原 PV 的三个 38 ms 打字音采样（原项目声明不在 MIT 内）：`typing-samples.ts` 改成程序合成的键击声。
+- MiSans 字体（19.7 MB，独立许可）：删除 `fonts.css`，全部改用本站已有的 Saira / Noto Sans SC / JetBrains Mono。
+- Novecento 字形描边（`boot-lettering-art.json`，字体作者的许可）：删除，开场文字改成用 Saira 直接渲染（`boot-lettering.ts`）。
+- PWA、离线缓存、壁纸构建脚本没有接；`wallpaper*`、`workbench*` 等源码还在，但不会被启用。
+- 文字替换：开场身份名 JOYCE MOORE → LEARNER；角标 RHINE LAB / ANALYSIS OS → IKT / LEARNING OS；欢迎页 RHINE LAB.LLC. → RHINE LAB·IKT（I-KNOWLEDGE-TRACE 太长，会超出高亮条）。
+
+**测试（如实）**
+- 测了：本地 `python -m http.server` + 内置浏览器。1440×900：完整开场（入口 → 逐字输入 → Logo → 身份验证 → 扫描环 → 欢迎 → 阵列）、切列、读取 PCB 档案（解密、标签、进度）、进入课程的过渡、课程页回首页（`?file=pcb` 归位到 X-017）、三个面板（学员档案、专业路线·计科预选、Esc 关闭）、面板里点课程由外层页面跳转。768×1024 竖屏：阵列和档案详情能显示（这台机器软件渲染，解密要等几秒）。375×812：自动进简化版，没有横向溢出。algo、guide?g=law、linalg、contract、hub 页面控制台没有报错。`npx tsc` 通过。
+- 没测：本机没有 Playwright，`hub-shot.py`、`mcu-shot.py`、`cc-test.py`、`door.py` 没跑（已把其中的 index 改成 hub）。真机手机、Safari、低端显卡上的 3D 性能没测；开场声音只听了代码，没有实际听。

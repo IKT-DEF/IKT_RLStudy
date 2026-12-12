@@ -121,7 +121,7 @@
 .ar-note{font-size:12px!important;border-top:1px dashed var(--line);padding-top:12px;margin-top:18px}
 
 /* ---------- 说明 ---------- */
-.about-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;padding-bottom:30px}
+.about-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;padding-bottom:30px}
 .about-grid h3{font-size:16px;margin:0 0 8px}.about-grid p{font-size:13.5px;color:var(--muted);line-height:1.9;margin:0 0 10px}
 footer .egg{opacity:.55}
 
@@ -143,3 +143,11 @@ body[data-major=sec] .mj-sec{background:#6c7612;color:#fff}
 .route-on .hh-map .mn.hl:not([data-sec=hub]) .dot{animation:mn-pulse 2.4s ease-in-out infinite}
 @keyframes mn-pulse{0%,100%{stroke-opacity:1;stroke-width:2.5}50%{stroke-opacity:.35;stroke-width:6}}
 @media(prefers-reduced-motion:reduce){.route-on .org-grid .dv.hl{animation:none;box-shadow:0 0 0 4px var(--sc)}.route-on .hh-map .mn.hl .dot{animation:none}}
+
+/* 3D 档案界面入口 */
+.hh-3d{border-style:dashed!important}.hh-3d span{color:#b5492f}
+.hh-stats dd small{white-space:nowrap}
+/* 嵌在三维首页面板里（?embed=1）：去掉页头页脚，只留内容 */
+html.embed .sysbar,html.embed header,html.embed footer,html.embed .skip-link,html.embed .hh-3d{display:none!important}
+html.embed body{padding-top:0}
+html.embed .hub-hero{padding-top:28px}

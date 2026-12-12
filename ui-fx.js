@@ -93,9 +93,14 @@
     var L = leafById(id); if (!L || !L.leaf.href) return;
     closePanel(true);
     if (reduce) { location.href = L.leaf.href; return; }
-    setLabel(id); play('shift'); shiftEl.className = 'close';
+    var href = L.leaf.href;
+    // 从课程页回首页：带上课程键，三维首页会把这份档案“归位”
+    if (id === 'hub' && page !== 'hub' && SEC && SEC.COURSES[page]) href = 'index.html?file=' + page;
+    play('shift');
+    if (window.IKT_TRANSIT) { window.IKT_TRANSIT.go(href); return; }   // 档案式切换（boot.js）
+    setLabel(id); shiftEl.className = 'close';
     try { sessionStorage.setItem(SHIFT, id); } catch (e) {}
-    setTimeout(function () { location.href = L.leaf.href; }, 820);
+    setTimeout(function () { location.href = href; }, 820);
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) shiftEl.className = ''; });   // 浏览器“后退”回来时不要卡在合拢状态
 
@@ -172,7 +177,9 @@
     // 页面里其他指向另一个单元的链接（页脚等）也走转场
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
-      var h = a.getAttribute('href'), m = h.match(/^(?:\.\/)?(algo|c51|stm32|pcb|clang|python|web|linalg|index)\.html$/), id = m ? (m[1] === 'index' ? 'hub' : m[1]) : null;
+      var h = a.getAttribute('href').replace(/^\.\//, ''), id = null;
+      if (/^(index|hub)\.html$/.test(h)) id = 'hub';
+      else BRANCHES.forEach(function (b) { b.items.forEach(function (x) { if (x.href === h && !/#/.test(h)) id = x.id; }); });
       if (id && id !== page) { e.preventDefault(); go(id); }
     });
   }
@@ -322,8 +329,9 @@
   }
   // 载入动画结束后开始；没有载入动画时（同一会话再次打开）尝试直接播放，被浏览器拦下就等第一次点击
   var bootActive = !!document.getElementById('ikt-boot');
-  window.addEventListener('ikt:booted', function () { try { musicOn = localStorage.getItem(MKEY) !== 'off'; } catch (e) {} setMusUI(); musicStart(); });
-  function autoStart() { if (bootActive && document.getElementById('ikt-boot')) return; if (musicOn) { core(); musicStart(); } }
+  var embedded = /[?&]embed=1\b/.test(location.search);   // 三维首页里的面板：配乐由三维首页负责
+  window.addEventListener('ikt:booted', function () { if (embedded) return; try { musicOn = localStorage.getItem(MKEY) !== 'off'; } catch (e) {} setMusUI(); musicStart(); });
+  function autoStart() { if (embedded) return; if (bootActive && document.getElementById('ikt-boot')) return; if (musicOn) { core(); musicStart(); } }
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (M.on) { musicStop(0.4); M.paused = true; } } else if (M.paused) { M.paused = false; musicStart(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mountMusic(); setTimeout(autoStart, 300); }); else { mountMusic(); setTimeout(autoStart, 300); }
 

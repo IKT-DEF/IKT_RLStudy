@@ -2,3 +2,4 @@ tools/mcu/out/
 __pycache__/
 *.pyc
 .DS_Store
+tools/archive3d/node_modules/

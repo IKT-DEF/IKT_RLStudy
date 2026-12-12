@@ -1,0 +1,9 @@
+IKT 首页三维档案模块（archive3d/）
+
+基于 LBEILC / RhineLabUI（https://github.com/LBEILC/RhineLabUI ，提交 12cc5e4），
+原项目以 MIT 许可发布，版权声明见同目录 LICENSE（Copyright (c) 2026 LBEILC）。
+本站改动：档案数据改为本站课程；开场文字改为 Saira 字体渲染；键击音改为程序合成；
+去掉 PWA、MiSans 字体与原 PV 音效采样。源码在仓库 tools/archive3d/。
+
+不在 MIT 授权范围内、本站未使用的内容：原 PV 及其音频采样、MiSans 字体、Novecento 字体。
+《明日方舟》及莱茵生命相关名称、标志与设定的权利归其权利人所有。

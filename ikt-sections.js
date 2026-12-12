@@ -468,7 +468,7 @@
       window.addEventListener('storage', watch);
     }
     [].forEach.call(document.querySelectorAll('footer'), function (f) {
-      if (f.querySelector('.ikt-disclaim') || f.closest('.cc-page')) return;
+      if (f.querySelector('.ikt-disclaim') || f.closest('.cc-page') || f.closest('#viewport')) return;   // 三维首页自己显示免责声明
       var d = document.createElement('span'); d.className = 'ikt-disclaim'; d.textContent = DISCLAIMER; f.appendChild(d);
     });
   }

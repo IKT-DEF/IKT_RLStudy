@@ -26,7 +26,7 @@ async def main():
     print('after', await pg.evaluate("[IKT_SEC.courseProg('stm32'),IKT_SEC.unlocked('eng')]"))
     bad=code[:-3]+'abc'; print('tamper', await pg.evaluate(f"IKT_SEC.archive.parse({bad!r}).msg"))
     # hub 上的导入 UI
-    await pg.goto(U+'index.html#archive'); await pg.wait_for_timeout(800)
+    await pg.goto(U+'hub.html#archive'); await pg.wait_for_timeout(800)
     await pg.evaluate("localStorage.removeItem('ikt-stm32-v1')"); await pg.reload(); await pg.wait_for_timeout(800)
     await pg.fill('#ar-in', code); await pg.click('#ar-check'); await pg.wait_for_timeout(200)
     print('check msg', await pg.text_content('#ar-msg'))

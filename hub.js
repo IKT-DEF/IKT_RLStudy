@@ -158,6 +158,16 @@
     addEventListener('scroll', function () { if (!q) { q = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
   }
 
+  /* ---------- 3D 档案界面 ---------- */
+  var b3 = $('#hub-3d');
+  if (b3) b3.onclick = function () { try { localStorage.setItem('ikt-home-mode', '3d'); } catch (e) {} location.href = 'index.html'; };
+  // 从课程页返回（?file=课程）：滚到这门课所在的科室卡片
+  var back = (location.search.match(/[?&]file=([a-z0-9]+)/) || [])[1];
+  if (back && S.COURSES[back] && !location.hash) setTimeout(function () { var el = document.getElementById('sec-' + S.COURSES[back].sec); if (el) el.scrollIntoView({ block: 'center' }); }, 80);
+  // 三维首页的面板指定了专业（#route=auto）
+  var rm = location.hash.match(/^#route=(auto|cs|sec)$/);
+  if (rm) { major = rm[1]; try { localStorage.setItem(MK, major); } catch (e) {} location.hash = '#route'; }
+
   $('#about-disclaim').textContent = S.DISCLAIMER;
   stats(); map(); org(); route(); arch(); spy();
   window.addEventListener('storage', function () { stats(); org(); route(); arch(); });

@@ -1,6 +1,6 @@
 # IKT 学习站（莱茵生命 · I-Knowledge-Trace）
 
-纯静态网站（原生 HTML/CSS/JS，无框架、无构建服务器），参加杭州电子科技大学 AIGC 大赛。打开 `index.html` 即可本地浏览。**详细的历史决定和每一版的改动记录在 `tools/HANDOFF.md`，改东西之前先读它。**
+纯静态网站（原生 HTML/CSS/JS，无框架、无构建服务器）。原先参加杭电 AIGC 大赛，现在已不再参赛。三维首页要通过本地 HTTP 服务打开（`python -m http.server`），2D 页面直接打开 html 也能看。**详细的历史决定和每一版的改动记录在 `tools/HANDOFF.md`，改东西之前先读它。**
 
 ## 回复与协作约定
 - 用中文回复。
@@ -13,7 +13,8 @@
 - 汇报测试结果要如实：说清测了什么、没测什么。
 
 ## 目录
-- `index.html` + `hub.js/css`：首页；课程登记在 `ikt-sections.js`（名称、总课数、进度键、解锁条件）。
+- `index.html` + `home.js/css` + `archive3d/`：三维档案首页（构建产物，源码在 `tools/archive3d/`，基于 LBEILC/RhineLabUI，MIT，保留 `archive3d/LICENSE`）。`hub.html` + `hub.js/css`：2D 简化版首页。课程登记在 `ikt-sections.js`（名称、总课数、进度键、解锁条件），三维阵列在运行时读取它。
+- `boot.js/css`：全站档案式页面切换（不再是开场动画）。
 - `algo.html/js` + `algo-content.js` + `algo-demos.js`：算法课（独立引擎）。
 - MCU 引擎课程：`pcb`、`c51`、`stm32`、`clang`、`python`、`web`、`linalg`。每门课由 `X.html`、`X-content.js`（生成物）、`X-demos.js`（实验台演示，手写）组成，引擎是 `mcu.js` + `mcu.css`。
 - `contract.html/js` + `contract-data.js`：危机合约（源文件在 `tools/cc/`）。
@@ -59,6 +60,6 @@ xvfb-run -a -s "-screen 0 1920x1080x24" manimgl tools/anim/pcb.py ViaCross -w -m
 - 另有一个只对用户本人可见的 claude.ai 预览页（Artifact，`https://claude.ai/artifact/85579c59-2265-49bc-bbeb-2945a0780d19`，必须保持私有）。Claude Code 里的 Artifact 工具也能读取和发布它，不必回 claude.ai：
   1. 先 `read` 拿当前版本，再 `list`（scope: files）看线上每个文件的 sha256。
   2. 和本地对比时注意换行符：本地 Windows 检出是 CRLF，线上是 LF，先统一成 LF 再算哈希，否则几乎所有文件都会显示“不同”。
-  3. 只发布变化和新增的文件；不要上传 `tools/`、`knowledge.html`、`output-check.svg`、`courses/`。
+  3. 只发布变化和新增的文件；不要上传 `tools/`、`knowledge.html`、`output-check.svg`、`courses/`（`archive3d/` 要上传，它是构建产物）。
   4. 线上比仓库新时（别的对话发布过），先把线上文件拉回仓库，对比 GitHub 后再改，别用旧文件覆盖。
   5. 发布后把同样的改动提交到 GitHub，保持两边一致。
