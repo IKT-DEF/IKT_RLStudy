@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/patch-rolling-number.mjs",
-    "build": "node scripts/patch-rolling-number.mjs && tsc && vite build",
+    "build": "node scripts/patch-rolling-number.mjs && node scripts/glb-to-json.mjs && tsc && vite build",
     "dev": "vite --host 127.0.0.1"
   },
   "dependencies": {

@@ -353,11 +353,13 @@ PCB 课程末尾加了第 7 个单元“电源实战”（颜色 rust），新�
 - `index.html`：三维首页。`<head>` 里的小脚本决定模式：`localStorage.ikt-home-mode` 为 `2d`，或者没选过且是手机（屏幕短边 < 700、或触屏且宽度 < 1024）、或不支持 WebGL2 时，`location.replace('hub.html')`。`?mode=3d` 强制三维并记住。
 - `hub.html`：原来的 2D 首页（从 index.html 改名，内容不变），加了“3D 档案界面”按钮；`?embed=1` 时去掉页头页脚，给三维首页的面板用；`?file=课程` 时滚到该课程的科室卡片；`#route=auto|cs|sec` 预选专业。
 - `home.js` / `home.css`：三维首页外壳，提供 `window.IKT_HOME`：`openPanel('#archive')` 用档案式面板（iframe 载入 `hub.html?embed=1#…`）打开 2D 首页的某一节；`go(href)` 带过渡跳转；`setMode('2d'|'3d')`。`index.html#archive`、`#route`、`#divisions`、`#about`、`#sec-xx` 进入时直接打开对应面板。
-- `archive3d/`：**构建产物，不要手改**。`app.js`（约 900 KB）、`app.css`、`assets/*.glb`（两个模型各约 3.5 MB）、`audio/*.ogg`（原创配乐）、`LICENSE`（原项目 MIT 声明，必须保留）、`NOTICE.txt`。
+- `archive3d/`：**构建产物，不要手改**。`app.js`（约 900 KB）、`app.css`、`assets/*.json`（两个模型，约 4.5 MB 每个；见下方“模型格式”）、`audio/*.ogg`（原创配乐）、`LICENSE`（原项目 MIT 声明，必须保留）、`NOTICE.txt`。
 - `tools/archive3d/`：源码（原项目提交 12cc5e4 的 src 加本站改动）。改完在该目录 `npm ci`（第一次）、`npm run build`，输出覆盖 `archive3d/`。`node_modules/` 已加进 .gitignore。
 - `boot.js` / `boot.css`：**整个换掉**。旧的开场动画删除，现在是全站共用的档案式页面切换 `window.IKT_TRANSIT`：离开时档案标签升起、橙色解密线扫过；到达时标签由磨砂变清晰，再斜切退场。直接打开课程页时，每个会话播放一次到达动画，代替原来的开场。sessionStorage 键：`ikt-transit`（跳转时写入标签）、`ikt-transit-seen`。
 - `ui-fx.js`：`go()` 改走 `IKT_TRANSIT`；链接拦截改成按 COURSES 的 href 匹配（指南链接也有过渡）；从课程页回首页时地址带 `?file=课程键`，三维首页会让这份档案“转正、下降归位”；`?embed=1` 时不放背景音乐。
 - `ikt-sections.js`：`#viewport` 里的 footer 不再追加免责声明（会撑坏三维界面的页脚）。三维首页的免责声明放在入口画面底部和“总辖档案 · 关于本站”这份档案里。
+
+**模型格式**：claude.ai 预览页不提供 `.glb` 文件，所以原始模型放在 `tools/archive3d/models/*.glb`，构建时由 `scripts/glb-to-json.mjs` 转成标准 glTF JSON（缓冲区 base64 内嵌）输出到 `archive3d/assets/*.json`。页面由 `src/model-json.ts` 读取，在内存里拼回 GLB 再 `GLTFLoader.parse`（不用 data: 地址去请求，免得被预览页的内容安全策略拦）。GitHub 和预览页用同一份文件。体积比 glb 大约三分之一。
 
 **阵列数据（tools/archive3d/src/data.ts）**
 - 运行时从 `window.IKT_SEC` 生成 40 份档案。原项目的阵列逻辑写死 5 列 × 8 份，所以每列必须正好 8 份：先放已开放的课程/指南，再按科室轮流放“筹建中”的计划条目，多的截掉，不够会在控制台报错。
